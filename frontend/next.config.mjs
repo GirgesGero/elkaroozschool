@@ -48,6 +48,13 @@ const nextConfig = {
         ],
       },
       {
+        source: '/fonts/:file*.woff2',
+        headers: [
+          { key: 'Content-Type', value: 'font/woff2' },
+          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+        ],
+      },
+      {
         source: '/storage/bible-dataset/:file*.json',
         headers: [
           { key: 'Content-Type', value: 'application/json; charset=utf-8' },

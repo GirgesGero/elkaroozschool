@@ -1,28 +1,8 @@
 import type { Metadata, Viewport } from 'next';
-import { Cairo } from 'next/font/google';
 import Image from 'next/image';
 import './globals.css';
 import Providers from './providers';
 import ServiceWorkerRegistration from '@/components/ServiceWorkerRegistration';
-
-/**
- * Self-hosted via next/font instead of an @import in globals.css.
- *
- * WHY: the old CSS @import of Google Fonts was render-blocking, and worse,
- * Tailwind's `font-sans` utility on <body> overrode the stylesheet — so the
- * Arabic face never actually rendered and the app fell back to a different
- * system font on every device. next/font preloads, self-hosts (no third-party
- * request on first paint), and exposes --font-cairo for globals.css.
- *
- * `adjustFontFallback` reduces the layout shift while the font swaps in.
- */
-const cairo = Cairo({
-  subsets: ['arabic', 'latin'],
-  weight: ['300', '400', '500', '600', '700', '800', '900'],
-  display: 'swap',
-  variable: '--font-cairo',
-  adjustFontFallback: false,
-});
 
 export const metadata: Metadata = {
   title: 'مدرسة الكاروز للكتاب المقدس',
@@ -55,9 +35,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="ar" dir="rtl" className={cairo.variable} suppressHydrationWarning>
+    <html lang="ar" dir="rtl" suppressHydrationWarning>
       <head>
         <link rel="icon" href="/logo.png" />
+        <link rel="preload" href="/fonts/cairo-v31-arabic.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/cairo-v31-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <meta name="mobile-web-app-capable" content="yes" />
       </head>
       {/* No `font-sans` here — it is what previously defeated the Arabic font.
