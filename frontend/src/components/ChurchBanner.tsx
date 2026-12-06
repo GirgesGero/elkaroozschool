@@ -69,11 +69,11 @@ export default function ChurchBanner({ className = '', size = 'md' }: ChurchBann
           <h2
             className={`${
               isLg
-                ? 'text-base sm:text-2xl md:text-3xl'
+                ? 'text-sm sm:text-xl md:text-2xl lg:text-3xl'
                 : isSm
                 ? 'text-xs sm:text-sm md:text-base'
                 : 'text-xs sm:text-lg md:text-2xl'
-            } font-black tracking-tight text-content leading-tight font-serif truncate max-w-full`}
+            } font-black tracking-tight text-content leading-snug font-serif max-w-full`}
             title="مطرانية شبرا الخيمة وتوابعها"
           >
             مطرانية شبرا الخيمة وتوابعها

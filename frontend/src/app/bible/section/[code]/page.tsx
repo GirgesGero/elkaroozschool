@@ -94,6 +94,11 @@ function SectionBrowserContent() {
       setTotalArticles(response.total || 0);
       setCurrentPage(response.page || 1);
       setTotalPages(response.total_pages || 1);
+      if (typeof response.total === 'number' && response.total > 0) {
+        setSections((prev) =>
+          prev.map((s) => (s.id === sectionId && s.doc_count !== response.total ? { ...s, doc_count: response.total } : s))
+        );
+      }
     } catch (error) {
       if (requestId !== articleRequestRef.current) return;
       console.error('Failed to load section articles:', error);
@@ -277,7 +282,17 @@ function SectionBrowserContent() {
     );
   }
 
-  const categoryTitle = selectedSection?.category_title || sections[0]?.category_title || 'الموسوعة الكنسية';
+  const encGroup = ENCYCLOPEDIA_SECTIONS.find((g) => g.id === categoryCode);
+  const rawCatTitle =
+    encGroup?.title ||
+    selectedSection?.category_title ||
+    sections[0]?.category_title ||
+    selectedSection?.title ||
+    'أقسام الموسوعة';
+  const categoryTitle =
+    rawCatTitle === 'الموسوعة الكنسية'
+      ? (selectedSection?.title || 'أقسام الموسوعة')
+      : rawCatTitle;
 
   return (
     <div className="min-h-screen bg-canvas" dir="rtl">

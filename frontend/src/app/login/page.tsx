@@ -241,6 +241,8 @@ function LoginFormContent() {
 
           <Link
             href="/bible"
+            aria-label="تصفح الكتاب المقدس"
+            title="تصفح الكتاب المقدس"
             className="flex min-h-[44px] items-center gap-1.5 px-2.5 sm:px-4 rounded-full text-xs font-bold transition-colors bg-[var(--bg-input)] hover:bg-[var(--bg-card-hover)] border border-[var(--border-card)]"
           >
             <BookOpen className="w-4 h-4 text-[var(--brand-gold)]" aria-hidden="true" />
@@ -299,7 +301,7 @@ function LoginFormContent() {
                 </div>
               ) : null}
 
-              <form onSubmit={handleLogin} className="space-y-4">
+              <form onSubmit={handleLogin} noValidate className="space-y-4">
                 <div className="space-y-1.5">
                   <label htmlFor="login-username" className="block text-xs font-bold opacity-80">
                     اسم المستخدم أو البريد الإلكتروني
@@ -313,7 +315,7 @@ function LoginFormContent() {
                       onChange={(e) => setUsername(e.target.value)}
                       placeholder="username"
                       className="app-input w-full rounded-xl px-4 py-3 pl-11 font-mono text-sm transition-all text-left disabled:opacity-50 disabled:cursor-not-allowed"
-                      required
+                      aria-required="true"
                       disabled={loading || lockout.isLocked}
                     />
                     <User className="w-4 h-4 opacity-50 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -333,7 +335,7 @@ function LoginFormContent() {
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••••••"
                       className="app-input w-full rounded-xl px-4 py-3 pl-20 font-mono text-sm transition-all text-left disabled:opacity-50 disabled:cursor-not-allowed"
-                      required
+                      aria-required="true"
                       disabled={loading || lockout.isLocked}
                     />
                     <div className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center gap-2">

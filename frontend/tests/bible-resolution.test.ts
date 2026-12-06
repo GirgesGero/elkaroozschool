@@ -5,6 +5,7 @@ import {
   getArticle,
   searchBible,
   clearBibleMemoryCache,
+  decodeHtmlEntities,
 } from '@/lib/bible/browser-encyclopedia';
 
 describe('Bible Section & Resolution Tests', () => {
@@ -128,6 +129,14 @@ describe('Bible Section & Resolution Tests', () => {
 
       const artAfterClear = await getArticle({ book: 'سفر الخروج', ch: 2 });
       expect(artAfterClear?.id).toBe(47966);
+    });
+
+    it('decodes double-escaped HTML entities and enriches getSections() with category_title', async () => {
+      expect(decodeHtmlEntities('&amp;quot;المحبة&amp;quot; &amp;amp; السلام')).toBe('"المحبة" & السلام');
+      const secs = await getSections();
+      const sec04 = secs.find((s) => s.code === 'sec-04');
+      expect(sec04).toBeDefined();
+      expect(sec04?.category_title).toBe('المعاجم والأطلس والتاريخ');
     });
   });
 });

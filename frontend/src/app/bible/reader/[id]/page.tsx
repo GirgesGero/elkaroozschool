@@ -38,24 +38,31 @@ function isBinaryContent(content: string): boolean {
   return badChars > 10;
 }
 
-function formatArticleProse(html: string, title?: string, slug?: string): string {
-  if (!html || typeof html !== 'string') return '';
-
-  if (isBinaryContent(html)) {
-    const safeTitle = escapeHtml(title || 'وثيقة أرشيفية');
-    const safeSlug = escapeHtml(slug || '');
-    return `<div class="archival-notice-card my-8 p-6 md:p-8 rounded-3xl bg-amber-500/5 border border-amber-500/20 text-center">
+function buildArchivalCardHtml(title?: string, slug?: string, reason?: string): string {
+  const safeTitle = escapeHtml(title || 'وثيقة أرشيفية');
+  const safeSlug = escapeHtml(slug || '');
+  const safeReason = escapeHtml(
+    reason || 'هذه المادة عبارة عن مخطط توضيحي أو لوحة أطلس أرشيفية ملحقة ضمن النسخة التوثيقية للموسوعة الكنسية.'
+  );
+  return `<div class="archival-notice-card my-8 p-6 md:p-8 rounded-3xl bg-amber-500/5 border border-amber-500/20 text-center">
   <div class="inline-flex items-center justify-center w-14 h-14 mb-4 rounded-2xl bg-amber-500/10 text-amber-500 text-3xl shadow-inner">
     📜
   </div>
   <h3 class="text-xl font-bold text-amber-200 mb-2">${safeTitle}</h3>
   <p class="text-content-secondary leading-relaxed text-sm md:text-base max-w-lg mx-auto mb-4">
-    هذه المادة عبارة عن مخطط توضيحي أو وثيقة أرشيفية ملحقة ضمن النسخة التوثيقية للموسوعة الكنسية.
+    ${safeReason}
   </p>
-  <div class="inline-block px-3 py-1 rounded-lg bg-canvas/60 border border-line text-content-muted text-xs font-mono" dir="ltr">
-    ${safeSlug}
-  </div>
+  ${safeSlug ? `<div class="inline-block px-3 py-1 rounded-lg bg-canvas/60 border border-line text-content-muted text-xs font-mono" dir="ltr">${safeSlug}</div>` : ''}
 </div>`;
+}
+
+function formatArticleProse(html: string, title?: string, slug?: string): string {
+  if (!html || typeof html !== 'string') {
+    return title ? buildArchivalCardHtml(title, slug) : '';
+  }
+
+  if (isBinaryContent(html)) {
+    return buildArchivalCardHtml(title, slug);
   }
 
   // 1. Remove legacy web ad residues / broken image artifacts
@@ -135,6 +142,16 @@ function formatArticleProse(html: string, title?: string, slug?: string): string
       })
       .join('\n');
   });
+
+  const visibleText = cleaned.replace(/<[^>]*>/g, '').replace(/&nbsp;/gi, ' ').trim();
+  const hasVisualElement = /<(?:img|table|svg|iframe|video|audio)\b/i.test(cleaned);
+  if (!visibleText && !hasVisualElement) {
+    return buildArchivalCardHtml(
+      title,
+      slug,
+      'هذه الوثيقة فهرسية أو لوحة خريطة مصوّرة من أرشيف الموسوعة الكنسية؛ لا يتوفر نص وصفي إضافي لهذه الصفحة.'
+    );
+  }
 
   return cleaned;
 }
@@ -327,7 +344,7 @@ export default function ArticleReaderPage() {
           title={article.title}
           content={sanitizedHtml}
           hasToc={article.has_toc || false}
-          sectionCode={article.section_code || article.section_title || 'موسوعة الكتاب المقدس'}
+          sectionCode={article.section_title || article.category_title || 'موسوعة الكتاب المقدس'}
         />
 
         {/* Navigation Prev / Next */}

@@ -348,14 +348,25 @@ export async function getCategories(): Promise<BibleCategory[]> {
 export async function getSections(
   categoryCode?: string
 ): Promise<BibleSection[]> {
-  const all = (await raw('sections.json')) as BibleSection[];
+  const [all, cats] = await Promise.all([
+    raw('sections.json') as Promise<BibleSection[]>,
+    getCategories(),
+  ]);
   if (!Array.isArray(all)) return [];
-  if (!categoryCode) return all;
+  const catById = new Map(cats.map((c) => [c.id, c]));
+  const enriched = all.map((s) => {
+    const cat = catById.get(s.category_id);
+    return {
+      ...s,
+      category_title: s.category_title ?? cat?.title,
+      category_code: s.category_code ?? cat?.code,
+    };
+  });
+  if (!categoryCode) return enriched;
 
-  const cats = await getCategories();
   const cat = cats.find((c) => c.code === categoryCode);
   if (!cat) return [];
-  return all.filter((s) => s.category_id === cat.id);
+  return enriched.filter((s) => s.category_id === cat.id);
 }
 
 export async function getCategoriesAndSections(): Promise<BibleCategory[]> {
@@ -397,7 +408,13 @@ async function getSectionItems(secCode: string): Promise<any[]> {
     try {
       const data = await gz(path);
       const rawList = Array.isArray(data) ? data : [];
-      items = rawList.filter((it: BibleSectionArticleSummary) => it.id !== 1 && !/avatony/i.test(it.title || '') && !/avatony/i.test(it.slug || ''));
+      items = rawList
+        .filter((it: BibleSectionArticleSummary) => it.id !== 1 && !/avatony/i.test(it.title || '') && !/avatony/i.test(it.slug || ''))
+        .map((it: BibleSectionArticleSummary) => ({
+          ...it,
+          title: decodeHtmlEntities(it.title || ''),
+          subtitle: it.subtitle ? decodeHtmlEntities(it.subtitle) : it.subtitle,
+        }));
     } catch {
       items = [];
     }
@@ -729,6 +746,8 @@ export async function getArticle(lookup: {
   return {
     ...art,
     id: Number(art.id),
+    title: decodeHtmlEntities(art.title || ''),
+    subtitle: art.subtitle ? decodeHtmlEntities(art.subtitle) : art.subtitle,
     content: safeContent,
     section_id: Number(art.section_id),
     chapter_num: Number(art.chapter_num),
@@ -991,7 +1010,7 @@ export async function searchBible(
   const indexById = new Map<number, BibleSectionArticleSummary>();
   await Promise.all(
     Array.from(neededSections).map(async (secId) => {
-      const code = `sec-${String(secId).padStart(2, '0')}`;
+      const code = secById.get(secId)?.code ?? `sec-${String(secId).padStart(2, '0')}`;
       let rows = sectionIndexCache.get(code);
       if (!rows) {
         try {
@@ -1015,10 +1034,10 @@ export async function searchBible(
     const cat = sec ? catById.get(sec.category_id) : undefined;
 
     const row = indexById.get(id);
-    let title = row?.title ?? '';
-    let subtitle: string | null = row?.subtitle ?? null;
+    let title = decodeHtmlEntities(row?.title ?? '');
+    let subtitle: string | null = row?.subtitle ? decodeHtmlEntities(row.subtitle) : null;
     let slug = row?.slug ?? '';
-    let book: string | null = row?.book ?? null;
+    let book: string | null = row?.book ? decodeHtmlEntities(row.book) : null;
     let ch: number | null = row?.ch ?? null;
     let snippet = '';
 
@@ -1027,13 +1046,17 @@ export async function searchBible(
     if (!title) {
       const art = await getArticle({ id });
       if (art) {
-        title = art.title;
-        subtitle = art.subtitle ?? null;
+        title = decodeHtmlEntities(art.title);
+        subtitle = art.subtitle ? decodeHtmlEntities(art.subtitle) : null;
         slug = art.slug;
-        book = art.book_name ?? null;
+        book = art.book_name ? decodeHtmlEntities(art.book_name) : null;
         ch = Number.isFinite(Number(art.chapter_num)) ? Number(art.chapter_num) : null;
         snippet = makeSnippet(art.content, tokens);
       }
+    }
+
+    if (!snippet) {
+      snippet = decodeHtmlEntities(subtitle || (book && ch ? `${book} — الإصحاح ${ch}` : title));
     }
 
     if (!title || /avatony/i.test(title) || /avatony/i.test(slug)) continue;
@@ -1068,9 +1091,44 @@ export async function searchBible(
   };
 }
 
+const HTML_NAMED_ENTITIES: Record<string, string> = {
+  amp: '&',
+  quot: '"',
+  apos: "'",
+  lt: '<',
+  gt: '>',
+  nbsp: ' ',
+};
+
+/** Decodes single- and double-escaped HTML entities into plain readable text. */
+export function decodeHtmlEntities(input: string): string {
+  let out = input ?? '';
+  for (let pass = 0; pass < 2; pass++) {
+    const next = out.replace(
+      /&(amp|quot|apos|lt|gt|nbsp|#\d+|#x[0-9a-fA-F]+);/gi,
+      (full, entity: string) => {
+        const lower = entity.toLowerCase();
+        if (lower in HTML_NAMED_ENTITIES) return HTML_NAMED_ENTITIES[lower];
+        if (lower.startsWith('#x')) {
+          const cp = parseInt(lower.slice(2), 16);
+          return Number.isFinite(cp) && cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : full;
+        }
+        if (lower.startsWith('#')) {
+          const cp = parseInt(lower.slice(1), 10);
+          return Number.isFinite(cp) && cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : full;
+        }
+        return full;
+      }
+    );
+    if (next === out) break;
+    out = next;
+  }
+  return out;
+}
+
 function stripTags(html: string): string {
-  return (html ?? '')
-    .replace(/<[^>]+>/g, ' ')
+  const withoutTags = (html ?? '').replace(/<[^>]+>/g, ' ');
+  return decodeHtmlEntities(withoutTags)
     .replace(/\s+/g, ' ')
     .trim();
 }

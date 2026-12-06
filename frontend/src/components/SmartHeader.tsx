@@ -128,7 +128,7 @@ export default function SmartHeader({ profile, onOpenSearch, onOpenProfile }: Sm
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 sm:gap-3 px-2.5 sm:px-6">
         {/* Right: brand */}
         <div className="flex items-center gap-3">
-          <Link href="/" className="app-card-interactive flex items-center gap-2.5 rounded-[14px] px-1 py-1">
+          <Link href={profile ? '/' : '/bible'} className="app-card-interactive flex items-center gap-2.5 rounded-[14px] px-1 py-1">
             <div
               className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[12px] border p-0.5"
               style={{ borderColor: 'var(--brand-gold)', backgroundColor: 'var(--bg-card-hover)' }}
@@ -164,31 +164,54 @@ export default function SmartHeader({ profile, onOpenSearch, onOpenProfile }: Sm
           </button>
         </div>
 
-        {/* Centre: the five primary destinations, icons only (desktop).
-            Icon-only means each link MUST carry an accessible name — aria-label
-            and title both provide one. */}
+        {/* Centre: primary authenticated destinations OR public guest links (desktop). */}
         <nav className="hidden items-center gap-1 lg:flex" aria-label="التنقل الرئيسي">
-          {PRIMARY_NAV.map((item) => {
-            const active = navIsActive(item, pathname);
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-label={item.label}
-                title={item.label}
-                aria-current={active ? 'page' : undefined}
-                className="grid h-11 w-11 place-items-center rounded-[12px] border transition-colors"
-                style={{
-                  backgroundColor: active ? 'var(--bg-active-tab)' : 'transparent',
-                  borderColor: active ? 'var(--brand-primary)' : 'transparent',
-                  color: active ? 'var(--text-active-tab)' : 'var(--text-secondary)',
-                }}
-              >
-                <Icon className={`h-[18px] w-[18px] ${active ? 'stroke-[2.4]' : ''}`} aria-hidden="true" />
-              </Link>
-            );
-          })}
+          {profile ? (
+            PRIMARY_NAV.map((item) => {
+              const active = navIsActive(item, pathname);
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-label={item.label}
+                  title={item.label}
+                  aria-current={active ? 'page' : undefined}
+                  className="grid h-11 w-11 place-items-center rounded-[12px] border transition-colors"
+                  style={{
+                    backgroundColor: active ? 'var(--bg-active-tab)' : 'transparent',
+                    borderColor: active ? 'var(--brand-primary)' : 'transparent',
+                    color: active ? 'var(--text-active-tab)' : 'var(--text-secondary)',
+                  }}
+                >
+                  <Icon className={`h-[18px] w-[18px] ${active ? 'stroke-[2.4]' : ''}`} aria-hidden="true" />
+                </Link>
+              );
+            })
+          ) : (
+            [
+              { href: '/bible', label: 'الكتاب المقدس' },
+              { href: '/about', label: 'عن المدرسة' },
+              { href: '/presentation', label: 'العرض التعريفي' },
+            ].map((pub) => {
+              const active = pathname === pub.href || (pub.href === '/bible' && pathname.startsWith('/bible'));
+              return (
+                <Link
+                  key={pub.href}
+                  href={pub.href}
+                  aria-current={active ? 'page' : undefined}
+                  className="flex min-h-[44px] items-center rounded-[12px] border px-3.5 text-xs font-bold transition-colors"
+                  style={{
+                    backgroundColor: active ? 'var(--bg-active-tab)' : 'transparent',
+                    borderColor: active ? 'var(--brand-primary)' : 'transparent',
+                    color: active ? 'var(--text-active-tab)' : 'var(--text-secondary)',
+                  }}
+                >
+                  {pub.label}
+                </Link>
+              );
+            })
+          )}
         </nav>
 
         {/* Left: mobile search, theme, overflow, notifications, profile, logout */}
@@ -253,84 +276,35 @@ export default function SmartHeader({ profile, onOpenSearch, onOpenProfile }: Sm
             )}
           </div>
 
-          {/* Overflow: opens the side drawer on mobile or dropdown on desktop */}
-          <div className="relative" ref={sectionsMenuRef}>
-            <button
-              onClick={handleToggleSections}
-              className="tap-target"
-              aria-label="كل الأقسام"
-              title="كل الأقسام"
-              aria-expanded={drawerOpen || showSectionsMenu}
-            >
-              <LayoutGrid className="h-5 w-5" aria-hidden="true" />
-            </button>
+          {/* Overflow & Authenticated controls */}
+          {profile ? (
+            <>
+              <div className="relative" ref={sectionsMenuRef}>
+                <button
+                  onClick={handleToggleSections}
+                  className="tap-target"
+                  aria-label="كل الأقسام"
+                  title="كل الأقسام"
+                  aria-expanded={drawerOpen || showSectionsMenu}
+                >
+                  <LayoutGrid className="h-5 w-5" aria-hidden="true" />
+                </button>
 
-            {showSectionsMenu && (
-              <div
-                role="menu"
-                className="absolute left-0 z-50 mt-2 w-64 overflow-hidden rounded-[14px] border p-2 shadow-2xl max-h-[80vh] overflow-y-auto"
-                style={{
-                  backgroundColor: 'var(--bg-card-raised)',
-                  borderColor: 'var(--border-card)',
-                  boxShadow: 'var(--shadow-overlay)',
-                }}
-              >
-                <div className="lg:hidden mb-2 pb-2 border-b border-line-subtle space-y-1">
-                  <div className="app-meta px-3 py-1.5 text-xs font-bold" style={{ color: 'var(--text-muted)' }}>
-                    التنقل الرئيسي
-                  </div>
-                  {PRIMARY_NAV.map((item) => {
-                    const active = navIsActive(item, pathname);
-                    const Icon = item.icon;
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        onClick={() => setShowSectionsMenu(false)}
-                        className="flex min-h-[40px] items-center gap-2.5 rounded-[10px] px-3 text-xs font-semibold transition-colors"
-                        style={{
-                          backgroundColor: active ? 'var(--bg-active-tab)' : 'transparent',
-                          color: active ? 'var(--text-active-tab)' : 'var(--text-primary)',
-                        }}
-                      >
-                        <Icon className="h-4 w-4" style={{ color: active ? 'var(--brand-primary)' : 'var(--text-muted)' }} />
-                        <span>{item.label}</span>
-                      </Link>
-                    );
-                  })}
-                </div>
-                <div className="app-meta px-3 py-1.5 text-xs font-bold" style={{ borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-muted)' }}>
-                  أقسام المدرسة
-                </div>
-                <div className="space-y-1 py-1">
-                  {SECONDARY_NAV.map((item) => {
-                    const active = navIsActive(item, pathname);
-                    const Icon = item.icon;
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        onClick={() => setShowSectionsMenu(false)}
-                        className="flex min-h-[40px] items-center gap-2.5 rounded-[10px] px-3 text-xs font-semibold transition-colors"
-                        style={{
-                          backgroundColor: active ? 'var(--bg-active-tab)' : 'transparent',
-                          color: active ? 'var(--text-active-tab)' : 'var(--text-primary)',
-                        }}
-                      >
-                        <Icon className="h-4 w-4" style={{ color: active ? 'var(--brand-primary)' : 'var(--text-muted)' }} />
-                        <span>{item.label}</span>
-                      </Link>
-                    );
-                  })}
-                </div>
-
-                {isAdminOrSuper && (
-                  <>
-                    <div className="app-meta px-3 pt-3 pb-1 text-xs font-bold" style={{ borderTop: '1px solid var(--border-subtle)', color: 'var(--text-muted)' }}>
-                      إدارة النظام
-                    </div>
-                    <div className="space-y-1 py-1">
-                      {ADMIN_NAV.map((item) => {
+                {showSectionsMenu && (
+                  <div
+                    role="menu"
+                    className="absolute left-0 z-50 mt-2 w-64 overflow-hidden rounded-[14px] border p-2 shadow-2xl max-h-[80vh] overflow-y-auto"
+                    style={{
+                      backgroundColor: 'var(--bg-card-raised)',
+                      borderColor: 'var(--border-card)',
+                      boxShadow: 'var(--shadow-overlay)',
+                    }}
+                  >
+                    <div className="lg:hidden mb-2 pb-2 border-b border-line-subtle space-y-1">
+                      <div className="app-meta px-3 py-1.5 text-xs font-bold" style={{ color: 'var(--text-muted)' }}>
+                        التنقل الرئيسي
+                      </div>
+                      {PRIMARY_NAV.map((item) => {
                         const active = navIsActive(item, pathname);
                         const Icon = item.icon;
                         return (
@@ -350,58 +324,122 @@ export default function SmartHeader({ profile, onOpenSearch, onOpenProfile }: Sm
                         );
                       })}
                     </div>
-                  </>
+                    <div className="app-meta px-3 py-1.5 text-xs font-bold" style={{ borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-muted)' }}>
+                      أقسام المدرسة
+                    </div>
+                    <div className="space-y-1 py-1">
+                      {SECONDARY_NAV.map((item) => {
+                        const active = navIsActive(item, pathname);
+                        const Icon = item.icon;
+                        return (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            onClick={() => setShowSectionsMenu(false)}
+                            className="flex min-h-[40px] items-center gap-2.5 rounded-[10px] px-3 text-xs font-semibold transition-colors"
+                            style={{
+                              backgroundColor: active ? 'var(--bg-active-tab)' : 'transparent',
+                              color: active ? 'var(--text-active-tab)' : 'var(--text-primary)',
+                            }}
+                          >
+                            <Icon className="h-4 w-4" style={{ color: active ? 'var(--brand-primary)' : 'var(--text-muted)' }} />
+                            <span>{item.label}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+
+                    {isAdminOrSuper && (
+                      <>
+                        <div className="app-meta px-3 pt-3 pb-1 text-xs font-bold" style={{ borderTop: '1px solid var(--border-subtle)', color: 'var(--text-muted)' }}>
+                          إدارة النظام
+                        </div>
+                        <div className="space-y-1 py-1">
+                          {ADMIN_NAV.map((item) => {
+                            const active = navIsActive(item, pathname);
+                            const Icon = item.icon;
+                            return (
+                              <Link
+                                key={item.href}
+                                href={item.href}
+                                onClick={() => setShowSectionsMenu(false)}
+                                className="flex min-h-[40px] items-center gap-2.5 rounded-[10px] px-3 text-xs font-semibold transition-colors"
+                                style={{
+                                  backgroundColor: active ? 'var(--bg-active-tab)' : 'transparent',
+                                  color: active ? 'var(--text-active-tab)' : 'var(--text-primary)',
+                                }}
+                              >
+                                <Icon className="h-4 w-4" style={{ color: active ? 'var(--brand-primary)' : 'var(--text-muted)' }} />
+                                <span>{item.label}</span>
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      </>
+                    )}
+                  </div>
                 )}
               </div>
-            )}
-          </div>
 
-          <NotificationCenter />
+              <NotificationCenter />
 
-          {/* Profile capsule */}
-          {profile && (
-            <button
-              onClick={() => onOpenProfile(profile.id, profile.role_id)}
-              className="flex min-h-[44px] items-center gap-2 rounded-full border py-1 pr-1 pl-3 transition-colors"
-              style={{ backgroundColor: 'var(--bg-input)', borderColor: 'var(--border-card)' }}
+              {/* Profile capsule */}
+              <button
+                onClick={() => onOpenProfile(profile.id, profile.role_id)}
+                className="flex min-h-[44px] items-center gap-2 rounded-full border py-1 pr-1 pl-3 transition-colors"
+                style={{ backgroundColor: 'var(--bg-input)', borderColor: 'var(--border-card)' }}
+              >
+                <div
+                  className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-extrabold"
+                  style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--brand-primary-text)' }}
+                >
+                  {profile.avatar_url ? (
+                    <Avatar src={profile.avatar_url} name={profile.full_name} size={28} rounded="rounded-full" />
+                  ) : (
+                    profile.full_name.charAt(0)
+                  )}
+                </div>
+                <span
+                  className="hidden max-w-[90px] truncate text-xs font-bold sm:inline"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  {profile.full_name.split(' ')[0]}
+                </span>
+              </button>
+
+              <button
+                onClick={handleLogout}
+                className="tap-target"
+                style={{ color: 'var(--color-danger)' }}
+                title="تسجيل الخروج"
+                aria-label="تسجيل الخروج"
+              >
+                <LogOut className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </>
+          ) : (
+            <Link
+              href="/login"
+              className="flex min-h-[44px] items-center rounded-xl px-3.5 text-xs font-bold transition-colors"
+              style={{
+                backgroundColor: 'var(--brand-primary)',
+                color: 'var(--brand-primary-text)',
+              }}
             >
-              <div
-                className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-extrabold"
-                style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--brand-primary-text)' }}
-              >
-                {profile.avatar_url ? (
-                  <Avatar src={profile.avatar_url} name={profile.full_name} size={28} rounded="rounded-full" />
-                ) : (
-                  profile.full_name.charAt(0)
-                )}
-              </div>
-              <span
-                className="hidden max-w-[90px] truncate text-xs font-bold sm:inline"
-                style={{ color: 'var(--text-primary)' }}
-              >
-                {profile.full_name.split(' ')[0]}
-              </span>
-            </button>
+              تسجيل الدخول
+            </Link>
           )}
-
-          <button
-            onClick={handleLogout}
-            className="tap-target"
-            style={{ color: 'var(--color-danger)' }}
-            title="تسجيل الخروج"
-            aria-label="تسجيل الخروج"
-          >
-            <LogOut className="h-5 w-5" aria-hidden="true" />
-          </button>
         </div>
       </div>
 
-      <NavDrawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        canAdmin={!!isAdminOrSuper}
-        onOpenProfile={() => profile && onOpenProfile(profile.id, profile.role_id)}
-      />
+      {profile && (
+        <NavDrawer
+          open={drawerOpen}
+          onClose={() => setDrawerOpen(false)}
+          canAdmin={!!isAdminOrSuper}
+          onOpenProfile={() => onOpenProfile(profile.id, profile.role_id)}
+        />
+      )}
     </header>
   );
 }

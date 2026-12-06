@@ -14,6 +14,9 @@ import BibleSearchModal from '@/components/Bible/BibleSearchModal';
 import BibleReadingToolbar from '@/components/Bible/BibleReadingToolbar';
 import ChurchBanner from '@/components/ChurchBanner';
 import {
+  decodeHtmlEntities,
+} from '@/lib/bible/browser-encyclopedia';
+import {
   getBibleCategories,
   getBibleStats,
   getBibleSections,
@@ -217,19 +220,28 @@ function mergeWithCanonicalBooks(dbBooks: BibleBook[] | null | undefined): Bible
     }));
   }
 
-  const byCode = new globalThis.Map(existing.map((b) => [b.code.toUpperCase(), b]));
-  const byName = new globalThis.Map(
-    existing.map((b) => [b.name_ar.replace(/^سفر\s+/, '').trim(), b])
+  const byCode = new globalThis.Map(
+    existing.map((b) => [`${b.testament_id}:${b.code.toUpperCase()}`, b])
   );
+  const byName = new globalThis.Map(
+    existing.map((b) => [`${b.testament_id}:${b.name_ar.replace(/^سفر\s+/, '').trim()}`, b])
+  );
+  const usedIds = new Set<number>();
   let nextSyntheticId = Math.max(...existing.map((b) => b.id), 100) + 1;
 
   const merged: BibleBook[] = [];
   for (const canon of CANONICAL_BIBLE_BOOKS) {
     const cleanCanonName = canon.name_ar.replace(/^سفر\s+/, '').trim();
-    const match = byCode.get(canon.code.toUpperCase()) || byName.get(cleanCanonName);
+    const candidate =
+      byCode.get(`${canon.testament_id}:${canon.code.toUpperCase()}`) ||
+      byName.get(`${canon.testament_id}:${cleanCanonName}`);
+    const match = candidate && !usedIds.has(candidate.id) ? candidate : undefined;
     if (match) {
+      usedIds.add(match.id);
       merged.push({
         ...match,
+        testament_id: canon.testament_id,
+        name_ar: match.name_ar || canon.name_ar,
         chapters_count: Math.max(match.chapters_count || 1, canon.chapters_count),
       });
     } else {
@@ -661,22 +673,32 @@ function BiblePageContent() {
     if (!q) return;
     setIsSearching(true);
     try {
-      const res = await searchBibleEncyclopedia(q, { limit: 25 });
-      const mapped = (res.results || []).map((r: any) => {
-        const foundBook = books.find(
-          (b) =>
-            b.name_ar === r.book_name ||
-            (r.book_name && (b.name_ar.includes(r.book_name) || r.book_name.includes(b.name_ar))) ||
-            (r.title && b.name_ar && r.title.includes(b.name_ar))
-        );
+      const res = await searchBibleEncyclopedia(q, { limit: 40 });
+      const rawResults = res.results || [];
+      const prioritized = [
+        ...rawResults.filter((r) => r.section_id === 1 || r.section_id === 2 || Boolean(r.book_name && r.chapter_num)),
+        ...rawResults.filter((r) => !(r.section_id === 1 || r.section_id === 2 || Boolean(r.book_name && r.chapter_num))),
+      ].slice(0, 25);
+
+      const mapped = prioritized.map((r: any) => {
+        const cleanedBookName = (r.book_name || '').replace(/^(سفر|إنجيل|انجيل)\s+/, '').trim();
+        const foundBook = cleanedBookName
+          ? books.find(
+              (b) =>
+                b.name_ar === r.book_name ||
+                b.name_ar.replace(/^(سفر|إنجيل|انجيل)\s+/, '').trim() === cleanedBookName
+            )
+          : undefined;
         return {
           book_id: foundBook?.id || null,
           testament_id: foundBook?.testament_id || null,
-          book_name: foundBook?.name_ar || r.book_name || r.section_title || '',
+          is_bible_book: Boolean(foundBook),
+          book_name: foundBook?.name_ar || r.book_name || '',
+          section_title: r.section_title || '',
           chapter_number: r.chapter_num && r.chapter_num > 0 ? r.chapter_num : 1,
           verse_number: 0,
-          text_ar: r.snippet || r.title,
-          title: r.title,
+          text_ar: decodeHtmlEntities(r.snippet || r.title || ''),
+          title: decodeHtmlEntities(r.title || ''),
           id: r.id,
         };
       });
@@ -1147,7 +1169,7 @@ function BiblePageContent() {
               <div className="flex items-center justify-between pb-3 border-b border-line mb-4">
                 <div>
                   <h3 className="font-bold text-base text-content">
-                    تفسير الآية {selectedVerseForCommentary.verse_number} — سفر {currentBook?.name_ar}
+                    تفسير الآية {selectedVerseForCommentary.verse_number} — {formatBookDisplayName(currentBook?.name_ar)}
                   </h3>
                   <p className="text-xs text-warning mt-1">
                     «{selectedVerseForCommentary.text_ar}»
@@ -1224,7 +1246,9 @@ function BiblePageContent() {
                       className="bg-nav p-3.5 rounded-xl border border-line hover:border-warning/60 cursor-pointer transition-all space-y-1.5"
                     >
                       <span className="font-bold text-warning text-xs">
-                        سفر {sr.book_name} — الإصحاح {sr.chapter_number}{sr.verse_number > 0 ? ` : الآية ${sr.verse_number}` : ''}
+                        {sr.is_bible_book
+                          ? `${formatBookDisplayName(sr.book_name)} — الإصحاح ${sr.chapter_number}${sr.verse_number > 0 ? ` : الآية ${sr.verse_number}` : ''}`
+                          : `${sr.section_title || 'الموسوعة الكنسية'}${sr.title ? ` — ${sr.title}` : ''}`}
                       </span>
                       <p className="text-content text-sm leading-relaxed">{sr.text_ar}</p>
                     </div>

@@ -133,6 +133,13 @@ describe('SmartBottomNav', () => {
     fireEvent.click(screen.getByLabelText('كل الأقسام'));
     expect(screen.getByRole('dialog', { name: 'قائمة التنقل' })).toBeTruthy();
   });
+
+  it('hides bottom navigation for unauthenticated guests (profile=null)', () => {
+    const { container } = render(
+      <SmartBottomNav profile={null} onOpenProfile={() => {}} />
+    );
+    expect(container.querySelector('nav[aria-label="التنقل الرئيسي"]')).toBeNull();
+  });
 });
 
 describe('NavDrawer', () => {

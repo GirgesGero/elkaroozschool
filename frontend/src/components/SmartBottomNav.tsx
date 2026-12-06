@@ -56,6 +56,10 @@ export default function SmartBottomNav({
    * only on mobile, where it actually renders, and is removed on desktop.
    */
   useEffect(() => {
+    if (!profile) {
+      document.body.classList.remove('has-bottom-nav');
+      return;
+    }
     const mq = window.matchMedia('(min-width: 768px)');
     const sync = () => {
       document.body.classList.toggle('has-bottom-nav', !mq.matches);
@@ -66,7 +70,9 @@ export default function SmartBottomNav({
       mq.removeEventListener('change', sync);
       document.body.classList.remove('has-bottom-nav');
     };
-  }, []);
+  }, [profile]);
+
+  if (!profile) return null;
 
   return (
     <>

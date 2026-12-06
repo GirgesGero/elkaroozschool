@@ -92,7 +92,7 @@ export default function BibleReadingToolbar({ className = '', variant = 'inline'
           disabled={preferences.fontSize <= 14}
           title="تصغير خط الموسوعة (A-)"
           aria-label="تصغير الخط"
-          className="flex items-center justify-center w-8 h-8 rounded-xl bg-canvas hover:bg-nav text-content-secondary hover:text-content border border-line/60 disabled:opacity-40 disabled:cursor-not-allowed transition-all active:scale-95 text-xs font-bold"
+          className="flex items-center justify-center min-w-[44px] min-h-[44px] w-11 h-11 rounded-xl bg-canvas hover:bg-nav text-content-secondary hover:text-content border border-line/60 disabled:opacity-40 disabled:cursor-not-allowed transition-all active:scale-95 text-xs font-bold"
         >
           <span className="text-[11px] font-black">A-</span>
         </button>
@@ -103,7 +103,7 @@ export default function BibleReadingToolbar({ className = '', variant = 'inline'
           onClick={() => setIsOpen((prev) => !prev)}
           title="إعدادات حجم ونوع خط الموسوعة"
           aria-label="خيارات الخط والقراءة"
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-canvas/80 hover:bg-gold/10 hover:border-gold/40 border border-line text-xs font-bold text-gold transition-all"
+          className="flex items-center gap-1.5 min-h-[44px] px-3 py-1 rounded-xl bg-canvas/80 hover:bg-gold/10 hover:border-gold/40 border border-line text-xs font-bold text-gold transition-all"
         >
           <Type className="w-3.5 h-3.5" />
           <span>{preferences.fontSize}px</span>
@@ -116,7 +116,7 @@ export default function BibleReadingToolbar({ className = '', variant = 'inline'
           disabled={preferences.fontSize >= 34}
           title="تكبير خط الموسوعة (A+)"
           aria-label="تكبير الخط"
-          className="flex items-center justify-center w-8 h-8 rounded-xl bg-canvas hover:bg-nav text-content-secondary hover:text-content border border-line/60 disabled:opacity-40 disabled:cursor-not-allowed transition-all active:scale-95 text-xs font-bold"
+          className="flex items-center justify-center min-w-[44px] min-h-[44px] w-11 h-11 rounded-xl bg-canvas hover:bg-nav text-content-secondary hover:text-content border border-line/60 disabled:opacity-40 disabled:cursor-not-allowed transition-all active:scale-95 text-xs font-bold"
         >
           <span className="text-[11px] font-black">A+</span>
         </button>
@@ -127,7 +127,7 @@ export default function BibleReadingToolbar({ className = '', variant = 'inline'
           onClick={() => setIsOpen((prev) => !prev)}
           title="تخصيص كامل للقراءة والخط"
           aria-expanded={isOpen}
-          className={`flex items-center justify-center w-8 h-8 rounded-xl border transition-all ${
+          className={`flex items-center justify-center min-w-[44px] min-h-[44px] w-11 h-11 rounded-xl border transition-all ${
             isOpen
               ? 'bg-gold text-brand-on border-gold shadow-md'
               : 'bg-canvas hover:bg-nav text-content-secondary hover:text-gold border-line/60'
