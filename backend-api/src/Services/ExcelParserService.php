@@ -2,6 +2,9 @@
 namespace App\Services;
 
 class ExcelParserService {
+    private const MAX_XML_BYTES = 16 * 1024 * 1024; // 16 MiB uncompressed XML limit
+    private const MAX_ROWS = 5000;
+
     public static function parseCsv(string $filePath): array {
         $rows = [];
         if (($handle = fopen($filePath, 'r')) !== false) {
@@ -21,6 +24,10 @@ class ExcelParserService {
                 if ($data === [null] || $data === []) {
                     continue;
                 }
+                if (count($rows) >= self::MAX_ROWS) {
+                    fclose($handle);
+                    throw new \RuntimeException('يتجاوز الملف الحد الأقصى لعدد الصفوف المسموح به (5000 صف)');
+                }
                 if (count($data) < $headerCount) {
                     $data = array_pad($data, $headerCount, '');
                 } elseif (count($data) > $headerCount) {
@@ -35,9 +42,7 @@ class ExcelParserService {
 
     /**
      * Parse an .xlsx file using PHP's ZipArchive + SimpleXML (no external dependencies).
-     * Reads the first worksheet and returns rows as associative arrays keyed by header.
-     * Parses cell coordinates (attribute 'r') to map columns to their correct indices
-     * and pads omitted blank cells.
+     * Bounds uncompressed XML entries against decompression bombs and disables network entities.
      */
     public static function parseXlsx(string $filePath): array {
         $zip = new \ZipArchive();
@@ -47,35 +52,56 @@ class ExcelParserService {
 
         // Read shared strings (used for string cell values)
         $sharedStrings = [];
-        $ssXml = $zip->getFromName('xl/sharedStrings.xml');
-        if ($ssXml !== false) {
-            $ss = new \SimpleXMLElement($ssXml);
-            foreach ($ss->si as $si) {
-                if (isset($si->t)) {
-                    $sharedStrings[] = (string) $si->t;
-                } elseif (isset($si->r)) {
-                    $text = '';
-                    foreach ($si->r as $r) {
-                        $text .= (string) $r->t;
+        $ssStat = $zip->statName('xl/sharedStrings.xml');
+        if ($ssStat !== false) {
+            $ssSize = (int) ($ssStat['size'] ?? 0);
+            if ($ssSize < 0 || $ssSize > self::MAX_XML_BYTES) {
+                $zip->close();
+                throw new \RuntimeException('حجم بيانات Excel (sharedStrings) يتجاوز الحد الآمن');
+            }
+            $ssXml = $zip->getFromName('xl/sharedStrings.xml');
+            if ($ssXml !== false) {
+                $ss = new \SimpleXMLElement($ssXml, LIBXML_NONET | LIBXML_NOCDATA | LIBXML_COMPACT);
+                foreach ($ss->si as $si) {
+                    if (isset($si->t)) {
+                        $sharedStrings[] = (string) $si->t;
+                    } elseif (isset($si->r)) {
+                        $text = '';
+                        foreach ($si->r as $r) {
+                            $text .= (string) $r->t;
+                        }
+                        $sharedStrings[] = $text;
+                    } else {
+                        $sharedStrings[] = '';
                     }
-                    $sharedStrings[] = $text;
-                } else {
-                    $sharedStrings[] = '';
                 }
             }
         }
 
         // Read first sheet
+        $sheetStat = $zip->statName('xl/worksheets/sheet1.xml');
+        if ($sheetStat === false) {
+            $zip->close();
+            return [];
+        }
+        $sheetSize = (int) ($sheetStat['size'] ?? 0);
+        if ($sheetSize < 0 || $sheetSize > self::MAX_XML_BYTES) {
+            $zip->close();
+            throw new \RuntimeException('حجم ورقة عمل Excel يتجاوز الحد الآمن');
+        }
         $sheetXml = $zip->getFromName('xl/worksheets/sheet1.xml');
         if ($sheetXml === false) {
             $zip->close();
             return [];
         }
-        $sheet = new \SimpleXMLElement($sheetXml);
+        $sheet = new \SimpleXMLElement($sheetXml, LIBXML_NONET | LIBXML_NOCDATA | LIBXML_COMPACT);
         $zip->close();
 
         $allRows = [];
         foreach ($sheet->sheetData->row as $row) {
+            if (count($allRows) > self::MAX_ROWS) {
+                throw new \RuntimeException('يتجاوز الملف الحد الأقصى لعدد الصفوف المسموح به (5000 صف)');
+            }
             $rowCells = [];
             $maxCol = -1;
             $fallbackIndex = 0;

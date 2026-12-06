@@ -6,6 +6,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { useAppTheme } from '@/context/ThemeContext';
+import { sanitizeInternalPath } from '@/lib/security/safeUrl';
 import {
   getLockoutState,
   recordFailedAttempt,
@@ -33,10 +34,7 @@ function LoginFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const rawRedirect = searchParams.get('redirectTo');
-  const redirectTo =
-    rawRedirect && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//')
-      ? rawRedirect
-      : '/';
+  const redirectTo = sanitizeInternalPath(rawRedirect, '/');
   const { theme, setTheme } = useAppTheme();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');

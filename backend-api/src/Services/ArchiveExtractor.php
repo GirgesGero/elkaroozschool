@@ -115,6 +115,12 @@ final class ArchiveExtractor {
                     );
                 }
 
+                if (!self::isSafeArchiveMember($name)) {
+                    return self::fail(
+                        'الأرشيف يحتوي على ملف غير مسموح به (ملف مخفي أو تنفيذي)، تم رفض الاستعادة.'
+                    );
+                }
+
                 $normalisedName = str_replace('\\', '/', $name);
                 if (str_ends_with($normalisedName, '/')) {
                     $dirTarget = $root . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, rtrim($normalisedName, '/'));
@@ -277,6 +283,37 @@ final class ArchiveExtractor {
      * plus backslashes, because an archive authored on Windows may use them and some
      * extractors normalise them to separators.
      */
+    private static function isSafeArchiveMember(string $name): bool {
+        $normalised = str_replace('\\', '/', $name);
+        $segments = array_values(array_filter(explode('/', trim($normalised, '/')), static fn(string $s): bool => $s !== ''));
+        if ($segments === []) {
+            return false;
+        }
+
+        foreach ($segments as $segment) {
+            if (str_starts_with($segment, '.')) {
+                return false;
+            }
+        }
+
+        if (str_ends_with($normalised, '/')) {
+            return true;
+        }
+
+        $filename = (string) end($segments);
+        $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+        $blockedExtensions = [
+            'php', 'phtml', 'phar', 'php3', 'php4', 'php5', 'php7', 'php8', 'phps',
+            'cgi', 'pl', 'py', 'sh', 'bash', 'exe', 'bat', 'cmd', 'vbs', 'shtml',
+            'htaccess', 'htpasswd', 'ini',
+        ];
+        if ($ext !== '' && in_array($ext, $blockedExtensions, true)) {
+            return false;
+        }
+
+        return true;
+    }
+
     private static function isContained(string $name): bool {
         if ($name === '' || $name === '.') {
             return false;

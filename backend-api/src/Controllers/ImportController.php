@@ -23,6 +23,10 @@ class ImportController {
         if (($file['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
             Response::error('فشل رفع الملف: خطأ في نقل البيانات', 'UPLOAD_FAILED', 400, ['php_error' => $file['error'] ?? null]);
         }
+        $maxImportBytes = 10 * 1024 * 1024;
+        if ((int)($file['size'] ?? 0) <= 0 || (int)($file['size'] ?? 0) > $maxImportBytes) {
+            Response::error('حجم ملف الاستيراد غير صالح أو يتجاوز الحد المسموح (10 ميجابايت)', 'INVALID_FILE_SIZE', 413);
+        }
         $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
         if (!in_array($ext, ['csv', 'xlsx'])) {
             Response::error('الصيغة غير مدعومة. يرجى رفع ملف CSV أو Excel', 'INVALID_FORMAT', 400);

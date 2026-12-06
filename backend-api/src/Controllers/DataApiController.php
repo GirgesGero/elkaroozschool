@@ -334,7 +334,7 @@ class DataApiController
             } elseif ($this->tableHasColumn($table, 'recipient_id')) {
                 $where .= ' AND recipient_id = :where_recipient';
                 $whereParams['where_recipient'] = $userId;
-            } elseif (in_array($role, ['supervisor', 'servant'], true) && $this->tableHasColumn($table, 'group_id') && $userGroupId !== null) {
+            } elseif ($role === 'servant' && $this->tableHasColumn($table, 'group_id') && $userGroupId !== null) {
                 $where .= ' AND group_id = :where_gid';
                 $whereParams['where_gid'] = $userGroupId;
             } else {
@@ -380,7 +380,7 @@ class DataApiController
             } elseif ($this->tableHasColumn($table, 'user_id')) {
                 $where .= ' AND user_id = :where_user';
                 $whereParams['where_user'] = $userId;
-            } elseif (in_array($role, ['supervisor', 'servant'], true) && $this->tableHasColumn($table, 'group_id') && $userGroupId !== null) {
+            } elseif ($role === 'servant' && $this->tableHasColumn($table, 'group_id') && $userGroupId !== null) {
                 $where .= ' AND group_id = :where_gid';
                 $whereParams['where_gid'] = $userGroupId;
             } else {

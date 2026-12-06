@@ -217,6 +217,16 @@ def main() -> int:
             "Stage 1 general_secretariat_permissions loading is packaged in JwtAuthMiddleware.php",
             "general_secretariat_permissions" in jwt_mw,
         )
+        extractor_src = zf.read("src/Services/ArchiveExtractor.php").decode("utf-8", errors="replace")
+        check(
+            "Stage 4 isSafeArchiveMember guard is packaged in ArchiveExtractor.php",
+            "isSafeArchiveMember" in extractor_src,
+        )
+        storage_ctrl_src = zf.read("src/Controllers/StorageController.php").decode("utf-8", errors="replace")
+        check(
+            "Stage 4 upload role & permission hardening is packaged in StorageController.php",
+            "PERMISSION_REQUIRED" in storage_ctrl_src and "'supervisor'" not in storage_ctrl_src,
+        )
 
     guard = root_template.read_text(encoding="utf-8")
     deny_pos = guard.find('<FilesMatch "\\.php$">')

@@ -203,14 +203,19 @@ class StorageBridgeService {
 
         $supabase = $this->getSupabase();
 
-        // 1. DEDUPLICATION CHECK: Check if this file checksum already exists in media_assets
-        $dupQuery = 'media_assets?checksum_sha256=eq.' . urlencode($sha256) . '&status=eq.ACTIVE&deleted_at=is.null';
-        if ($groupId !== null) {
-            $dupQuery .= '&group_id=eq.' . $groupId;
-        } else {
-            $dupQuery .= '&group_id=is.null';
+        // 1. DEDUPLICATION CHECK: Check if this file checksum already exists in same domain/scope
+        $dupRes = ['data' => []];
+        if (!in_array($resourceType, ['BACKUP_ARCHIVE', 'IMPORT_FILE'], true)) {
+            $dupQuery = 'media_assets?checksum_sha256=eq.' . urlencode($sha256)
+                . '&resource_type=eq.' . rawurlencode($resourceType)
+                . '&status=eq.ACTIVE&deleted_at=is.null';
+            if ($groupId !== null) {
+                $dupQuery .= '&group_id=eq.' . $groupId;
+            } else {
+                $dupQuery .= '&group_id=is.null';
+            }
+            $dupRes = $supabase->query($dupQuery . '&limit=1');
         }
-        $dupRes = $supabase->query($dupQuery . '&limit=1');
 
         if (!empty($dupRes['data']) && is_array($dupRes['data']) && count($dupRes['data']) > 0) {
             $existing = $dupRes['data'][0];
@@ -349,21 +354,34 @@ class StorageBridgeService {
         // instead of recursive directory scan for performance and cross-group isolation
         $directPath = $root . '/' . ltrim(str_replace(['..', "\0"], '', $driveFileId), '/\\');
         $directReal = realpath($directPath);
-        if ($directReal !== false && is_file($directReal) && str_starts_with($directReal, $root)) {
+        if (
+            $directReal !== false
+            && is_file($directReal)
+            && str_starts_with($directReal, $root . DIRECTORY_SEPARATOR)
+        ) {
             if ($checksum === null || $checksum === '' || hash_file('sha256', $directReal) === $checksum) {
                 $foundPath = $directReal;
             }
         }
 
-        // Fallback: search by filename with checksum verification (for legacy records)
-        if (!$foundPath) {
-            $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root));
+        // Legacy fallback: only when an exact SHA-256 checksum is available and never inside protected system roots
+        if (!$foundPath && $checksum !== null && $checksum !== '') {
+            $protectedRoots = ['backups', 'bible', 'bible-dataset', 'cache', 'system_reset', 'logs', 'temp', 'imports'];
+            $iterator = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS)
+            );
             foreach ($iterator as $item) {
-                if ($item->isFile() && $item->getFilename() === $fileName) {
-                    if ($checksum === null || $checksum === '' || hash_file('sha256', $item->getPathname()) === $checksum) {
-                        $foundPath = $item->getPathname();
-                        break;
-                    }
+                if (!$item->isFile() || $item->isLink() || $item->getFilename() !== $fileName) {
+                    continue;
+                }
+                $rel = str_replace('\\', '/', ltrim(substr($item->getPathname(), strlen($root)), '/\\'));
+                $topSegment = strtolower(explode('/', $rel, 2)[0]);
+                if (in_array($topSegment, $protectedRoots, true)) {
+                    continue;
+                }
+                if (hash_file('sha256', $item->getPathname()) === $checksum) {
+                    $foundPath = $item->getPathname();
+                    break;
                 }
             }
         }

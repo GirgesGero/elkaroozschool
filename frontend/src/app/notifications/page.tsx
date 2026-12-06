@@ -21,6 +21,7 @@ import {
   ArrowRight,
   Check,
 } from 'lucide-react';
+import { sanitizeInternalPath } from '@/lib/security/safeUrl';
 import type { Profile } from '@/types/database';
 
 interface NotificationRecord {
@@ -256,7 +257,8 @@ export default function NotificationsPage() {
                 key={notif.id}
                 onClick={async () => {
                   if (!notif.is_read) await handleMarkAsRead(notif.id);
-                  if (notif.action_url?.startsWith('/') && !notif.action_url.startsWith('//')) router.push(notif.action_url);
+                  const safeTarget = sanitizeInternalPath(notif.action_url, '');
+                  if (safeTarget) router.push(safeTarget);
                 }}
                 className={`p-4 rounded-3xl border transition-all cursor-pointer flex items-start gap-3.5 ${
                   notif.is_read

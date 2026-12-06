@@ -37,10 +37,14 @@ class FileSecurityMiddleware {
             Response::error('نوع الملف غير مسموح به لأسباب أمنية', 'BLOCKED_EXTENSION', 400);
         }
 
-        // 3. Validate MIME via Magic Bytes
+        // 3. Validate MIME via Magic Bytes against category-specific allowlist
         $detectedMime = Security::detectMimeType($file['tmp_name']);
-        if (!in_array($detectedMime, $storageConfig['allowed_mime_types'])) {
-            Response::error("صيغة الملف غير مدعومة ({$detectedMime})", 'UNSUPPORTED_MIME_TYPE', 400);
+        $byCategory = $storageConfig['allowed_mimes_by_category'] ?? [];
+        $allowedMimes = $byCategory[$category]
+            ?? $byCategory[$categoryAlias]
+            ?? ($storageConfig['allowed_mime_types'] ?? []);
+        if (!in_array($detectedMime, $allowedMimes, true)) {
+            Response::error("صيغة الملف غير مدعومة لهذا القسم ({$detectedMime})", 'UNSUPPORTED_MIME_TYPE', 400);
         }
     }
 }

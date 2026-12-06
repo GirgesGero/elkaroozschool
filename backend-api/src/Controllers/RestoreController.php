@@ -29,6 +29,14 @@ class RestoreController {
         if (!isset($_FILES['backup_zip'])) {
             Response::error('يرجى اختيار ملف النسخة الاحتياطية', 'FILE_REQUIRED', 400);
         }
+        $archiveFile = $_FILES['backup_zip'];
+        if (($archiveFile['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
+            Response::error('فشل رفع ملف النسخة الاحتياطية', 'UPLOAD_FAILED', 400);
+        }
+        $maxArchiveBytes = 2048 * 1024 * 1024;
+        if ((int)($archiveFile['size'] ?? 0) <= 0 || (int)($archiveFile['size'] ?? 0) > $maxArchiveBytes) {
+            Response::error('حجم ملف النسخة الاحتياطية يتجاوز الحد المسموح', 'ARCHIVE_TOO_LARGE', 413);
+        }
 
         $password = $_POST['encryption_password'] ?? '';
         if (empty($password)) {
@@ -96,6 +104,14 @@ class RestoreController {
 
         if (!isset($_FILES['backup_zip'])) {
             Response::error('يرجى اختيار ملف النسخة الاحتياطية', 'FILE_REQUIRED', 400);
+        }
+        $archiveFile = $_FILES['backup_zip'];
+        if (($archiveFile['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
+            Response::error('فشل رفع ملف النسخة الاحتياطية', 'UPLOAD_FAILED', 400);
+        }
+        $maxArchiveBytes = 2048 * 1024 * 1024;
+        if ((int)($archiveFile['size'] ?? 0) <= 0 || (int)($archiveFile['size'] ?? 0) > $maxArchiveBytes) {
+            Response::error('حجم ملف النسخة الاحتياطية يتجاوز الحد المسموح', 'ARCHIVE_TOO_LARGE', 413);
         }
 
         $password = $_POST['encryption_password'] ?? '';

@@ -23,7 +23,11 @@ class SupabaseClient {
     public function __construct() {
         $config = require AppRoot::path('config/supabase.php');
         $this->url = rtrim($config['url'], '/');
-        $this->serviceRoleKey = $config['service_role_key'] ?: $config['anon_key'];
+        $serviceRoleKey = trim((string)($config['service_role_key'] ?? ''));
+        if ($serviceRoleKey === '') {
+            throw new \RuntimeException('SUPABASE_SERVICE_ROLE_KEY is missing');
+        }
+        $this->serviceRoleKey = $serviceRoleKey;
     }
 
     public function withActorToken(?string $token): self {

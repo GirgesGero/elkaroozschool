@@ -179,10 +179,9 @@ final class AtomicRestoreService {
         }
 
         return [
-            'staged_at'   => gmdate('Y-m-d\TH:i:s\Z'),
-            'actor'       => $actor['user_id'] ?? null,
-            'source_root' => $root,
-            'bytes'       => self::directorySize($dest),
+            'staged_at' => gmdate('Y-m-d\TH:i:s\Z'),
+            'actor'     => $actor['user_id'] ?? null,
+            'bytes'     => self::directorySize($dest),
         ];
     }
 
@@ -247,6 +246,25 @@ final class AtomicRestoreService {
             $topSegment = explode('/', $normalizedRel, 2)[0];
             if (in_array($topSegment, self::EXCLUDED_STORAGE_ROOTS, true)) {
                 continue;
+            }
+            if ($item->isLink()) {
+                throw new \RuntimeException('مرفوض استعادة روابط رمزية داخل التخزين: ' . $rel);
+            }
+            foreach (explode('/', $normalizedRel) as $segment) {
+                if ($segment !== '' && str_starts_with($segment, '.')) {
+                    throw new \RuntimeException('مرفوض استعادة ملفات إعداد مخفية داخل التخزين: ' . $rel);
+                }
+            }
+            if (!$item->isDir()) {
+                $ext = strtolower(pathinfo($normalizedRel, PATHINFO_EXTENSION));
+                $blockedExts = [
+                    'php', 'phtml', 'phar', 'php3', 'php4', 'php5', 'php7', 'php8', 'phps',
+                    'cgi', 'pl', 'py', 'sh', 'bash', 'exe', 'bat', 'cmd', 'vbs', 'shtml',
+                    'htaccess', 'htpasswd', 'ini',
+                ];
+                if ($ext !== '' && in_array($ext, $blockedExts, true)) {
+                    throw new \RuntimeException('مرفوض استعادة ملف تنفيذي داخل التخزين: ' . $rel);
+                }
             }
             $dest = $root . DIRECTORY_SEPARATOR . $rel;
 
@@ -369,6 +387,25 @@ final class AtomicRestoreService {
             $topSegment = explode('/', $normalizedRel, 2)[0];
             if (in_array($topSegment, self::EXCLUDED_STORAGE_ROOTS, true)) {
                 continue;
+            }
+            if ($item->isLink()) {
+                throw new \RuntimeException('مرفوض استعادة روابط رمزية داخل التخزين: ' . $rel);
+            }
+            foreach (explode('/', $normalizedRel) as $segment) {
+                if ($segment !== '' && str_starts_with($segment, '.')) {
+                    throw new \RuntimeException('مرفوض استعادة ملفات إعداد مخفية داخل التخزين: ' . $rel);
+                }
+            }
+            if (!$item->isDir()) {
+                $ext = strtolower(pathinfo($normalizedRel, PATHINFO_EXTENSION));
+                $blockedExts = [
+                    'php', 'phtml', 'phar', 'php3', 'php4', 'php5', 'php7', 'php8', 'phps',
+                    'cgi', 'pl', 'py', 'sh', 'bash', 'exe', 'bat', 'cmd', 'vbs', 'shtml',
+                    'htaccess', 'htpasswd', 'ini',
+                ];
+                if ($ext !== '' && in_array($ext, $blockedExts, true)) {
+                    throw new \RuntimeException('مرفوض استعادة ملف تنفيذي داخل التخزين: ' . $rel);
+                }
             }
             $out[] = $rel;
         }

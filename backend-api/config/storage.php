@@ -24,5 +24,18 @@ return [
         'audio/mpeg', 'audio/mp3', 'audio/wav',
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         'text/csv', 'application/zip'
-    ]
+    ],
+    'allowed_mimes_by_category' => [
+        'avatar'     => ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
+        'users'      => ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
+        'feed'       => ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
+        'gallery'    => ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
+        'mp3'        => ['audio/mpeg', 'audio/mp3', 'audio/wav'],
+        'lectures'   => ['application/pdf', 'audio/mpeg', 'audio/mp3', 'audio/wav', 'image/jpeg', 'image/png', 'image/webp'],
+        'curriculum' => ['application/pdf', 'audio/mpeg', 'audio/mp3', 'audio/wav', 'image/jpeg', 'image/png', 'image/webp'],
+        'books'      => ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'],
+        'research'   => ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'],
+        'pdf'        => ['application/pdf'],
+        'general'    => ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf', 'audio/mpeg', 'audio/mp3', 'audio/wav'],
+    ],
 ];

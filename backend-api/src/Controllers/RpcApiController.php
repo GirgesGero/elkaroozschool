@@ -140,7 +140,7 @@ class RpcApiController
 
     private function hasServantPermission(array $params, ?string $userId, string $role): void
     {
-        if (in_array($role, ['admin', 'supervisor'], true)) {
+        if ($role === 'admin') {
             Response::success(true);
             return;
         }

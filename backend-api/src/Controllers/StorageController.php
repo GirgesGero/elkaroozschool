@@ -14,7 +14,7 @@ class StorageController {
 
     public function upload(): void {
         $user = JwtAuthMiddleware::authenticate();
-        RbacMiddleware::requireRoles($user, ['admin', 'supervisor', 'servant', 'secretariat']);
+        RbacMiddleware::requireRoles($user, ['admin', 'servant', 'secretariat']);
 
         if (!isset($_FILES['file'])) {
             Response::error('يرجى اختيار ملف لرفعه', 'NO_FILE_PROVIDED', 400);
@@ -47,6 +47,20 @@ class StorageController {
             $crossGroupPermissionMap[$folderType] ?? null
         );
 
+        // Enforce domain-level delegated permission for academic uploads even within own group.
+        if (($user['role'] ?? 'trainee') !== 'admin' && isset($crossGroupPermissionMap[$folderType])) {
+            $requiredPerm = $crossGroupPermissionMap[$folderType];
+            $servantPerms = $user['servant_permissions'] ?? ($user['claims']['app_metadata']['servant_permissions'] ?? []);
+            $hasServantPerm = is_array($servantPerms) && in_array($requiredPerm, $servantPerms, true);
+            $hasGeneralPerm = GroupScopeMiddleware::hasGeneralSecretariatPermission($user, $requiredPerm);
+            $isSecretariatAllowed = ($user['role'] ?? '') === 'secretariat'
+                && in_array($folderType, ['curriculum', 'lectures', 'mp3'], true);
+
+            if (!$hasServantPerm && !$hasGeneralPerm && !$isSecretariatAllowed) {
+                Response::error('ممنوع: هذا المجلد يتطلب تفويضاً أكاديمياً خاصاً', 'PERMISSION_REQUIRED', 403);
+            }
+        }
+
         if (in_array($folderType, ['curriculum', 'lectures', 'books', 'research', 'mp3'], true)) {
             $targetSubDir = "academic/group_{$groupId}/{$folderType}";
         } elseif ($folderType === 'users') {
@@ -55,6 +69,9 @@ class StorageController {
             $userRole = $_POST['user_role'] ?? 'trainees';
             if (!in_array($userRole, $ALLOWED_USER_ROLES, true)) {
                 Response::error('نوع المستخدم غير صالح', 'INVALID_USER_ROLE', 400);
+            }
+            if ($userRole === 'admins' && ($user['role'] ?? '') !== 'admin') {
+                Response::error('ممنوع: رفع ملفات الإدارة محصور على مدير النظام', 'FORBIDDEN', 403);
             }
             $targetSubDir = "users/{$userRole}/group_{$groupId}";
         } elseif ($folderType === 'feed') {
@@ -82,12 +99,16 @@ class StorageController {
         FileSecurityMiddleware::validateUpload($_FILES['file'], $folderType);
 
         try {
+            $rawResourceType = isset($_POST['resource_type']) ? (string)$_POST['resource_type'] : null;
+            if (in_array($rawResourceType, ['BACKUP_ARCHIVE', 'IMPORT_FILE'], true)) {
+                $rawResourceType = null;
+            }
             $storage = new StorageBridgeService();
             $uploaded = $storage->saveUploadedFile($_FILES['file'], $targetSubDir, [
                 'user' => $user,
                 'folder_type' => $folderType,
                 'group_id' => $groupId,
-                'resource_type' => $_POST['resource_type'] ?? null,
+                'resource_type' => $rawResourceType,
                 'resource_id' => $_POST['resource_id'] ?? null,
             ]);
 

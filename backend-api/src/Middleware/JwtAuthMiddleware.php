@@ -79,10 +79,15 @@ class JwtAuthMiddleware {
                     $claims['app_metadata']['is_active'] = true;
 
                     $generalSecretariatPermissions = [];
+                    $servantPermissions = [];
                     if ($profileResolver !== null) {
                         $rawPerms = $profile['general_secretariat_permissions'] ?? [];
                         if (is_array($rawPerms)) {
                             $generalSecretariatPermissions = array_values(array_filter(array_map('strval', $rawPerms)));
+                        }
+                        $rawServantPerms = $profile['servant_permissions'] ?? [];
+                        if (is_array($rawServantPerms)) {
+                            $servantPermissions = array_values(array_filter(array_map('strval', $rawServantPerms)));
                         }
                     } elseif ($profile['role_id'] !== 'admin' && $profile['role_id'] !== 'trainee') {
                         $supabaseClient = new \App\Services\SupabaseClient();
@@ -101,8 +106,22 @@ class JwtAuthMiddleware {
                                 }
                             }
                         }
+
+                        if (in_array($profile['role_id'], ['servant', 'secretariat'], true)) {
+                            $srvPermRes = $supabaseClient->query(
+                                'servant_permissions?profile_id=eq.' . rawurlencode($userId) . '&select=permission_id'
+                            );
+                            if (($srvPermRes['status'] ?? 0) === 200 && is_array($srvPermRes['data'])) {
+                                foreach ($srvPermRes['data'] as $permRow) {
+                                    if (!empty($permRow['permission_id'])) {
+                                        $servantPermissions[] = (string) $permRow['permission_id'];
+                                    }
+                                }
+                            }
+                        }
                     }
                     $claims['app_metadata']['general_secretariat_permissions'] = $generalSecretariatPermissions;
+                    $claims['app_metadata']['servant_permissions'] = $servantPermissions;
 
                     $storageConfig = require AppRoot::path('config/storage.php');
                     $cutoffFile = rtrim((string) $storageConfig['root_path'], '/\\\\')
@@ -140,6 +159,7 @@ class JwtAuthMiddleware {
                         'user_id' => $claims['sub'] ?? null,
                         'role' => $claims['app_metadata']['role'] ?? ($claims['role'] ?? 'trainee'),
                         'group_id' => $claims['app_metadata']['group_id'] ?? null,
+                        'servant_permissions' => $servantPermissions,
                         'general_secretariat_permissions' => $generalSecretariatPermissions,
                         'email' => $claims['email'] ?? null,
                         'claims' => $claims
@@ -202,13 +222,18 @@ class JwtAuthMiddleware {
         if (!is_array($claims)) {
             $claims = [];
         }
-        if (isset($claims['aud']) && $claims['aud'] !== '') {
-            $aud = $claims['aud'];
-            $validAud = is_array($aud)
-                ? in_array('authenticated', $aud, true)
-                : ($aud === 'authenticated');
-            if (!$validAud) {
-                throw new \UnexpectedValueException('Invalid JWT audience claim');
+        $aud = $claims['aud'] ?? null;
+        $validAud = is_array($aud)
+            ? in_array('authenticated', $aud, true)
+            : ($aud === 'authenticated');
+        if (!$validAud) {
+            throw new \UnexpectedValueException('Invalid or missing JWT audience claim');
+        }
+        $expectedUrl = rtrim((string)($config['url'] ?? ''), '/');
+        if ($expectedUrl !== '' && isset($claims['iss']) && trim((string)$claims['iss']) !== '') {
+            $iss = rtrim((string)$claims['iss'], '/');
+            if ($iss !== $expectedUrl . '/auth/v1') {
+                throw new \UnexpectedValueException('Invalid JWT issuer claim');
             }
         }
         return $claims;
