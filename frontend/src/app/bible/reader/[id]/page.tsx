@@ -10,8 +10,7 @@ import SmartHeader from '@/components/SmartHeader';
 import SmartBottomNav from '@/components/SmartBottomNav';
 import UnifiedProfileModal from '@/components/UnifiedProfileModal';
 import BibleSearchModal from '@/components/Bible/BibleSearchModal';
-import EnhancedArticleView from '@/components/bible/EnhancedArticleView';
-import BibleReadingToolbar from '@/components/Bible/BibleReadingToolbar';
+import EnhancedArticleView from '@/components/Bible/EnhancedArticleView';
 import type { Profile } from '@/types/database';
 import '@/styles/bible-article.css';
 
@@ -289,7 +288,6 @@ export default function ArticleReaderPage() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <BibleReadingToolbar variant="inline" />
             <button
               onClick={handleCopyLink}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-nav border border-line text-content-secondary hover:text-content shrink-0 transition-all text-xs font-bold"
@@ -306,10 +304,6 @@ export default function ArticleReaderPage() {
             <span>مقال #{article.id}</span>
             {article.section_title && <span>• {article.section_title}</span>}
           </div>
-
-          <h1 className="text-2xl md:text-4xl font-black text-content mb-4 leading-tight">
-            {article.title}
-          </h1>
 
           {article.subtitle && (
             <p className="text-base text-content-secondary mb-4 leading-relaxed">{article.subtitle}</p>

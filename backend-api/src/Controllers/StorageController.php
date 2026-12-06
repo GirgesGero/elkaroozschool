@@ -35,7 +35,17 @@ class StorageController {
         // unconditionally. Previously only the "academic" list was checked,
         // which let a group-1 servant write into gallery/ and users/ for any
         // group — a real cross-group write, not just a hidden UI element.
-        GroupScopeMiddleware::enforceGroupScope($user, $groupId);
+        $crossGroupPermissionMap = [
+            'curriculum' => 'MANAGE_CURRICULUM',
+            'lectures' => 'MANAGE_LECTURES',
+            'books' => 'MANAGE_BOOKS',
+            'research' => 'MANAGE_BOOKS',
+        ];
+        GroupScopeMiddleware::enforceGroupScope(
+            $user,
+            $groupId,
+            $crossGroupPermissionMap[$folderType] ?? null
+        );
 
         if (in_array($folderType, ['curriculum', 'lectures', 'books', 'research', 'mp3'], true)) {
             $targetSubDir = "academic/group_{$groupId}/{$folderType}";
@@ -160,7 +170,20 @@ class StorageController {
         $isSameGroup = ($asset['group_id'] !== null && (int)$asset['group_id'] === (int)($user['group_id'] ?? 0));
         $isUploader = ($asset['uploaded_by'] === $user['user_id']);
 
-        if (!$isAdmin && !$isGlobal && !$isSameGroup && !$isUploader) {
+        $resourcePermissionMap = [
+            'CURRICULUM' => 'MANAGE_CURRICULUM',
+            'LECTURE' => 'MANAGE_LECTURES',
+            'LECTURES' => 'MANAGE_LECTURES',
+            'BOOK' => 'MANAGE_BOOKS',
+            'BOOKS' => 'MANAGE_BOOKS',
+            'RESEARCH' => 'MANAGE_BOOKS',
+        ];
+        $hasCrossGroupDelegate = GroupScopeMiddleware::hasGeneralSecretariatPermission(
+            $user,
+            $resourcePermissionMap[strtoupper((string)$resourceType)] ?? null
+        );
+
+        if (!$isAdmin && !$isGlobal && !$isSameGroup && !$isUploader && !$hasCrossGroupDelegate) {
             Response::error('غير مصرح لك بالوصول لهذا الملف', 'FORBIDDEN', 403);
         }
 

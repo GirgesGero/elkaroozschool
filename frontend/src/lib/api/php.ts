@@ -139,10 +139,13 @@ export async function phpApi<T = unknown>(path: string, options: RequestOptions 
     payload = await response.json();
   } catch {
     if (typeof window !== 'undefined' && path.startsWith('/system-reset/')) {
+      const fallbackController = new AbortController();
+      const fallbackTimer = setTimeout(() => fallbackController.abort(), safeTimeoutMs);
       try {
         const fallbackRes = await fetch(`/api${path}`, {
           method,
           headers,
+          signal: fallbackController.signal,
           cache: 'no-store',
           ...(formData ? { body: formData } : body !== undefined ? { body: JSON.stringify(body) } : {}),
         });
@@ -154,6 +157,8 @@ export async function phpApi<T = unknown>(path: string, options: RequestOptions 
           'PHP_API_BAD_RESPONSE',
           response.status,
         );
+      } finally {
+        clearTimeout(fallbackTimer);
       }
     } else {
       // A non-JSON body means we are not talking to the PHP API (proxy error page, etc).
@@ -174,6 +179,74 @@ export async function phpApi<T = unknown>(path: string, options: RequestOptions 
   }
 
   return payload.data as T;
+}
+
+/**
+ * Downloads a binary artifact (e.g. an encrypted backup ZIP) through the PHP gateway,
+ * surfacing JSON error envelopes as PhpApiError rather than writing an error page to disk.
+ */
+export async function phpApiDownload(
+  path: string,
+  options: RequestOptions = {},
+): Promise<{ blob: Blob; filename: string | null }> {
+  const { session, method = 'GET', timeoutMs = 300_000 } = options;
+  const safeTimeoutMs = Math.min(Math.max(timeoutMs, 1_000), 300_000);
+  const headers: Record<string, string> = { Accept: 'application/zip, application/octet-stream, application/json' };
+
+  if (session?.access_token) {
+    headers.Authorization = `Bearer ${session.access_token}`;
+    headers['X-Authorization'] = `Bearer ${session.access_token}`;
+  }
+
+  const url = phpApiBaseUrl();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), safeTimeoutMs);
+
+  let response: Response;
+  try {
+    response = await fetch(`${url}${path}`, {
+      method,
+      headers,
+      signal: controller.signal,
+      cache: 'no-store',
+    });
+  } catch (err) {
+    const aborted = err instanceof DOMException && err.name === 'AbortError';
+    throw new PhpApiError(
+      aborted
+        ? 'انتهت مهلة تنزيل الملف من الخادم.'
+        : 'تعذّر الاتصال بخادم الـAPI لتنزيل الملف.',
+      aborted ? 'PHP_API_TIMEOUT' : 'PHP_API_UNREACHABLE',
+      0,
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+
+  const contentType = response.headers.get('content-type') || '';
+  if (!response.ok || contentType.includes('application/json')) {
+    let payload: { status?: string; code?: string; message?: string } | null = null;
+    try {
+      payload = await response.json();
+    } catch {
+      payload = null;
+    }
+    throw new PhpApiError(
+      payload?.message || `فشل تنزيل الملف من الخادم (HTTP ${response.status}).`,
+      payload?.code || 'PHP_API_DOWNLOAD_ERROR',
+      response.status,
+    );
+  }
+
+  const disposition = response.headers.get('content-disposition') || '';
+  const utfMatch = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+  const plainMatch = disposition.match(/filename="?([^";]+)"?/i);
+  const filename = utfMatch?.[1]
+    ? decodeURIComponent(utfMatch[1])
+    : plainMatch?.[1] || null;
+
+  const blob = await response.blob();
+  return { blob, filename };
 }
 
 // ---- Backend payload shapes (mirrored from the PHP controllers) -------------------

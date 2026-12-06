@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
-import { phpApi, PhpApiError, type BackupCreateResult } from '@/lib/api/php';
+import { phpApi, phpApiDownload, PhpApiError, type BackupCreateResult } from '@/lib/api/php';
 import { explainDbError } from '@/lib/errors/db';
 import type { Session } from '@supabase/supabase-js';
 import SmartHeader from '@/components/SmartHeader';
@@ -61,6 +61,7 @@ export default function AdminBackupsPage() {
   const [restoreMode, setRestoreMode] = useState<'FULL' | 'DATABASE_ONLY' | 'FILES_ONLY'>('FULL');
   const [restoring, setRestoring] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [downloadingBackupId, setDownloadingBackupId] = useState<string | null>(null);
   const [operationMsg, setOperationMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   // The database only stores archive metadata (name, size, checksum). Restoring needs
@@ -118,19 +119,24 @@ export default function AdminBackupsPage() {
     void fetchBackups();
   }, [fetchBackups]);
 
+  const triggerBlobDownload = (blob: Blob, filename: string) => {
+    if (typeof window === 'undefined') return;
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  };
+
   const triggerManifestDownload = (manifestData: Record<string, unknown>, baseFilename: string) => {
     if (typeof window === 'undefined') return;
     const blob = new Blob([JSON.stringify(manifestData, null, 2)], {
       type: 'application/json;charset=utf-8;',
     });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${baseFilename.replace(/\.zip$/i, '')}_manifest.json`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    setTimeout(() => URL.revokeObjectURL(url), 0);
+    triggerBlobDownload(blob, `${baseFilename.replace(/\.zip$/i, '')}_manifest.json`);
   };
 
   const handleCreateBackup = async (e: React.FormEvent) => {
@@ -165,6 +171,26 @@ export default function AdminBackupsPage() {
         : '';
 
       if (storageOption === 'DOWNLOAD') {
+        let zipDownloaded = false;
+        try {
+          const { blob, filename } = await phpApiDownload(`/backup/download/${result.backup_id}`, {
+            method: 'GET',
+            session: activeSession,
+            timeoutMs: 300_000,
+          });
+          const zipName = filename || result.filename;
+          triggerBlobDownload(blob, zipName);
+          if (typeof File !== 'undefined') {
+            setBackupFiles((prev) => ({
+              ...prev,
+              [result.backup_id]: new File([blob], zipName, { type: 'application/zip' }),
+            }));
+          }
+          zipDownloaded = true;
+        } catch {
+          zipDownloaded = false;
+        }
+
         triggerManifestDownload(
           {
             backup_id: result.backup_id,
@@ -182,7 +208,9 @@ export default function AdminBackupsPage() {
         );
         setOperationMsg({
           type: 'success',
-          text: `تم إنشاء النسخة الاحتياطية المشفرة على الخادم (${result.filename} · ${result.files_included} ملف${dbNote}) وتنزيل وثيقة التحقق (Manifest SHA-256) إلى جهازك.`,
+          text: zipDownloaded
+            ? `تم إنشاء النسخة الاحتياطية المشفرة (${result.filename} · ${result.files_included} ملف${dbNote}) وتنزيل الأرشيف المشفر وإيصال التحقق (Manifest SHA-256).`
+            : `تم إنشاء النسخة الاحتياطية المشفرة على الخادم (${result.filename} · ${result.files_included} ملف${dbNote}) وتنزيل إيصال التحقق. يمكنك تنزيل ملف الـ ZIP من الجدول.`,
         });
       } else {
         setOperationMsg({
@@ -217,6 +245,42 @@ export default function AdminBackupsPage() {
     }
     setBackupFiles((prev) => ({ ...prev, [backupId]: file }));
     setOperationMsg({ type: 'success', text: `تم إرفاق الملف ${file.name} لهذه النسخة.` });
+  };
+
+  const handleDownloadBackup = async (backup: BackupRecord) => {
+    if (downloadingBackupId) return;
+    setDownloadingBackupId(backup.id);
+    setOperationMsg(null);
+    try {
+      const { data: { session: freshSession } } = await supabase.auth.getSession();
+      const activeSession = freshSession || session;
+      if (freshSession) setSession(freshSession);
+
+      const { blob, filename } = await phpApiDownload(`/backup/download/${backup.id}`, {
+        method: 'GET',
+        session: activeSession,
+        timeoutMs: 300_000,
+      });
+      const finalName = filename || backup.filename;
+      triggerBlobDownload(blob, finalName);
+      if (typeof File !== 'undefined') {
+        setBackupFiles((prev) => ({
+          ...prev,
+          [backup.id]: new File([blob], finalName, { type: 'application/zip' }),
+        }));
+      }
+      setOperationMsg({
+        type: 'success',
+        text: `تم تنزيل الأرشيف المشفر (${finalName}) وتجهيزه أيضاً لإمكانية الاستعادة المباشرة.`,
+      });
+    } catch (err) {
+      setOperationMsg({
+        type: 'error',
+        text: err instanceof PhpApiError ? err.message : 'تعذّر تنزيل ملف النسخة الاحتياطية من الخادم.',
+      });
+    } finally {
+      setDownloadingBackupId(null);
+    }
   };
 
   const handleDeleteBackup = async () => {
@@ -580,6 +644,15 @@ export default function AdminBackupsPage() {
                       </td>
                       <td className="py-4 pl-4">
                         <div className="flex items-center justify-center gap-2">
+                          <button
+                            onClick={() => void handleDownloadBackup(b)}
+                            disabled={downloadingBackupId === b.id}
+                            className="p-2 bg-warning/10 hover:bg-warning/20 text-warning rounded-lg border border-warning/30 transition text-xs font-medium flex items-center gap-1 disabled:opacity-50"
+                            title="تنزيل الأرشيف المشفر (ZIP)"
+                          >
+                            <FileArchive className="w-3.5 h-3.5" />
+                            <span>{downloadingBackupId === b.id ? 'جاري التنزيل...' : 'ZIP'}</span>
+                          </button>
                           <button
                             onClick={() =>
                               triggerManifestDownload(

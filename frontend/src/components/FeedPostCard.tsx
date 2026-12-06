@@ -25,14 +25,42 @@ export interface PostWithAuthor {
   group_id: number | null;
   created_at: string;
   images?: string[] | null;
+  reactions_count?: number;
+  user_reaction?: ReactionType | null;
   author?: {
     id: string;
     full_name: string;
     avatar_url: string | null;
     role_id: string;
   };
-  reactions?: Array<{ user_id: string; type: string }>;
+  reactions?: Array<{ user_id: string; type?: string; reaction_type?: string }>;
   comments?: any[];
+  post_comments?: any[];
+}
+
+function buildInitialReactions(post: PostWithAuthor, currentUserId?: string) {
+  if (Array.isArray(post.reactions)) {
+    const getType = (r: any) => r?.reaction_type || r?.type;
+    const found = post.reactions.find((r: any) => r.user_id === currentUserId);
+    return {
+      likes: post.reactions.filter((r: any) => getType(r) === 'LIKE').length,
+      loves: post.reactions.filter((r: any) => getType(r) === 'LOVE').length,
+      prays: post.reactions.filter((r: any) => getType(r) === 'PRAY').length,
+      userReaction: (found ? getType(found) : null) as ReactionType | null,
+    };
+  }
+  const total = typeof post.reactions_count === 'number' ? Math.max(0, post.reactions_count) : 0;
+  const userRx = post.user_reaction ?? null;
+  if (total === 0) {
+    return { likes: 0, loves: 0, prays: 0, userReaction: userRx };
+  }
+  if (userRx === 'LIKE') {
+    return { likes: 1, loves: Math.max(0, total - 1), prays: 0, userReaction: userRx };
+  }
+  if (userRx === 'PRAY') {
+    return { likes: 0, loves: Math.max(0, total - 1), prays: 1, userReaction: userRx };
+  }
+  return { likes: 0, loves: total, prays: 0, userReaction: userRx };
 }
 
 interface FeedPostCardProps {
@@ -53,32 +81,22 @@ export default function FeedPostCard({
     loves: number;
     prays: number;
     userReaction: ReactionType | null;
-  }>({
-    likes: post.reactions?.filter((r: any) => r.type === 'LIKE').length || 0,
-    loves: post.reactions?.filter((r: any) => r.type === 'LOVE').length || 0,
-    prays: post.reactions?.filter((r: any) => r.type === 'PRAY').length || 0,
-    userReaction: (post.reactions?.find((r: any) => r.user_id === currentUser?.id)?.type as ReactionType) || null,
-  });
+  }>(() => buildInitialReactions(post, currentUser?.id));
 
   const [showComments, setShowComments] = useState(false);
-  const [comments, setComments] = useState<any[]>(post.comments || []);
+  const [comments, setComments] = useState<any[]>(post.comments || post.post_comments || []);
   const [commentText, setCommentText] = useState('');
   const [isSubmittingComment, setIsSubmittingComment] = useState(false);
+  const [deletingCommentId, setDeletingCommentId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [confirmDeleteStep, setConfirmDeleteStep] = useState(false);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
 
   useEffect(() => {
-    setReactions({
-      likes: post.reactions?.filter((r: any) => r.type === 'LIKE').length || 0,
-      loves: post.reactions?.filter((r: any) => r.type === 'LOVE').length || 0,
-      prays: post.reactions?.filter((r: any) => r.type === 'PRAY').length || 0,
-      userReaction:
-        (post.reactions?.find((r: any) => r.user_id === currentUser?.id)?.type as ReactionType) || null,
-    });
-    setComments(post.comments || []);
-  }, [post.reactions, post.comments, currentUser?.id]);
+    setReactions(buildInitialReactions(post, currentUser?.id));
+    setComments(post.comments || post.post_comments || []);
+  }, [post, currentUser?.id]);
 
   const canDelete =
     currentUser?.role_id === 'admin' ||
@@ -91,23 +109,13 @@ export default function FeedPostCard({
     const currentType = reactions.userReaction;
 
     if (currentType === type) {
-      // Remove reaction
       setReactions((prev) => ({
         ...prev,
         [type === 'LIKE' ? 'likes' : type === 'LOVE' ? 'loves' : 'prays']:
           Math.max(0, prev[type === 'LIKE' ? 'likes' : type === 'LOVE' ? 'loves' : 'prays'] - 1),
         userReaction: null,
       }));
-      const { error } = await supabase
-        .from('reactions')
-        .delete()
-        .match({ post_id: post.id, user_id: currentUser.id });
-      if (error) {
-        console.error('Remove reaction error:', error);
-        setReactions(prevSnapshot);
-      }
     } else {
-      // Add or switch reaction
       setReactions((prev) => {
         const next = { ...prev };
         if (currentType) {
@@ -119,16 +127,17 @@ export default function FeedPostCard({
         next.userReaction = type;
         return next;
       });
+    }
 
-      const { error } = await supabase.from('reactions').upsert({
-        post_id: post.id,
-        user_id: currentUser.id,
-        type: type,
-      });
-      if (error) {
-        console.error('Upsert reaction error:', error);
-        setReactions(prevSnapshot);
-      }
+    const { data, error } = await supabase.rpc('toggle_post_reaction', {
+      p_post_id: post.id,
+      p_reaction_type: type,
+    });
+    if (error || data?.success === false) {
+      console.error('Toggle reaction error:', error || data);
+      setReactions(prevSnapshot);
+      setShareFeedback('تعذّر تحديث التفاعل، حاول مرة أخرى.');
+      setTimeout(() => setShareFeedback(null), 4000);
     }
   };
 
@@ -140,24 +149,55 @@ export default function FeedPostCard({
     const supabase = createClient();
 
     try {
+      const trimmed = commentText.trim();
       const { data, error } = await supabase
-        .from('comments')
+        .from('post_comments')
         .insert({
           post_id: post.id,
           author_id: currentUser.id,
-          content: commentText.trim(),
+          content: trimmed,
+          comment_text: trimmed,
         })
-        .select('*, author:profiles(id, full_name, avatar_url, role_id)')
+        .select('*, author:profiles!post_comments_author_id_fkey(id, full_name, avatar_url, role_id)')
         .single();
 
-      if (!error && data) {
-        setComments((prev) => [...prev, data]);
-        setCommentText('');
+      if (error || !data) {
+        setShareFeedback('تعذّر إرسال التعليق، تحقق من الصلاحيات وحاول مرة أخرى.');
+        setTimeout(() => setShareFeedback(null), 4000);
+        return;
       }
+
+      setComments((prev) => [...prev, { ...data, content: data.content || data.comment_text || trimmed }]);
+      setCommentText('');
     } catch (err) {
       console.error('Comment error:', err);
+      setShareFeedback('تعذّر إرسال التعليق، حاول مرة أخرى.');
+      setTimeout(() => setShareFeedback(null), 4000);
     } finally {
       setIsSubmittingComment(false);
+    }
+  };
+
+  const handleDeleteComment = async (commentId: string) => {
+    if (!currentUser || deletingCommentId) return;
+    setDeletingCommentId(commentId);
+    const supabase = createClient();
+    try {
+      const { data, error } = await supabase.rpc('soft_delete_comment', {
+        p_comment_id: commentId,
+      });
+      if (error || data?.success === false) {
+        setShareFeedback('تعذّر حذف التعليق، تحقق من الصلاحيات وحاول مرة أخرى.');
+        setTimeout(() => setShareFeedback(null), 4000);
+        return;
+      }
+      setComments((prev) => prev.filter((c) => c.id !== commentId));
+    } catch (err) {
+      console.error('Delete comment error:', err);
+      setShareFeedback('تعذّر حذف التعليق، حاول مرة أخرى.');
+      setTimeout(() => setShareFeedback(null), 4000);
+    } finally {
+      setDeletingCommentId(null);
     }
   };
 
@@ -169,8 +209,12 @@ export default function FeedPostCard({
     setIsDeleting(true);
     const supabase = createClient();
     try {
-      const { error } = await supabase.from('feed_posts').delete().eq('id', post.id);
-      if (error) throw error;
+      const { data, error } = await supabase.rpc('soft_delete_post', {
+        p_post_id: post.id,
+      });
+      if (error || data?.success === false) {
+        throw error || new Error(data?.message || 'Delete failed');
+      }
       if (onPostDeleted) onPostDeleted(post.id);
     } catch (err) {
       console.error('Delete error:', err);
@@ -377,26 +421,48 @@ export default function FeedPostCard({
 
           {/* Comments List */}
           <div className="space-y-2 pt-2">
-            {comments.map((c) => (
-              <div key={c.id} className="flex items-start gap-2.5 bg-canvas p-3 rounded-2xl border border-line/60">
-                <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-gold to-warning text-content flex items-center justify-center font-bold text-[10px] shrink-0 overflow-hidden">
-                  {c.author?.avatar_url ? (
-                    <Avatar src={c.author.avatar_url} name={c.author.full_name} size={28} />
-                  ) : (
-                    c.author?.full_name?.charAt(0) || 'م'
-                  )}
-                </div>
-                <div className="flex-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-content">{c.author?.full_name}</span>
-                    <span className="text-[10px] text-content-muted">
-                      {new Date(c.created_at).toLocaleDateString('ar-EG')}
-                    </span>
+            {comments.map((c) => {
+              const canDeleteComment =
+                currentUser?.role_id === 'admin' ||
+                currentUser?.id === c.author_id ||
+                currentUser?.id === post.author_id;
+              return (
+                <div key={c.id} className="flex items-start gap-2.5 bg-canvas p-3 rounded-2xl border border-line/60">
+                  <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-gold to-warning text-content flex items-center justify-center font-bold text-[10px] shrink-0 overflow-hidden">
+                    {c.author?.avatar_url ? (
+                      <Avatar src={c.author.avatar_url} name={c.author.full_name} size={28} />
+                    ) : (
+                      c.author?.full_name?.charAt(0) || 'م'
+                    )}
                   </div>
-                  <p className="text-xs text-content-secondary mt-1 leading-relaxed">{c.content}</p>
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-content">{c.author?.full_name}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] text-content-muted">
+                          {new Date(c.created_at).toLocaleDateString('ar-EG')}
+                        </span>
+                        {canDeleteComment && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteComment(c.id)}
+                            disabled={deletingCommentId === c.id}
+                            aria-label="حذف التعليق"
+                            title="حذف التعليق"
+                            className="text-content-muted hover:text-danger transition-colors disabled:opacity-50"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <p className="text-xs text-content-secondary mt-1 leading-relaxed">
+                      {c.content || c.comment_text}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

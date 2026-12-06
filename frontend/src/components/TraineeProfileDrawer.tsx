@@ -39,6 +39,69 @@ interface TraineeProfileDrawerProps {
   onProfileUpdated?: () => void;
 }
 
+function formatSafeArabicDate(value: unknown, options: Intl.DateTimeFormatOptions): string {
+  if (!value || typeof value !== 'string') return 'غير محدد';
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return 'غير محدد';
+  return parsed.toLocaleDateString('ar-EG', options);
+}
+
+function normalizeTraineeProfileResponse(raw: any) {
+  const s = raw?.attendance_summary ?? raw?.attendance ?? {};
+  const hasAttendance = Boolean(raw?.attendance_summary || raw?.attendance);
+  const history = Array.isArray(raw?.attendance_log)
+    ? raw.attendance_log
+    : Array.isArray(s.history)
+    ? s.history
+    : [];
+
+  const rawExams = Array.isArray(raw?.exam_grades)
+    ? raw.exam_grades
+    : Array.isArray(raw?.exams)
+    ? raw.exams
+    : [];
+
+  const rawMarathons = Array.isArray(raw?.marathon_submissions)
+    ? raw.marathon_submissions
+    : Array.isArray(raw?.marathons)
+    ? raw.marathons
+    : [];
+
+  return {
+    profile: raw?.profile ?? null,
+    attendance: hasAttendance
+      ? {
+          total_sessions: Number(s.total_sessions ?? 0),
+          present_count: Number(s.present ?? s.present_count ?? 0),
+          absent_count: Number(s.absent ?? s.absent_count ?? 0),
+          late_count: Number(s.late ?? s.late_count ?? 0),
+          excused_count: Number(s.excused ?? s.excused_count ?? 0),
+          attendance_rate: Number(s.attendance_percentage ?? s.attendance_rate ?? 0),
+          history,
+        }
+      : null,
+    exams: rawExams.map((g: any) => ({
+      id: g.id,
+      exam_title: g.exam_title,
+      graded_at: g.graded_at || g.exam_date || null,
+      score: g.numeric_score ?? g.score ?? 0,
+      max_grade: g.max_score ?? g.max_grade ?? 100,
+      appreciation: g.appreciation_grade ?? g.appreciation ?? '',
+    })),
+    marathons: rawMarathons.map((m: any) => ({
+      marathon_id: m.marathon_id || m.id,
+      marathon_title: m.marathon_title,
+      status: m.status || (m.is_submitted ? 'ENDED' : 'PUBLISHED'),
+      verbal_appreciation:
+        m.appreciation_grade ??
+        m.verbal_appreciation ??
+        (m.is_submitted ? 'مكتمل' : 'قيد الحل'),
+      answered_questions: Number(m.answered_questions ?? 0),
+      total_questions: Number(m.total_questions ?? 0),
+    })),
+  };
+}
+
 export default function TraineeProfileDrawer({
   traineeId,
   isOpen,
@@ -84,23 +147,28 @@ export default function TraineeProfileDrawer({
 
       if (cancelled) return;
 
-      if (error || !data) {
-        // Fallback to direct query if RPC fails
+      if (error || !data || data.error) {
+        // Fallback to direct basic profile query without inventing attendance figures
         const { data: prof } = await supabase.from('profiles').select('*').eq('id', traineeId).single();
         if (cancelled) return;
         if (prof) {
           setTraineeData({
             profile: prof,
-            attendance: { total_sessions: 0, present_count: 0, absent_count: 0, late_count: 0, attendance_rate: 100, history: [] },
+            attendance: null,
             exams: [],
             marathons: [],
           });
           initEditForm(prof);
         }
+        setNotice({
+          type: 'error',
+          text: 'تعذّر تحميل السجل الأكاديمي الكامل؛ يتم عرض البيانات الأساسية فقط.',
+        });
       } else {
-        setTraineeData(data);
-        if (data.profile) {
-          initEditForm(data.profile);
+        const normalized = normalizeTraineeProfileResponse(data);
+        setTraineeData(normalized);
+        if (normalized.profile) {
+          initEditForm(normalized.profile);
         }
       }
       if (!cancelled) setLoading(false);
@@ -354,12 +422,14 @@ export default function TraineeProfileDrawer({
                   <div className="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto pt-3 sm:pt-0 border-t sm:border-t-0 border-line/80">
                     <span className="text-xs text-content-muted mb-1">نسبة الحضور الإجمالية</span>
                     <div
-                      className={`text-base font-black px-3.5 py-1.5 rounded-2xl border flex items-center gap-2 shadow-sm ${getAttendanceRateColor(
-                        att?.attendance_rate ?? 100
-                      )}`}
+                      className={`text-base font-black px-3.5 py-1.5 rounded-2xl border flex items-center gap-2 shadow-sm ${
+                        att
+                          ? getAttendanceRateColor(att.attendance_rate)
+                          : 'text-content-muted bg-canvas/70 border-line'
+                      }`}
                     >
                       <TrendingUp className="w-4 h-4" />
-                      <span>{att?.attendance_rate ?? 100}%</span>
+                      <span>{att ? `${att.attendance_rate}%` : '—'}</span>
                     </div>
                   </div>
                 </div>
@@ -368,19 +438,19 @@ export default function TraineeProfileDrawer({
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-6 pt-5 border-t border-line/80 text-center">
                   <div className="bg-canvas/70 rounded-2xl p-2.5 border border-line">
                     <span className="block text-content-muted text-[11px]">الجلسات</span>
-                    <span className="text-base font-bold text-content mt-0.5 block">{att?.total_sessions || 0}</span>
+                    <span className="text-base font-bold text-content mt-0.5 block">{att ? att.total_sessions : '—'}</span>
                   </div>
                   <div className="bg-success/5 rounded-2xl p-2.5 border border-success/20">
                     <span className="block text-success text-[11px]">حاضر</span>
-                    <span className="text-base font-bold text-success mt-0.5 block">{att?.present_count || 0}</span>
+                    <span className="text-base font-bold text-success mt-0.5 block">{att ? att.present_count : '—'}</span>
                   </div>
                   <div className="bg-danger/5 rounded-2xl p-2.5 border border-danger/20">
                     <span className="block text-danger text-[11px]">غياب</span>
-                    <span className="text-base font-bold text-danger mt-0.5 block">{att?.absent_count || 0}</span>
+                    <span className="text-base font-bold text-danger mt-0.5 block">{att ? att.absent_count : '—'}</span>
                   </div>
                   <div className="bg-warning/5 rounded-2xl p-2.5 border border-warning/20">
                     <span className="block text-warning text-[11px]">تأخير</span>
-                    <span className="text-base font-bold text-warning mt-0.5 block">{att?.late_count || 0}</span>
+                    <span className="text-base font-bold text-warning mt-0.5 block">{att ? att.late_count : '—'}</span>
                   </div>
                 </div>
               </div>
@@ -655,7 +725,7 @@ export default function TraineeProfileDrawer({
                             />
                             <div>
                               <span className="font-bold text-sm text-content block">
-                                {new Date(record.session_date).toLocaleDateString('ar-EG', {
+                                {formatSafeArabicDate(record.session_date, {
                                   weekday: 'long',
                                   year: 'numeric',
                                   month: 'long',
@@ -759,7 +829,7 @@ export default function TraineeProfileDrawer({
                             <span className="font-bold text-sm text-content block">{g.exam_title}</span>
                             <span className="text-xs text-content-muted">
                               تاريخ الرصد:{' '}
-                              {new Date(g.graded_at).toLocaleDateString('ar-EG', {
+                              {formatSafeArabicDate(g.graded_at, {
                                 year: 'numeric',
                                 month: 'short',
                                 day: 'numeric',

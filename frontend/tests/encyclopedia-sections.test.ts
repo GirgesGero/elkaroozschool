@@ -8,9 +8,16 @@ describe('Bible encyclopedia display taxonomy', () => {
       readFileSync('public/storage/bible-dataset/v1/sections.json', 'utf8')
     ) as Array<{ code: string }>;
     const expectedTitles = [
-      'الكتاب المقدس', 'تفسير الكتاب المقدس', 'ترجمات الكتاب المقدس', 'مخطوطات الكتاب المقدس',
-      'شبهات الكتاب المقدس', 'اطلس الكتاب المقدس', 'موسوعة الشخصيات الكتابية',
-      'موسوعة الاماكن و الشعوب', 'المارثون', 'قواميس الكتاب المقدس',
+      'الكتاب المقدس والأسفار القانونية',
+      'تفسير الكتاب المقدس والعلوم الآبائية',
+      'الصلوات والطقوس والصلوات السواعي',
+      'ترجمات ولغات الكتاب المقدس',
+      'شبهات وردود ودفاعيات مسيحية',
+      'أطلس وجغرافية الكتاب المقدس',
+      'موسوعة الشخصيات وسير القديسين',
+      'موسوعة التاريخ والأماكن والشعوب',
+      'المسابقات ومناهج الماراثون',
+      'قاموس ومعاجم الكتاب المقدس',
     ];
 
     expect(ENCYCLOPEDIA_SECTIONS.map(({ title }) => title)).toEqual(expectedTitles);
@@ -20,6 +27,6 @@ describe('Bible encyclopedia display taxonomy', () => {
     expect(ENCYCLOPEDIA_SECTIONS.find(({ id }) => id === 'marathon')).toMatchObject({
       sectionCodes: ['sec-06'], route: '/marathon',
     });
-    expect(ENCYCLOPEDIA_SECTIONS.find(({ id }) => id === 'manuscripts')?.sectionCodes).toEqual([]);
+    expect(ENCYCLOPEDIA_SECTIONS.find(({ id }) => id === 'liturgy')?.sectionCodes).toEqual(['sec-agpeya', 'sec-10']);
   });
 });

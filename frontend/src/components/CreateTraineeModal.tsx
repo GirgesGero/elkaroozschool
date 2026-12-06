@@ -19,8 +19,44 @@ import {
   MapPin,
   Shield,
   HeartHandshake,
+  RefreshCw,
+  Copy,
+  Check,
 } from 'lucide-react';
 import type { Profile } from '@/types/database';
+
+function generateInitialPassword(length = 12): string {
+  const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const lower = 'abcdefghijkmnopqrstuvwxyz';
+  const digits = '23456789';
+  const symbols = '!@#$%&*';
+  const all = upper + lower + digits + symbols;
+  const pick = (pool: string, byte: number) => pool[byte % pool.length];
+
+  const bytes = new Uint8Array(Math.max(length, 8));
+  if (typeof globalThis.crypto?.getRandomValues === 'function') {
+    globalThis.crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i++) {
+      bytes[i] = Math.floor(Math.random() * 256);
+    }
+  }
+
+  const chars = [
+    pick(upper, bytes[0]),
+    pick(lower, bytes[1]),
+    pick(digits, bytes[2]),
+    pick(symbols, bytes[3]),
+  ];
+  for (let i = 4; i < bytes.length; i++) {
+    chars.push(pick(all, bytes[i]));
+  }
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = bytes[i] % (i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join('');
+}
 
 interface CreateTraineeModalProps {
   isOpen: boolean;
@@ -49,7 +85,8 @@ export default function CreateTraineeModal({
   const [confessionFather, setConfessionFather] = useState('');
   const [church, setChurch] = useState('كنيسة مارمرقس بالمنشية');
   const [address, setAddress] = useState('');
-  const [password, setPassword] = useState('Trainee123!');
+  const [password, setPassword] = useState(() => generateInitialPassword());
+  const [copiedPassword, setCopiedPassword] = useState(false);
 
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -59,6 +96,8 @@ export default function CreateTraineeModal({
   useEffect(() => {
     if (isOpen) {
       setGroupId(isSecretariat ? (currentUser?.group_id || 1) : defaultGroupId);
+      setPassword(generateInitialPassword());
+      setCopiedPassword(false);
       setErrorMsg(null);
       setSuccessMsg(null);
     }
@@ -95,6 +134,12 @@ export default function CreateTraineeModal({
       return;
     }
 
+    const cleanPassword = password.trim();
+    if (cleanPassword.length < 8) {
+      setErrorMsg('كلمة المرور الابتدائية يجب ألا تقل عن 8 أحرف.');
+      return;
+    }
+
     const targetGroup = isSecretariat ? (currentUser?.group_id || 1) : Number(groupId);
 
     setSaving(true);
@@ -110,15 +155,15 @@ export default function CreateTraineeModal({
         p_confession_father: confessionFather.trim() || null,
         p_church: church.trim() || null,
         p_address: address.trim() || null,
-        p_password: password.trim() || 'Trainee123!',
+        p_password: cleanPassword,
       });
 
       if (error) throw error;
-      if (data && data.success === false) {
+      if (data && (data.success === false || data.status === 'ERROR')) {
         throw new Error(data.message || 'تعذر إنشاء الحساب');
       }
 
-      if (data && data.success) {
+      if (!data || data.success === true || data.status === 'SUCCESS') {
         setSuccessMsg(`تم إنشاء حساب المتدرب ${cleanFullName} بنجاح!`);
         if (onTraineeCreated) {
           onTraineeCreated(data);
@@ -131,6 +176,8 @@ export default function CreateTraineeModal({
           setPhone('');
           setConfessionFather('');
           setAddress('');
+          setPassword(generateInitialPassword());
+          setCopiedPassword(false);
         }, 1200);
       }
     } catch (err: any) {
@@ -286,15 +333,50 @@ export default function CreateTraineeModal({
 
             {/* Password */}
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-content-secondary block">كلمة المرور الابتدائية</label>
-              <input
-                type="text"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Trainee123!"
-                dir="ltr"
-                className="w-full bg-canvas border border-line rounded-xl px-3.5 py-2.5 text-xs text-content placeholder-content-muted focus:outline-none focus:border-gold font-mono text-right"
-              />
+              <label className="text-xs font-bold text-content-secondary block">
+                كلمة المرور الابتدائية <span className="text-danger">*</span>
+              </label>
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="text"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="كلمة مرور عشوائية (8 خانات فأكثر)"
+                  minLength={8}
+                  required
+                  dir="ltr"
+                  className="flex-1 min-w-0 bg-canvas border border-line rounded-xl px-3.5 py-2.5 text-xs text-content placeholder-content-muted focus:outline-none focus:border-gold font-mono text-right"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPassword(generateInitialPassword());
+                    setCopiedPassword(false);
+                  }}
+                  aria-label="توليد كلمة مرور عشوائية جديدة"
+                  title="توليد كلمة مرور جديدة"
+                  className="p-2.5 rounded-xl bg-nav border border-line text-content-secondary hover:text-gold hover:border-gold/40 transition-colors shrink-0"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard?.writeText(password);
+                      setCopiedPassword(true);
+                      setTimeout(() => setCopiedPassword(false), 2000);
+                    } catch {
+                      // ignore clipboard unavailability
+                    }
+                  }}
+                  aria-label="نسخ كلمة المرور الابتدائية"
+                  title="نسخ كلمة المرور"
+                  className="p-2.5 rounded-xl bg-nav border border-line text-content-secondary hover:text-gold hover:border-gold/40 transition-colors shrink-0"
+                >
+                  {copiedPassword ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
+                </button>
+              </div>
             </div>
 
             {/* Confession Father */}

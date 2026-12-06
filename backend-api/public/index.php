@@ -219,6 +219,10 @@ try {
         RateLimitMiddleware::check('backup_list', 60, 60);
         (new \App\Controllers\BackupController())->list();
     }
+    elseif (preg_match('#^/backup/download/([0-9a-fA-F-]{36})$#', $path, $matches) && $requestMethod === 'GET') {
+        RateLimitMiddleware::check('backup_download', 10, 300);
+        (new \App\Controllers\BackupController())->download($matches[1]);
+    }
     // SRS 26: an archive must be validated BEFORE it is ever uploaded to storage,
     // otherwise a corrupt file consumes space and a later restore attempt finds it.
     elseif ($path === '/backup/validate-zip' && $requestMethod === 'POST') {

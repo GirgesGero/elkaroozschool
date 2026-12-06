@@ -76,6 +76,7 @@ export interface BibleArticle {
   author?: string | null;
   content: string;
   formatted_html?: string;
+  has_toc?: boolean;
   views_count: number;
   created_at: string;
   section_title?: string;

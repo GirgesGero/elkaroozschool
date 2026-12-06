@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
+export const maxDuration = 60;
 
 function backendUrl(path: string): string {
   const configured = process.env.PHP_API_URL || process.env.NEXT_PUBLIC_PHP_API_URL;

@@ -78,6 +78,32 @@ class JwtAuthMiddleware {
                     $claims['app_metadata']['group_id'] = $profile['group_id'];
                     $claims['app_metadata']['is_active'] = true;
 
+                    $generalSecretariatPermissions = [];
+                    if ($profileResolver !== null) {
+                        $rawPerms = $profile['general_secretariat_permissions'] ?? [];
+                        if (is_array($rawPerms)) {
+                            $generalSecretariatPermissions = array_values(array_filter(array_map('strval', $rawPerms)));
+                        }
+                    } elseif ($profile['role_id'] !== 'admin' && $profile['role_id'] !== 'trainee') {
+                        $supabaseClient = new \App\Services\SupabaseClient();
+                        $memberRes = $supabaseClient->query(
+                            'general_secretariat_members?profile_id=eq.' . rawurlencode($userId) . '&is_active=eq.true&select=profile_id'
+                        );
+                        if (($memberRes['status'] ?? 0) === 200 && !empty($memberRes['data'])) {
+                            $permRes = $supabaseClient->query(
+                                'general_secretariat_permissions?profile_id=eq.' . rawurlencode($userId) . '&select=permission_id'
+                            );
+                            if (($permRes['status'] ?? 0) === 200 && is_array($permRes['data'])) {
+                                foreach ($permRes['data'] as $permRow) {
+                                    if (!empty($permRow['permission_id'])) {
+                                        $generalSecretariatPermissions[] = (string) $permRow['permission_id'];
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    $claims['app_metadata']['general_secretariat_permissions'] = $generalSecretariatPermissions;
+
                     $storageConfig = require AppRoot::path('config/storage.php');
                     $cutoffFile = rtrim((string) $storageConfig['root_path'], '/\\\\')
                         . DIRECTORY_SEPARATOR . 'system_reset' . DIRECTORY_SEPARATOR . 'auth-cutoff.json';
@@ -114,6 +140,7 @@ class JwtAuthMiddleware {
                         'user_id' => $claims['sub'] ?? null,
                         'role' => $claims['app_metadata']['role'] ?? ($claims['role'] ?? 'trainee'),
                         'group_id' => $claims['app_metadata']['group_id'] ?? null,
+                        'general_secretariat_permissions' => $generalSecretariatPermissions,
                         'email' => $claims['email'] ?? null,
                         'claims' => $claims
                     ];

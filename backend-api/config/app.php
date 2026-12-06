@@ -6,6 +6,8 @@
 // a trusted CORS origin in a live system.
 $corsOrigins = [
     'https://elkaroozschool1.vercel.app',
+    'https://elkaroozschool1-girgesgooo100-1624s-projects.vercel.app',
+    'https://elkaroozschool1-git-main-girgesgooo100-1624s-projects.vercel.app',
     'https://elkarooz-school.com',
     'https://www.elkarooz-school.com',
 ];

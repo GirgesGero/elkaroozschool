@@ -74,24 +74,48 @@ export default function FeedPage() {
       }
 
       if (postsData) {
-        const formatted = postsData.map((p) => {
+        const postIds = postsData.map((p: any) => p.id).filter(Boolean);
+        const { data: myReactions } = postIds.length > 0
+          ? await supabase
+              .from('reactions')
+              .select('target_id, reaction_type')
+              .eq('target_type', 'POST')
+              .eq('user_id', session.user.id)
+              .in('target_id', postIds)
+          : { data: [] };
+
+        const reactionMap = new Map(
+          (myReactions || []).map((r: any) => [r.target_id, r.reaction_type])
+        );
+
+        const formatted = postsData.map((p: any) => {
           let imgs: string[] = [];
-          if (Array.isArray(p.images)) {
-            imgs = p.images;
-          } else if (p.images && typeof p.images === 'string') {
+          const rawImages = p.images ?? p.images_metadata;
+          if (Array.isArray(rawImages)) {
+            imgs = rawImages;
+          } else if (rawImages && typeof rawImages === 'string') {
             try {
-              imgs = JSON.parse(p.images);
+              const parsed = JSON.parse(rawImages);
+              imgs = Array.isArray(parsed) ? parsed : [rawImages];
             } catch {
-              imgs = [p.images];
+              imgs = [rawImages];
             }
           }
           const rawComments = p.comments || p.post_comments || [];
           const activeComments = Array.isArray(rawComments)
-            ? rawComments.filter((c: any) => !c.deleted_at)
+            ? rawComments
+                .filter((c: any) => !c.deleted_at)
+                .map((c: any) => ({
+                  ...c,
+                  content: c.content || c.comment_text || '',
+                }))
             : [];
           return {
             ...p,
+            content: p.content || p.content_text || '',
             images: imgs,
+            reactions_count: typeof p.reactions_count === 'number' ? p.reactions_count : 0,
+            user_reaction: reactionMap.get(p.id) || null,
             comments: activeComments,
             post_comments: activeComments,
           };

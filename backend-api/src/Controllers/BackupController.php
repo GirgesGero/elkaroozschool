@@ -220,6 +220,99 @@ class BackupController {
 
     }
 
+    /**
+     * GET /api/backup/download/{backupId}
+     * Streams an encrypted backup ZIP from storage after strict admin auth and path containment checks.
+     */
+    public function download(string $backupId): void {
+        $user = JwtAuthMiddleware::authenticate();
+        RbacMiddleware::requireSystemAdmin($user);
+
+        if (!preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $backupId)) {
+            Response::error('معرّف النسخة الاحتياطية غير صالح', 'INVALID_BACKUP_ID', 400);
+        }
+
+        $client = new SupabaseClient();
+        $existing = $client->query(
+            'backup_records?select=id,filename,storage_path,file_size_bytes,deleted_at&id=eq.' . rawurlencode($backupId) . '&deleted_at=is.null',
+            'GET',
+            null,
+            ['Accept' => 'application/json']
+        );
+        $record = $existing['data'][0] ?? null;
+
+        if ($record === null) {
+            Response::error('النسخة الاحتياطية غير موجودة', 'BACKUP_NOT_FOUND', 404);
+        }
+
+        $storageConfig = require AppRoot::path('config/storage.php');
+        $backupRoot = rtrim((string) $storageConfig['root_path'], '/\\') . '/backups';
+        $storagePath = (string) ($record['storage_path'] ?? '');
+        $relativeStoragePath = ltrim(str_replace(['..', "\0"], '', $storagePath), '/\\');
+        if (str_starts_with($relativeStoragePath, 'backups/')) {
+            $relativeStoragePath = substr($relativeStoragePath, strlen('backups/'));
+        }
+        $absolute = $backupRoot . '/' . $relativeStoragePath;
+
+        $realBackupRoot = realpath($backupRoot);
+        $realFile = realpath($absolute);
+        if (
+            $realBackupRoot === false ||
+            $realFile === false ||
+            !str_starts_with($realFile, $realBackupRoot . DIRECTORY_SEPARATOR) ||
+            !is_file($realFile) ||
+            !is_readable($realFile)
+        ) {
+            Response::error('ملف النسخة الاحتياطية غير موجود على القرص', 'BACKUP_FILE_MISSING', 404);
+        }
+
+        $safeFilename = preg_replace('/[^a-zA-Z0-9._-]/', '_', (string) ($record['filename'] ?? basename($realFile)));
+        $fileSize = (int) filesize($realFile);
+
+        AuditLogService::log(
+            $user['user_id'],
+            $user['claims']['user_metadata']['full_name'] ?? 'إدارة',
+            $user['role'],
+            'BACKUP_DOWNLOAD',
+            'backup_records',
+            $backupId,
+            null,
+            ['filename' => $safeFilename, 'size' => $fileSize]
+        );
+
+        while (ob_get_level() > 0) {
+            @ob_end_clean();
+        }
+
+        header('Content-Type: application/zip');
+        header('Content-Disposition: attachment; filename="' . $safeFilename . '"');
+        header('Content-Length: ' . $fileSize);
+        header('Cache-Control: no-store, no-cache, must-revalidate');
+        header('Pragma: no-cache');
+        header('X-Content-Type-Options: nosniff');
+
+        $handle = fopen($realFile, 'rb');
+        if ($handle === false) {
+            Response::error('تعذّر قراءة ملف النسخة الاحتياطية', 'BACKUP_READ_FAILED', 500);
+        }
+
+        try {
+            while (!feof($handle)) {
+                $chunk = fread($handle, 65536);
+                if ($chunk === false) {
+                    break;
+                }
+                echo $chunk;
+                if (function_exists('flush')) {
+                    flush();
+                }
+            }
+        } finally {
+            fclose($handle);
+        }
+        exit;
+    }
+
         /**
          * POST /backup/validate-zip — SRS 26.
          *
