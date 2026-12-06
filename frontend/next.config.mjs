@@ -14,10 +14,8 @@ const nextConfig = {
     ignoreDuringBuilds: false,
   },
   typescript: {
-    // Verified: `tsc --noEmit` currently reports 0 errors, so this flag is not
-    // hiding anything today. It stays as a safety net for the Vercel build.
-    // Remove it once a CI typecheck gate is in place.
-    ignoreBuildErrors: true,
+    // CI runs typecheck (`tsc --noEmit`), and Next build also enforces strict type checking.
+    ignoreBuildErrors: false,
   },
   webpack: (config) => {
     config.resolve.alias['@'] = path.resolve(__dirname, 'src');
@@ -86,7 +84,7 @@ const nextConfig = {
           {
             key: 'Content-Security-Policy',
             value:
-              "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://elkaroozschool.is-best.net https://*.elkarooz-school.com;",
+              "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none'; script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; frame-src 'self' blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://elkaroozschool.is-best.net https://*.elkarooz-school.com;",
           },
         ],
       },

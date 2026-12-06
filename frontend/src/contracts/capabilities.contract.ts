@@ -120,6 +120,7 @@ export function canCreatePost(caps: UserCapabilitiesDTO | null | undefined): boo
   if (!caps || !caps.authenticated || !caps.is_active) return false;
   return (
     caps.role_id === 'admin' ||
+    caps.role_id === 'supervisor' ||
     caps.role_id === 'servant' ||
     caps.role_id === 'secretariat'
   );

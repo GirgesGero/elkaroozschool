@@ -119,7 +119,7 @@ class ImportController {
         $client = (new SupabaseClient())->withActorToken($this->bearerToken());
 
         $rpc = $client->rpc('import_trainees_bulk_atomic', [
-            'p_batch_json'        => json_encode($batch, JSON_UNESCAPED_UNICODE),
+            'p_batch_json'        => array_values($batch),
             'p_filename'          => $file['name'],
             'p_file_storage_path' => $savedFile['relative_path'],
             'p_dry_run'           => $dryRun,

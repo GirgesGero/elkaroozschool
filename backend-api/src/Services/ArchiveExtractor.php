@@ -283,7 +283,7 @@ final class ArchiveExtractor {
      * plus backslashes, because an archive authored on Windows may use them and some
      * extractors normalise them to separators.
      */
-    private static function isSafeArchiveMember(string $name): bool {
+    public static function isSafeArchiveMember(string $name): bool {
         $normalised = str_replace('\\', '/', $name);
         $segments = array_values(array_filter(explode('/', trim($normalised, '/')), static fn(string $s): bool => $s !== ''));
         if ($segments === []) {

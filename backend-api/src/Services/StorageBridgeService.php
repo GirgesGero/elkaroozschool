@@ -366,7 +366,11 @@ class StorageBridgeService {
 
         // Legacy fallback: only when an exact SHA-256 checksum is available and never inside protected system roots
         if (!$foundPath && $checksum !== null && $checksum !== '') {
-            $protectedRoots = ['backups', 'bible', 'bible-dataset', 'cache', 'system_reset', 'logs', 'temp', 'imports'];
+            $storageConfig = require AppRoot::path('config/storage.php');
+            $protectedRoots = array_unique(array_merge(
+                $storageConfig['excluded_backup_roots'] ?? ['backups', 'bible', 'bible-dataset', 'cache', 'system_reset', 'logs', 'temp'],
+                ['imports']
+            ));
             $iterator = new \RecursiveIteratorIterator(
                 new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS)
             );

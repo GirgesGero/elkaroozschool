@@ -224,8 +224,18 @@ def main() -> int:
         )
         storage_ctrl_src = zf.read("src/Controllers/StorageController.php").decode("utf-8", errors="replace")
         check(
-            "Stage 4 upload role & permission hardening is packaged in StorageController.php",
-            "PERMISSION_REQUIRED" in storage_ctrl_src and "'supervisor'" not in storage_ctrl_src,
+            "Stage 5 upload role & permission hardening is packaged in StorageController.php",
+            "PERMISSION_REQUIRED" in storage_ctrl_src and "'mp3' => 'MANAGE_LECTURES'" in storage_ctrl_src,
+        )
+        incoming_fn = restore_svc.split("private function incomingFiles", 1)[1].split("private function rollback", 1)[0]
+        check(
+            "Stage 5 AtomicRestoreService incomingFiles uses $f->isLink() without undefined $item",
+            "$f->isLink()" in incoming_fn and "$item->" not in incoming_fn,
+        )
+        import_ctrl_src = zf.read("src/Controllers/ImportController.php").decode("utf-8", errors="replace")
+        check(
+            "Stage 5 ImportController passes raw array_values($batch) without double json_encode",
+            "array_values($batch)" in import_ctrl_src and "json_encode($batch" not in import_ctrl_src,
         )
 
     guard = root_template.read_text(encoding="utf-8")
@@ -242,7 +252,8 @@ def main() -> int:
     print(f"  size:    {FINAL_FILE.stat().st_size} bytes, {len(names)} entries")
 
     repo_deploy_dir = ROOT / "deploy-packages"
-    if repo_deploy_dir.is_dir() and failed == 0:
+    if failed == 0:
+        repo_deploy_dir.mkdir(parents=True, exist_ok=True)
         repo_zip = repo_deploy_dir / "HOSTINGER_PUBLIC_HTML_READY_v3.zip"
         shutil.copy2(FINAL_FILE, repo_zip)
         print(f"  deployed copy: {repo_zip}")

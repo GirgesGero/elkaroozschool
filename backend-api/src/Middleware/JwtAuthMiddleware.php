@@ -107,7 +107,7 @@ class JwtAuthMiddleware {
                             }
                         }
 
-                        if (in_array($profile['role_id'], ['servant', 'secretariat'], true)) {
+                        if (in_array($profile['role_id'], ['supervisor', 'servant', 'secretariat'], true)) {
                             $srvPermRes = $supabaseClient->query(
                                 'servant_permissions?profile_id=eq.' . rawurlencode($userId) . '&select=permission_id'
                             );

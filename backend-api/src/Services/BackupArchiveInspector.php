@@ -151,7 +151,7 @@ final class BackupArchiveInspector {
             'file_count'        => count($files),
             'archive_bytes'         => $bytes,
             'current_storage_bytes' => $storageBytes,
-            'tables'            => is_array($manifest) ? ($manifest['tables'] ?? []) : [],
+            'tables'            => is_array($manifest) ? ($manifest['tables'] ?? $manifest['database_tables'] ?? []) : [],
             'includes_database' => is_array($manifest) ? (bool) ($manifest['includes_database'] ?? false) : false,
             'includes_files'    => is_array($manifest) ? (bool) ($manifest['includes_files'] ?? false) : false,
         ];

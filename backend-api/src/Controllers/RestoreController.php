@@ -82,6 +82,16 @@ class RestoreController {
                 'default_truncate_mode' => 'MERGE',
             ], 'معاينة النسخة الاحتياطية جاهزة للتأكيد');
         } catch (\Exception $e) {
+            AuditLogService::log(
+                $user['user_id'],
+                $user['claims']['user_metadata']['full_name'] ?? 'إدارة',
+                $user['role'],
+                'RESTORE_DECRYPT_OR_VALIDATION_FAILED',
+                'storage',
+                null,
+                null,
+                ['stage' => 'preview']
+            );
             $this->refuse($e, 'RESTORE_PREVIEW_FAILED', 400);
         } finally {
             // The decrypted plaintext must not outlive the request. The previous
@@ -187,6 +197,16 @@ class RestoreController {
                 ]
             );
         } catch (\Exception $e) {
+            AuditLogService::log(
+                $user['user_id'],
+                $user['claims']['user_metadata']['full_name'] ?? 'إدارة',
+                $user['role'],
+                'RESTORE_DECRYPT_OR_VALIDATION_FAILED',
+                'storage',
+                null,
+                null,
+                ['stage' => 'execute', 'mode' => $mode]
+            );
             $this->refuse($e, 'RESTORE_FAILED', 400);
         } finally {
             FsHelper::removeDirectoryQuietly($extractDir);

@@ -66,7 +66,8 @@ class BackupController {
             $filesDir = $tempStagingDir . '/files';
             mkdir($filesDir, 0755, true);
 
-            $excludedRoots = ['backups', 'bible', 'bible-dataset', 'cache', 'system_reset', 'logs', 'temp'];
+            $excludedRoots = $storageConfig['excluded_backup_roots']
+                ?? ['backups', 'bible', 'bible-dataset', 'cache', 'system_reset', 'logs', 'temp'];
             $copied = 0;
             $copiedBytes = 0;
             $iterator = new \RecursiveIteratorIterator(
@@ -137,6 +138,7 @@ class BackupController {
                 'includes_database' => true,
                 'files_count' => $copied,
                 'files_bytes' => $copiedBytes,
+                'tables' => array_keys($dbExport['row_counts'] ?? []),
                 'database_tables' => $dbExport['tables'],
                 'database_rows' => $dbExport['rows'],
                 'database_bytes' => $dbExport['bytes'],

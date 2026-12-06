@@ -157,6 +157,18 @@ final class AtomicRestoreService {
         }
     }
 
+    /** @return list<string> */
+    private static function excludedStorageRoots(): array {
+        $storageConfigFile = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'storage.php';
+        if (is_file($storageConfigFile)) {
+            $cfg = require $storageConfigFile;
+            if (isset($cfg['excluded_backup_roots']) && is_array($cfg['excluded_backup_roots'])) {
+                return array_values(array_map('strval', $cfg['excluded_backup_roots']));
+            }
+        }
+        return self::EXCLUDED_STORAGE_ROOTS;
+    }
+
     /**
      * Copy the live storage root into a private staging directory.
      * This is the state we return to if the restore fails.
@@ -167,12 +179,13 @@ final class AtomicRestoreService {
             throw new \RuntimeException('مجلد التخزين غير موجود: ' . $root);
         }
 
+        $excludedRoots = self::excludedStorageRoots();
         $this->safetyDir = FsHelper::createPrivateStagingDir('elkarooz_safety_');
         $dest = $this->safetyDir . DIRECTORY_SEPARATOR . 'storage_snapshot';
         self::ensureDir($dest);
         foreach (new \FilesystemIterator($root, \FilesystemIterator::SKIP_DOTS) as $entry) {
             $name = $entry->getFilename();
-            if (in_array($name, self::EXCLUDED_STORAGE_ROOTS, true)) {
+            if (in_array($name, $excludedRoots, true)) {
                 continue;
             }
             self::copyTree($entry->getPathname(), $dest . DIRECTORY_SEPARATOR . $name);
@@ -190,10 +203,11 @@ final class AtomicRestoreService {
      */
     private function snapshotStorage(array $incomingRelPaths): void {
         $root = BackupArchiveInspector::storageRoot();
+        $excludedRoots = self::excludedStorageRoots();
         foreach ($incomingRelPaths as $rel) {
             $normalizedRel = str_replace('\\', '/', ltrim($rel, '/\\'));
             $topSegment = explode('/', $normalizedRel, 2)[0];
-            if (in_array($topSegment, self::EXCLUDED_STORAGE_ROOTS, true)) {
+            if (in_array($topSegment, $excludedRoots, true)) {
                 continue;
             }
             $target = $root . DIRECTORY_SEPARATOR . ltrim($rel, '/\\');
@@ -376,6 +390,7 @@ final class AtomicRestoreService {
             return [];
         }
         $out = [];
+        $excludedRoots = self::excludedStorageRoots();
         $it = new \RecursiveIteratorIterator(
             new \RecursiveDirectoryIterator($filesDir, \FilesystemIterator::SKIP_DOTS),
             \RecursiveIteratorIterator::LEAVES_ONLY
@@ -385,27 +400,15 @@ final class AtomicRestoreService {
             $rel = ltrim(substr($f->getPathname(), strlen($filesDir)), '/\\');
             $normalizedRel = str_replace('\\', '/', $rel);
             $topSegment = explode('/', $normalizedRel, 2)[0];
-            if (in_array($topSegment, self::EXCLUDED_STORAGE_ROOTS, true)) {
+            if (in_array($topSegment, $excludedRoots, true)) {
                 continue;
             }
-            if ($item->isLink()) {
+            if ($f->isLink()) {
                 throw new \RuntimeException('مرفوض استعادة روابط رمزية داخل التخزين: ' . $rel);
             }
-            foreach (explode('/', $normalizedRel) as $segment) {
-                if ($segment !== '' && str_starts_with($segment, '.')) {
-                    throw new \RuntimeException('مرفوض استعادة ملفات إعداد مخفية داخل التخزين: ' . $rel);
-                }
-            }
-            if (!$item->isDir()) {
-                $ext = strtolower(pathinfo($normalizedRel, PATHINFO_EXTENSION));
-                $blockedExts = [
-                    'php', 'phtml', 'phar', 'php3', 'php4', 'php5', 'php7', 'php8', 'phps',
-                    'cgi', 'pl', 'py', 'sh', 'bash', 'exe', 'bat', 'cmd', 'vbs', 'shtml',
-                    'htaccess', 'htpasswd', 'ini',
-                ];
-                if ($ext !== '' && in_array($ext, $blockedExts, true)) {
-                    throw new \RuntimeException('مرفوض استعادة ملف تنفيذي داخل التخزين: ' . $rel);
-                }
+            $memberCheck = $f->isDir() ? rtrim($normalizedRel, '/') . '/' : $normalizedRel;
+            if (!ArchiveExtractor::isSafeArchiveMember($memberCheck)) {
+                throw new \RuntimeException('مرفوض استعادة ملف تنفيذي أو ملف إعداد مخفي داخل التخزين: ' . $rel);
             }
             $out[] = $rel;
         }

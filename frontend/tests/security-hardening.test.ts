@@ -49,10 +49,15 @@ describe('Security Audit Remediation Invariants', () => {
       'utf8'
     );
 
-    expect(extractor).toContain('isSafeArchiveMember');
+    const incomingFn = restore
+      .split('private function incomingFiles')[1]
+      .split('private function rollback')[0];
+
+    expect(extractor).toContain('public static function isSafeArchiveMember');
     expect(extractor).toContain("str_starts_with($segment, '.')");
-    expect(restore).toContain('$item->isLink()');
-    expect(restore).toContain("'htaccess'");
+    expect(incomingFn).toContain('$f->isLink()');
+    expect(incomingFn).toContain('ArchiveExtractor::isSafeArchiveMember');
+    expect(incomingFn).not.toContain('$item->');
     expect(restore).not.toContain("'source_root'");
   });
 
@@ -62,15 +67,30 @@ describe('Security Audit Remediation Invariants', () => {
       'utf8'
     );
 
-    expect(storageCtrl).toContain("RbacMiddleware::requireRoles($user, ['admin', 'servant', 'secretariat'])");
+    expect(storageCtrl).toContain("RbacMiddleware::requireRoles($user, ['admin', 'supervisor', 'servant', 'secretariat'])");
+    expect(storageCtrl).toContain("'mp3' => 'MANAGE_LECTURES'");
     expect(storageCtrl).toContain('PERMISSION_REQUIRED');
     expect(storageCtrl).toContain("in_array($rawResourceType, ['BACKUP_ARCHIVE', 'IMPORT_FILE'], true)");
   });
 
-  it('ships Content-Security-Policy with safe object/base/form directives in next.config.mjs', () => {
+  it('passes raw array_values($batch) to import_trainees_bulk_atomic without double JSON encoding', () => {
+    const importCtrl = readFileSync(
+      join(REPO_ROOT, 'backend-api', 'src', 'Controllers', 'ImportController.php'),
+      'utf8'
+    );
+
+    expect(importCtrl).toContain("'p_batch_json'        => array_values($batch)");
+    expect(importCtrl).not.toContain('json_encode($batch');
+  });
+
+  it('ships Content-Security-Policy with safe object/base/form/media/frame directives and strict build typecheck in next.config.mjs', () => {
     const nextConfig = readFileSync(join(FRONTEND_ROOT, 'next.config.mjs'), 'utf8');
+    expect(nextConfig).toContain('ignoreBuildErrors: false');
     expect(nextConfig).toContain('Content-Security-Policy');
     expect(nextConfig).toContain("object-src 'none'");
     expect(nextConfig).toContain("base-uri 'self'");
+    expect(nextConfig).toContain('media-src');
+    expect(nextConfig).toContain('frame-src');
+    expect(nextConfig).toContain('worker-src');
   });
 });

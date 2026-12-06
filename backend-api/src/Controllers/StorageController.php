@@ -14,7 +14,7 @@ class StorageController {
 
     public function upload(): void {
         $user = JwtAuthMiddleware::authenticate();
-        RbacMiddleware::requireRoles($user, ['admin', 'servant', 'secretariat']);
+        RbacMiddleware::requireRoles($user, ['admin', 'supervisor', 'servant', 'secretariat']);
 
         if (!isset($_FILES['file'])) {
             Response::error('يرجى اختيار ملف لرفعه', 'NO_FILE_PROVIDED', 400);
@@ -38,6 +38,7 @@ class StorageController {
         $crossGroupPermissionMap = [
             'curriculum' => 'MANAGE_CURRICULUM',
             'lectures' => 'MANAGE_LECTURES',
+            'mp3' => 'MANAGE_LECTURES',
             'books' => 'MANAGE_BOOKS',
             'research' => 'MANAGE_BOOKS',
         ];
@@ -72,6 +73,13 @@ class StorageController {
             }
             if ($userRole === 'admins' && ($user['role'] ?? '') !== 'admin') {
                 Response::error('ممنوع: رفع ملفات الإدارة محصور على مدير النظام', 'FORBIDDEN', 403);
+            }
+            if (
+                ($user['role'] ?? '') === 'supervisor'
+                && empty($user['general_secretariat_permissions'])
+                && $groupId !== (int)($user['group_id'] ?? 0)
+            ) {
+                Response::error('ممنوع: لا يمكنك رفع ملفات مستخدمين خارج فرقتك دون تفويض أمانة عامة', 'GROUP_SCOPE_VIOLATION', 403);
             }
             $targetSubDir = "users/{$userRole}/group_{$groupId}";
         } elseif ($folderType === 'feed') {

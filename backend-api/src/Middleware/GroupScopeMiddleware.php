@@ -25,6 +25,14 @@ class GroupScopeMiddleware {
             return;
         }
 
+        if (
+            $role === 'supervisor'
+            && $requiredCrossGroupPermission === null
+            && ($targetGroupId === (int)($user['group_id'] ?? 0) || !empty($user['general_secretariat_permissions']))
+        ) {
+            return;
+        }
+
         $userGroupId = (int)($user['group_id'] ?? 0);
         if ($userGroupId !== $targetGroupId) {
             Response::error('ممنوع: لا يمكنك الوصول أو تعديل بيانات فرقة دراسية أخرى', 'GROUP_SCOPE_VIOLATION', 403);

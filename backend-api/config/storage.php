@@ -3,6 +3,7 @@
 
 return [
     'root_path' => dirname(__DIR__) . '/storage',
+    'excluded_backup_roots' => ['backups', 'bible', 'bible-dataset', 'cache', 'system_reset', 'logs', 'temp'],
     'public_url' => getenv('STORAGE_PUBLIC_URL') ?: 'https://storage.elkarooz-school.com',
     'max_sizes' => [
         'avatar' => 10 * 1024 * 1024,      // 10 MB

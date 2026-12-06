@@ -236,7 +236,8 @@ export default function FeedPostCard({
           <div className="relative">
             <button
               onClick={() => setShowMenu(!showMenu)}
-              className="p-2 rounded-xl text-content-muted hover:text-content hover:bg-nav transition-colors"
+              aria-label="خيارات المنشور"
+              className="min-w-[44px] min-h-[44px] p-2.5 flex items-center justify-center rounded-xl text-content-muted hover:text-content hover:bg-nav transition-colors"
             >
               <MoreHorizontal className="w-5 h-5" />
             </button>
@@ -252,7 +253,7 @@ export default function FeedPostCard({
                   }`}
                 >
                   <Trash2 className="w-4 h-4" />
-                  <span>{confirmDeleteStep ? 'تأكيد الحذف؟' : 'حذف المنشور'}</span>
+                  <span>{confirmDeleteStep ? 'هل أنت متأكد الآن؟' : 'حذف المنشور'}</span>
                 </button>
               </div>
             )}

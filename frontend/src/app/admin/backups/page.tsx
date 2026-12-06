@@ -51,6 +51,14 @@ export default function AdminBackupsPage() {
   const [restorePassword, setRestorePassword] = useState('');
   const [restoreMode, setRestoreMode] = useState<'FULL' | 'DATABASE_ONLY' | 'FILES_ONLY'>('FULL');
   const [restoring, setRestoring] = useState(false);
+  const [previewingRestore, setPreviewingRestore] = useState(false);
+  const [restorePreviewSummary, setRestorePreviewSummary] = useState<{
+    file_count?: number;
+    includes_database?: boolean;
+    includes_files?: boolean;
+    backup_created_at?: string | null;
+    tables?: unknown;
+  } | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [downloadingBackupId, setDownloadingBackupId] = useState<string | null>(null);
   const [operationMsg, setOperationMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -282,6 +290,66 @@ export default function AdminBackupsPage() {
       setOperationMsg({ type: 'error', text: err instanceof PhpApiError ? err.message : explainDbError(err) });
     } finally {
       setDeleting(false);
+    }
+  };
+
+  useEffect(() => {
+    setRestorePreviewSummary(null);
+  }, [selectedBackupForRestore?.id]);
+
+  const handlePreviewRestore = async () => {
+    if (!selectedBackupForRestore) return;
+
+    const source = backupFiles[selectedBackupForRestore.id];
+    if (!source) {
+      setOperationMsg({
+        type: 'error',
+        text: 'ملف النسخة الاحتياطية غير موجود على هذا الجهاز. ارفع الملف من جديد قبل المعاينة.',
+      });
+      return;
+    }
+    if (!restorePassword) {
+      setOperationMsg({ type: 'error', text: 'يرجى إدخال كلمة مرور فك تشفير النسخة للمعاينة' });
+      return;
+    }
+
+    setPreviewingRestore(true);
+    setOperationMsg(null);
+    try {
+      const activeSession = await getFreshAuthSession(session);
+      if (activeSession) setSession(activeSession);
+
+      const form = new FormData();
+      form.append('backup_zip', source);
+      form.append('encryption_password', restorePassword);
+
+      const preview = await phpApi<{
+        summary?: {
+          file_count?: number;
+          includes_database?: boolean;
+          includes_files?: boolean;
+          backup_created_at?: string | null;
+          tables?: unknown;
+        };
+      }>('/restore/preview', {
+        session: activeSession,
+        formData: form,
+        timeoutMs: 120_000,
+      });
+
+      setRestorePreviewSummary(preview.summary ?? {});
+      setOperationMsg({
+        type: 'success',
+        text: 'تم فحص النسخة بنجاح والتحقق من سلامتها قبل الاستعادة.',
+      });
+    } catch (err) {
+      setRestorePreviewSummary(null);
+      setOperationMsg({
+        type: 'error',
+        text: err instanceof PhpApiError ? err.message : 'فشل فحص ومعاينة ملف النسخة الاحتياطية.',
+      });
+    } finally {
+      setPreviewingRestore(false);
     }
   };
 
@@ -769,14 +837,34 @@ export default function AdminBackupsPage() {
                 ⚠️ هل تريد بدء الاستعادة؟ في حالة حدوث أي خطأ سيقوم النظام بالرجوع الذري الفوري (Atomic Rollback).
               </p>
 
-              <div className="flex items-center justify-end gap-3 pt-2">
+              {restorePreviewSummary && (
+                <div className="bg-success/10 border border-success/30 p-3 rounded-xl text-xs text-content-secondary space-y-1">
+                  <div className="font-bold text-success">نتائج المعاينة المسبقة (/restore/preview):</div>
+                  <div><strong>عدد الملفات:</strong> {restorePreviewSummary.file_count ?? 0}</div>
+                  <div><strong>يشمل قاعدة البيانات:</strong> {restorePreviewSummary.includes_database ? 'نعم' : 'لا'}</div>
+                  <div><strong>يشمل ملفات التخزين:</strong> {restorePreviewSummary.includes_files ? 'نعم' : 'لا'}</div>
+                  {restorePreviewSummary.backup_created_at && (
+                    <div><strong>تاريخ الإنشاء داخل الأرشيف:</strong> {new Date(restorePreviewSummary.backup_created_at).toLocaleString('ar-EG')}</div>
+                  )}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
                 <button
                   type="button"
-                  disabled={restoring}
+                  disabled={restoring || previewingRestore}
                   onClick={() => setSelectedBackupForRestore(null)}
                   className="px-4 py-2 bg-nav hover:bg-input text-content-secondary rounded-xl text-sm font-medium transition"
                 >
                   إلغاء
+                </button>
+                <button
+                  type="button"
+                  disabled={restoring || previewingRestore || !backupFiles[selectedBackupForRestore.id] || !restorePassword}
+                  onClick={handlePreviewRestore}
+                  className="px-4 py-2 bg-warning/20 hover:bg-warning/30 text-warning border border-warning/40 rounded-xl text-sm font-bold transition disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  {previewingRestore ? 'جاري المعاينة...' : 'معاينة محتوى النسخة'}
                 </button>
                 <button
                   type="button"

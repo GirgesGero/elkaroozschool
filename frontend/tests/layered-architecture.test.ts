@@ -94,6 +94,26 @@ describe('Capabilities Contract (Authorization Truth)', () => {
     expect(canManageDomain(inactiveCaps, 'MANAGE_CURRICULUM', 1)).toBe(false);
     expect(canCreatePost(null)).toBe(false);
   });
+
+  it('allows active supervisor to publish feed posts and blocks trainees', () => {
+    const supervisorCaps = normalizeCapabilities({
+      authenticated: true,
+      user_id: 'u-sup',
+      role_id: 'supervisor',
+      group_id: 1,
+      is_active: true,
+    });
+    const traineeCaps = normalizeCapabilities({
+      authenticated: true,
+      user_id: 'u-trn',
+      role_id: 'trainee',
+      group_id: 1,
+      is_active: true,
+    });
+
+    expect(canCreatePost(supervisorCaps)).toBe(true);
+    expect(canCreatePost(traineeCaps)).toBe(false);
+  });
 });
 
 describe('Feed & Trainee Contracts', () => {
