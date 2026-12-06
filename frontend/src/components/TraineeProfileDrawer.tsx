@@ -1,7 +1,15 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { createClient } from '@/lib/supabase/client';
+import {
+  formatSafeArabicDate,
+  type UpdateTraineeProfileInputDTO,
+} from '@/contracts/trainees.contract';
+import {
+  fetchTraineeFullProfile,
+  setTraineeActiveStatus,
+  updateTraineeProfile,
+} from '@/repositories/trainees.repo';
 import { explainDbError } from '@/lib/errors/db';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import {
@@ -37,69 +45,6 @@ interface TraineeProfileDrawerProps {
   onClose: () => void;
   currentUserProfile: Profile | null;
   onProfileUpdated?: () => void;
-}
-
-function formatSafeArabicDate(value: unknown, options: Intl.DateTimeFormatOptions): string {
-  if (!value || typeof value !== 'string') return 'غير محدد';
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return 'غير محدد';
-  return parsed.toLocaleDateString('ar-EG', options);
-}
-
-function normalizeTraineeProfileResponse(raw: any) {
-  const s = raw?.attendance_summary ?? raw?.attendance ?? {};
-  const hasAttendance = Boolean(raw?.attendance_summary || raw?.attendance);
-  const history = Array.isArray(raw?.attendance_log)
-    ? raw.attendance_log
-    : Array.isArray(s.history)
-    ? s.history
-    : [];
-
-  const rawExams = Array.isArray(raw?.exam_grades)
-    ? raw.exam_grades
-    : Array.isArray(raw?.exams)
-    ? raw.exams
-    : [];
-
-  const rawMarathons = Array.isArray(raw?.marathon_submissions)
-    ? raw.marathon_submissions
-    : Array.isArray(raw?.marathons)
-    ? raw.marathons
-    : [];
-
-  return {
-    profile: raw?.profile ?? null,
-    attendance: hasAttendance
-      ? {
-          total_sessions: Number(s.total_sessions ?? 0),
-          present_count: Number(s.present ?? s.present_count ?? 0),
-          absent_count: Number(s.absent ?? s.absent_count ?? 0),
-          late_count: Number(s.late ?? s.late_count ?? 0),
-          excused_count: Number(s.excused ?? s.excused_count ?? 0),
-          attendance_rate: Number(s.attendance_percentage ?? s.attendance_rate ?? 0),
-          history,
-        }
-      : null,
-    exams: rawExams.map((g: any) => ({
-      id: g.id,
-      exam_title: g.exam_title,
-      graded_at: g.graded_at || g.exam_date || null,
-      score: g.numeric_score ?? g.score ?? 0,
-      max_grade: g.max_score ?? g.max_grade ?? 100,
-      appreciation: g.appreciation_grade ?? g.appreciation ?? '',
-    })),
-    marathons: rawMarathons.map((m: any) => ({
-      marathon_id: m.marathon_id || m.id,
-      marathon_title: m.marathon_title,
-      status: m.status || (m.is_submitted ? 'ENDED' : 'PUBLISHED'),
-      verbal_appreciation:
-        m.appreciation_grade ??
-        m.verbal_appreciation ??
-        (m.is_submitted ? 'مكتمل' : 'قيد الحل'),
-      answered_questions: Number(m.answered_questions ?? 0),
-      total_questions: Number(m.total_questions ?? 0),
-    })),
-  };
 }
 
 export default function TraineeProfileDrawer({
@@ -139,39 +84,21 @@ export default function TraineeProfileDrawer({
       setLoading(true);
       setNotice(null);
       setIsEditing(false);
-      const supabase = createClient();
 
-      const { data, error } = await supabase.rpc('get_trainee_full_profile', {
-        p_trainee_id: traineeId,
-      });
-
+      const { profileData, fallbackUsed } = await fetchTraineeFullProfile(traineeId!);
       if (cancelled) return;
 
-      if (error || !data || data.error) {
-        // Fallback to direct basic profile query without inventing attendance figures
-        const { data: prof } = await supabase.from('profiles').select('*').eq('id', traineeId).single();
-        if (cancelled) return;
-        if (prof) {
-          setTraineeData({
-            profile: prof,
-            attendance: null,
-            exams: [],
-            marathons: [],
-          });
-          initEditForm(prof);
-        }
+      setTraineeData(profileData);
+      if (profileData.profile) {
+        initEditForm(profileData.profile);
+      }
+      if (fallbackUsed) {
         setNotice({
           type: 'error',
           text: 'تعذّر تحميل السجل الأكاديمي الكامل؛ يتم عرض البيانات الأساسية فقط.',
         });
-      } else {
-        const normalized = normalizeTraineeProfileResponse(data);
-        setTraineeData(normalized);
-        if (normalized.profile) {
-          initEditForm(normalized.profile);
-        }
       }
-      if (!cancelled) setLoading(false);
+      setLoading(false);
     }
 
     void fetchTrainee();
@@ -194,9 +121,8 @@ export default function TraineeProfileDrawer({
     if (!traineeId || !traineeData?.profile) return;
     setSaving(true);
     setNotice(null);
-    const supabase = createClient();
 
-    const updatePayload: any = {
+    const updatePayload: UpdateTraineeProfileInputDTO = {
       phone: editPhone.trim() || null,
       address: editAddress.trim() || null,
       church: editChurch.trim() || null,
@@ -210,14 +136,7 @@ export default function TraineeProfileDrawer({
     }
 
     try {
-      const { error } = await supabase
-        .from('profiles')
-        .update(updatePayload)
-        .eq('id', traineeId)
-        .select('id')
-        .single();
-      if (error) throw error;
-
+      await updateTraineeProfile(traineeId, updatePayload);
       setNotice({ type: 'success', text: 'تم حفظ بيانات وتعديلات المتدرب بنجاح!' });
       setIsEditing(false);
       setTraineeData((prev: any) => ({
@@ -235,18 +154,10 @@ export default function TraineeProfileDrawer({
     if (!traineeId || !traineeData?.profile) return;
     setSaving(true);
     setNotice(null);
-    const supabase = createClient();
     const newActiveState = !traineeData.profile.is_active;
 
     try {
-      const { error } = await supabase
-        .from('profiles')
-        .update({ is_active: newActiveState })
-        .eq('id', traineeId)
-        .select('id')
-        .single();
-      if (error) throw error;
-
+      await setTraineeActiveStatus(traineeId, newActiveState);
       setNotice({
         type: 'success',
         text: newActiveState ? 'تم تفعيل حساب المتدرب بنجاح.' : 'تم إيقاف حساب المتدرب مؤقتاً.',

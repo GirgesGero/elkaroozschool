@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { createClient } from '@/lib/supabase/client';
+import { generateInitialPassword, validateCreateTraineeInput } from '@/contracts/trainees.contract';
+import { createTraineeAccount } from '@/repositories/trainees.repo';
 import { explainDbError } from '@/lib/errors/db';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import {
@@ -24,39 +25,6 @@ import {
   Check,
 } from 'lucide-react';
 import type { Profile } from '@/types/database';
-
-function generateInitialPassword(length = 12): string {
-  const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-  const lower = 'abcdefghijkmnopqrstuvwxyz';
-  const digits = '23456789';
-  const symbols = '!@#$%&*';
-  const all = upper + lower + digits + symbols;
-  const pick = (pool: string, byte: number) => pool[byte % pool.length];
-
-  const bytes = new Uint8Array(Math.max(length, 8));
-  if (typeof globalThis.crypto?.getRandomValues === 'function') {
-    globalThis.crypto.getRandomValues(bytes);
-  } else {
-    for (let i = 0; i < bytes.length; i++) {
-      bytes[i] = Math.floor(Math.random() * 256);
-    }
-  }
-
-  const chars = [
-    pick(upper, bytes[0]),
-    pick(lower, bytes[1]),
-    pick(digits, bytes[2]),
-    pick(symbols, bytes[3]),
-  ];
-  for (let i = 4; i < bytes.length; i++) {
-    chars.push(pick(all, bytes[i]));
-  }
-  for (let i = chars.length - 1; i > 0; i--) {
-    const j = bytes[i] % (i + 1);
-    [chars[i], chars[j]] = [chars[j], chars[i]];
-  }
-  return chars.join('');
-}
 
 interface CreateTraineeModalProps {
   isOpen: boolean;
@@ -110,61 +78,32 @@ export default function CreateTraineeModal({
     setErrorMsg(null);
     setSuccessMsg(null);
 
-    // Form Validations
-    const cleanFullName = fullName.trim();
-    const cleanUsername = username.trim().toLowerCase();
-
-    if (!cleanFullName) {
-      setErrorMsg('الاسم بالكامل مطلوب.');
-      return;
-    }
-
-    if (!cleanUsername || cleanUsername.length < 3) {
-      setErrorMsg('اسم المستخدم يجب ألا يقل عن 3 أحرف إنجليزية.');
-      return;
-    }
-
-    if (!/^[a-z0-9._-]+$/.test(cleanUsername)) {
-      setErrorMsg('اسم المستخدم يجب أن يحتوي على أحرف إنجليزية وأرقام ونقاط فقط بدون مسافات.');
-      return;
-    }
-
-    if (!birthDate) {
-      setErrorMsg('تاريخ الميلاد مطلوب.');
-      return;
-    }
-
-    const cleanPassword = password.trim();
-    if (cleanPassword.length < 8) {
-      setErrorMsg('كلمة المرور الابتدائية يجب ألا تقل عن 8 أحرف.');
-      return;
-    }
-
     const targetGroup = isSecretariat ? (currentUser?.group_id || 1) : Number(groupId);
+    const validation = validateCreateTraineeInput({
+      fullName,
+      username,
+      groupId: targetGroup,
+      birthDate,
+      phone,
+      confessionFather,
+      church,
+      address,
+      password,
+    });
 
+    if (!validation.valid || !validation.normalized) {
+      setErrorMsg(validation.error || 'بيانات غير صالحة.');
+      return;
+    }
+
+    const normalized = validation.normalized;
     setSaving(true);
-    const supabase = createClient();
 
     try {
-      const { data, error } = await supabase.rpc('create_trainee_profile', {
-        p_username: cleanUsername,
-        p_full_name: cleanFullName,
-        p_group_id: targetGroup,
-        p_birth_date: birthDate,
-        p_phone: phone.trim() || null,
-        p_confession_father: confessionFather.trim() || null,
-        p_church: church.trim() || null,
-        p_address: address.trim() || null,
-        p_password: cleanPassword,
-      });
-
-      if (error) throw error;
-      if (data && (data.success === false || data.status === 'ERROR')) {
-        throw new Error(data.message || 'تعذر إنشاء الحساب');
-      }
+      const data = await createTraineeAccount(normalized);
 
       if (!data || data.success === true || data.status === 'SUCCESS') {
-        setSuccessMsg(`تم إنشاء حساب المتدرب ${cleanFullName} بنجاح!`);
+        setSuccessMsg(`تم إنشاء حساب المتدرب ${normalized.fullName} بنجاح!`);
         if (onTraineeCreated) {
           onTraineeCreated(data);
         }

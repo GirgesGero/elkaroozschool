@@ -1,7 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { createClient } from '@/lib/supabase/client';
+import { computeInitialReactions } from '@/contracts/feed.contract';
+import {
+  createPostComment,
+  softDeleteComment,
+  softDeletePost,
+  togglePostReaction,
+} from '@/repositories/feed.repo';
 import MediaCollage from './MediaCollage';
 import { DeepLinkService, ShareService } from '@/lib/mobile';
 import {
@@ -39,28 +45,7 @@ export interface PostWithAuthor {
 }
 
 function buildInitialReactions(post: PostWithAuthor, currentUserId?: string) {
-  if (Array.isArray(post.reactions)) {
-    const getType = (r: any) => r?.reaction_type || r?.type;
-    const found = post.reactions.find((r: any) => r.user_id === currentUserId);
-    return {
-      likes: post.reactions.filter((r: any) => getType(r) === 'LIKE').length,
-      loves: post.reactions.filter((r: any) => getType(r) === 'LOVE').length,
-      prays: post.reactions.filter((r: any) => getType(r) === 'PRAY').length,
-      userReaction: (found ? getType(found) : null) as ReactionType | null,
-    };
-  }
-  const total = typeof post.reactions_count === 'number' ? Math.max(0, post.reactions_count) : 0;
-  const userRx = post.user_reaction ?? null;
-  if (total === 0) {
-    return { likes: 0, loves: 0, prays: 0, userReaction: userRx };
-  }
-  if (userRx === 'LIKE') {
-    return { likes: 1, loves: Math.max(0, total - 1), prays: 0, userReaction: userRx };
-  }
-  if (userRx === 'PRAY') {
-    return { likes: 0, loves: Math.max(0, total - 1), prays: 1, userReaction: userRx };
-  }
-  return { likes: 0, loves: total, prays: 0, userReaction: userRx };
+  return computeInitialReactions(post, currentUserId);
 }
 
 interface FeedPostCardProps {
@@ -104,7 +89,6 @@ export default function FeedPostCard({
 
   const handleToggleReaction = async (type: ReactionType) => {
     if (!currentUser) return;
-    const supabase = createClient();
     const prevSnapshot = { ...reactions };
     const currentType = reactions.userReaction;
 
@@ -129,12 +113,10 @@ export default function FeedPostCard({
       });
     }
 
-    const { data, error } = await supabase.rpc('toggle_post_reaction', {
-      p_post_id: post.id,
-      p_reaction_type: type,
-    });
-    if (error || data?.success === false) {
-      console.error('Toggle reaction error:', error || data);
+    try {
+      await togglePostReaction(post.id, type);
+    } catch (err) {
+      console.error('Toggle reaction error:', err);
       setReactions(prevSnapshot);
       setShareFeedback('تعذّر تحديث التفاعل، حاول مرة أخرى.');
       setTimeout(() => setShareFeedback(null), 4000);
@@ -146,32 +128,13 @@ export default function FeedPostCard({
     if (!commentText.trim() || !currentUser || isSubmittingComment) return;
 
     setIsSubmittingComment(true);
-    const supabase = createClient();
-
     try {
-      const trimmed = commentText.trim();
-      const { data, error } = await supabase
-        .from('post_comments')
-        .insert({
-          post_id: post.id,
-          author_id: currentUser.id,
-          content: trimmed,
-          comment_text: trimmed,
-        })
-        .select('*, author:profiles!post_comments_author_id_fkey(id, full_name, avatar_url, role_id)')
-        .single();
-
-      if (error || !data) {
-        setShareFeedback('تعذّر إرسال التعليق، تحقق من الصلاحيات وحاول مرة أخرى.');
-        setTimeout(() => setShareFeedback(null), 4000);
-        return;
-      }
-
-      setComments((prev) => [...prev, { ...data, content: data.content || data.comment_text || trimmed }]);
+      const createdComment = await createPostComment(post.id, currentUser.id, commentText);
+      setComments((prev) => [...prev, createdComment]);
       setCommentText('');
     } catch (err) {
       console.error('Comment error:', err);
-      setShareFeedback('تعذّر إرسال التعليق، حاول مرة أخرى.');
+      setShareFeedback('تعذّر إرسال التعليق، تحقق من الصلاحيات وحاول مرة أخرى.');
       setTimeout(() => setShareFeedback(null), 4000);
     } finally {
       setIsSubmittingComment(false);
@@ -181,20 +144,12 @@ export default function FeedPostCard({
   const handleDeleteComment = async (commentId: string) => {
     if (!currentUser || deletingCommentId) return;
     setDeletingCommentId(commentId);
-    const supabase = createClient();
     try {
-      const { data, error } = await supabase.rpc('soft_delete_comment', {
-        p_comment_id: commentId,
-      });
-      if (error || data?.success === false) {
-        setShareFeedback('تعذّر حذف التعليق، تحقق من الصلاحيات وحاول مرة أخرى.');
-        setTimeout(() => setShareFeedback(null), 4000);
-        return;
-      }
+      await softDeleteComment(commentId);
       setComments((prev) => prev.filter((c) => c.id !== commentId));
     } catch (err) {
       console.error('Delete comment error:', err);
-      setShareFeedback('تعذّر حذف التعليق، حاول مرة أخرى.');
+      setShareFeedback('تعذّر حذف التعليق، تحقق من الصلاحيات وحاول مرة أخرى.');
       setTimeout(() => setShareFeedback(null), 4000);
     } finally {
       setDeletingCommentId(null);
@@ -207,14 +162,8 @@ export default function FeedPostCard({
       return;
     }
     setIsDeleting(true);
-    const supabase = createClient();
     try {
-      const { data, error } = await supabase.rpc('soft_delete_post', {
-        p_post_id: post.id,
-      });
-      if (error || data?.success === false) {
-        throw error || new Error(data?.message || 'Delete failed');
-      }
+      await softDeletePost(post.id);
       if (onPostDeleted) onPostDeleted(post.id);
     } catch (err) {
       console.error('Delete error:', err);

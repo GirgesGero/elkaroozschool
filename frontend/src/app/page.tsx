@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { createClient } from '@/lib/supabase/client';
+import { fetchFeedSessionData } from '@/repositories/feed.repo';
+import type { FeedPostDTO } from '@/contracts/feed.contract';
 import SmartHeader from '@/components/SmartHeader';
 import SmartBottomNav from '@/components/SmartBottomNav';
 import GlobalSearchModal from '@/components/GlobalSearchModal';
@@ -30,7 +31,7 @@ import Avatar from '../components/Avatar';
 export default function FeedPage() {
   const router = useRouter();
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [posts, setPosts] = useState<any[]>([]);
+  const [posts, setPosts] = useState<FeedPostDTO[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
@@ -41,87 +42,16 @@ export default function FeedPage() {
 
   const fetchSessionAndFeed = useCallback(async () => {
     setIsLoading(true);
-    const supabase = createClient();
-
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
+      const payload = await fetchFeedSessionData();
+      if (!payload.authenticated) {
         router.push('/login');
         return;
       }
-
-      // Fetch user profile & Posts with reactions & author in parallel
-      const [{ data: userProfile }, { data: postsData }] = await Promise.all([
-        supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', session.user.id)
-          .single(),
-        supabase
-          .from('feed_posts')
-          .select(`
-            *,
-            author:profiles!feed_posts_author_id_fkey(id, full_name, avatar_url, role_id),
-            post_comments(*, author:profiles!post_comments_author_id_fkey(id, full_name, avatar_url))
-          `)
-          .is('deleted_at', null)
-          .order('created_at', { ascending: false })
-          .limit(25),
-      ]);
-
-      if (userProfile) {
-        setProfile(userProfile);
+      if (payload.profile) {
+        setProfile(payload.profile);
       }
-
-      if (postsData) {
-        const postIds = postsData.map((p: any) => p.id).filter(Boolean);
-        const { data: myReactions } = postIds.length > 0
-          ? await supabase
-              .from('reactions')
-              .select('target_id, reaction_type')
-              .eq('target_type', 'POST')
-              .eq('user_id', session.user.id)
-              .in('target_id', postIds)
-          : { data: [] };
-
-        const reactionMap = new Map(
-          (myReactions || []).map((r: any) => [r.target_id, r.reaction_type])
-        );
-
-        const formatted = postsData.map((p: any) => {
-          let imgs: string[] = [];
-          const rawImages = p.images ?? p.images_metadata;
-          if (Array.isArray(rawImages)) {
-            imgs = rawImages;
-          } else if (rawImages && typeof rawImages === 'string') {
-            try {
-              const parsed = JSON.parse(rawImages);
-              imgs = Array.isArray(parsed) ? parsed : [rawImages];
-            } catch {
-              imgs = [rawImages];
-            }
-          }
-          const rawComments = p.comments || p.post_comments || [];
-          const activeComments = Array.isArray(rawComments)
-            ? rawComments
-                .filter((c: any) => !c.deleted_at)
-                .map((c: any) => ({
-                  ...c,
-                  content: c.content || c.comment_text || '',
-                }))
-            : [];
-          return {
-            ...p,
-            content: p.content || p.content_text || '',
-            images: imgs,
-            reactions_count: typeof p.reactions_count === 'number' ? p.reactions_count : 0,
-            user_reaction: reactionMap.get(p.id) || null,
-            comments: activeComments,
-            post_comments: activeComments,
-          };
-        });
-        setPosts(formatted);
-      }
+      setPosts(payload.posts);
     } catch (err) {
       console.error('Feed initialization error:', err);
     } finally {

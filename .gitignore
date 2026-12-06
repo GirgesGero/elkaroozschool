@@ -46,7 +46,7 @@ backend-api/storage/
 !backend-api/storage/.htaccess
 !backend-api/storage/index.html
 
-backups/
+/backups/
 
 # Live user data / credential hashes & local ETL scratch scripts - never commit
 database-mysql/supabase_live_data_dump.sql

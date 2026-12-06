@@ -8,6 +8,7 @@
     "start": "npm run start --prefix frontend",
     "lint": "npm run lint --prefix frontend",
     "typecheck": "npm run typecheck --prefix frontend",
-    "verify": "npm run typecheck --prefix frontend && npm run build --prefix frontend"
+    "test": "npm test --prefix frontend",
+    "verify": "npm run typecheck --prefix frontend && npm run verify:no-fake-success --prefix frontend && npm test --prefix frontend && npm run build --prefix frontend"
   }
 }

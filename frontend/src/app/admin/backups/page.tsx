@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { createClient } from '@/lib/supabase/client';
+import type { BackupRecordDTO } from '@/contracts/backups.contract';
+import { fetchAdminBackupsContext, getFreshAuthSession } from '@/repositories/backups.repo';
 import { phpApi, phpApiDownload, PhpApiError, type BackupCreateResult } from '@/lib/api/php';
 import { explainDbError } from '@/lib/errors/db';
 import type { Session } from '@supabase/supabase-js';
@@ -28,20 +29,10 @@ import {
 } from 'lucide-react';
 import type { Profile } from '@/types/database';
 
-interface BackupRecord {
-  id: string;
-  filename: string;
-  file_size_bytes: number;
-  storage_type: string;
-  storage_path: string;
-  status: string;
-  checksum_sha256: string;
-  created_at: string;
-}
+type BackupRecord = BackupRecordDTO;
 
 export default function AdminBackupsPage() {
   const router = useRouter();
-  const supabase = useMemo(() => createClient(), []);
 
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -73,47 +64,33 @@ export default function AdminBackupsPage() {
     setLoading(true);
     setLoadError(null);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
+      const ctx = await fetchAdminBackupsContext();
+      if (!ctx.authenticated) {
         router.push('/login');
         return;
       }
 
-      const { data: userProfile } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', user.id)
-        .single();
-
-      if (!userProfile || userProfile.role_id !== 'admin') {
+      if (!ctx.isAdmin || !ctx.profile) {
         setIsAdmin(false);
         setLoading(false);
         return;
       }
 
-      setProfile(userProfile as Profile);
+      setProfile(ctx.profile);
       setIsAdmin(true);
+      setSession(ctx.session);
 
-      const { data: sessionData } = await supabase.auth.getSession();
-      setSession(sessionData.session ?? null);
-
-      const { data, error } = await supabase
-        .from('backup_records')
-        .select('*')
-        .is('deleted_at', null)
-        .order('created_at', { ascending: false });
-
-      if (!error && data) {
-        setBackups(data);
-      } else if (error) {
-        setLoadError(explainDbError(error));
+      if (!ctx.error) {
+        setBackups(ctx.backups);
+      } else {
+        setLoadError(explainDbError(ctx.error));
       }
     } catch (err) {
       setLoadError(err instanceof PhpApiError ? err.message : explainDbError(err));
     } finally {
       setLoading(false);
     }
-  }, [router, supabase]);
+  }, [router]);
 
   useEffect(() => {
     void fetchBackups();
@@ -150,9 +127,8 @@ export default function AdminBackupsPage() {
     setOperationMsg(null);
 
     try {
-      const { data: { session: freshSession } } = await supabase.auth.getSession();
-      const activeSession = freshSession || session;
-      if (freshSession) setSession(freshSession);
+      const activeSession = await getFreshAuthSession(session);
+      if (activeSession) setSession(activeSession);
 
       // The archive is produced by the PHP backend: it snapshots the storage tree,
       // exports the database, and writes a real AES-256 ZIP whose sha256 it computes.
@@ -252,9 +228,8 @@ export default function AdminBackupsPage() {
     setDownloadingBackupId(backup.id);
     setOperationMsg(null);
     try {
-      const { data: { session: freshSession } } = await supabase.auth.getSession();
-      const activeSession = freshSession || session;
-      if (freshSession) setSession(freshSession);
+      const activeSession = await getFreshAuthSession(session);
+      if (activeSession) setSession(activeSession);
 
       const { blob, filename } = await phpApiDownload(`/backup/download/${backup.id}`, {
         method: 'GET',
@@ -287,9 +262,8 @@ export default function AdminBackupsPage() {
     if (!selectedBackupForDelete || deleting) return;
     setDeleting(true);
     try {
-      const { data: { session: freshSession } } = await supabase.auth.getSession();
-      const activeSession = freshSession || session;
-      if (freshSession) setSession(freshSession);
+      const activeSession = await getFreshAuthSession(session);
+      if (activeSession) setSession(activeSession);
 
       const result = await phpApi<{ file_removed_from_disk?: boolean }>('/backup/delete', {
         session: activeSession,
@@ -331,9 +305,8 @@ export default function AdminBackupsPage() {
     setOperationMsg(null);
 
     try {
-      const { data: { session: freshSession } } = await supabase.auth.getSession();
-      const activeSession = freshSession || session;
-      if (freshSession) setSession(freshSession);
+      const activeSession = await getFreshAuthSession(session);
+      if (activeSession) setSession(activeSession);
 
       // The backend re-opens the archive, re-validates it, takes a safety backup, and
       // rolls the whole thing back on any failure. Passing the user's own password is

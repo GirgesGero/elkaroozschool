@@ -1,0 +1,65 @@
+name: CI Quality Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  frontend-quality-gate:
+    name: Frontend Typecheck, Guardrails, Tests & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Verify anti-fake-success & gateway boundaries
+        run: npm run verify:no-fake-success
+
+      - name: Run unit & architectural tests
+        run: npm test
+
+      - name: Production Next.js build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+          NEXT_PUBLIC_PHP_API_URL: https://api.example.com
+        run: npm run build
+
+  backend-php-gate:
+    name: PHP Syntax & Deployment Package Gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: zip, mbstring, curl, openssl
+
+      - name: Lint all first-party PHP files
+        run: find backend-api/public backend-api/config backend-api/src -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Verify PHP deployment ZIP packaging
+        run: |
+          mkdir -p deploy-packages
+          php scripts/package_zip.php
