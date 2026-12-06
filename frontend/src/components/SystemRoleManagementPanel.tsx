@@ -372,7 +372,7 @@ export default function SystemRoleManagementPanel({ adminId }: { adminId: string
               const draft = permissionDraft[person.id] ?? memberPermissions[person.id] ?? [];
               return <article key={person.id} className="rounded-2xl border border-white/10 bg-white/[0.025] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div><p className="font-bold text-white">{person.full_name}</p><p className="mt-1 text-xs text-slate-500">{person.username} · {person.role_id === 'supervisor' ? 'مشرف' : person.role_id === 'servant' ? 'خادم' : 'سكرتارية فرقة'}{person.group_id ? ` · الفرقة ${person.group_id}` : ''}</p></div>
+                  <div><p className="font-bold text-white">{person.full_name}</p><p className="mt-1 text-xs text-slate-500">{person.username} · {person.role_id === 'supervisor' ? 'مشرف' : person.role_id === 'servant' ? 'خادم' : person.group_id ? 'سكرتارية' : 'سكرتارية فرقة'}{person.group_id ? ` · الفرقة ${person.group_id}` : ''}</p></div>
                   <button type="button" disabled={busy || (enabled && draft.join('|') === (memberPermissions[person.id] ?? []).join('|'))} onClick={() => void saveSecretariat(person.id, true)} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#c29938]/35 px-3 text-xs font-bold text-[#e3c66f] disabled:opacity-40"><Save className="h-4 w-4" />{enabled ? 'حفظ الصلاحيات' : 'تعيين'}</button>
                 </div>
                 <div className="mt-4 grid gap-2 sm:grid-cols-2">

@@ -201,8 +201,8 @@ const CANONICAL_BIBLE_BOOKS: Array<{ testament_id: number; code: string; name_ar
 
 function formatBookDisplayName(name?: string): string {
   if (!name) return '';
-  const trimmed = name.trim();
-  if (/^(سفر|إنجيل|انجيل|رسالة|أعمال|اعمال|رؤيا)\b/.test(trimmed)) {
+  const trimmed = name.trim().replace(/^(?:سفر\s+)+/, 'سفر ');
+  if (/^(سفر|إنجيل|انجيل|رسالة|أعمال|اعمال|رؤيا)(\s|$)/.test(trimmed)) {
     return trimmed;
   }
   return `سفر ${trimmed}`;
@@ -241,7 +241,7 @@ function mergeWithCanonicalBooks(dbBooks: BibleBook[] | null | undefined): Bible
       merged.push({
         ...match,
         testament_id: canon.testament_id,
-        name_ar: match.name_ar || canon.name_ar,
+        name_ar: (match.name_ar || canon.name_ar).trim().replace(/^(?:سفر\s+)+/, 'سفر '),
         chapters_count: Math.max(match.chapters_count || 1, canon.chapters_count),
       });
     } else {

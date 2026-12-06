@@ -44,9 +44,24 @@ export default function CurriculumManagementPanel({ profile }: Props) {
     ]);
     if (termResult.error) setError(explainDbError(termResult.error));
     if (dayResult.error) setError(explainDbError(dayResult.error));
-    setTerms((termResult.data || []) as Array<{ id: string; name_ar: string; academic_year: string }>);
-    setDays((dayResult.data || []) as CurriculumDay[]);
-    setTermId(termResult.data?.[0]?.id || '');
+    const rawTerms = (termResult.data || []) as Array<{ id: string; name_ar: string; academic_year: string }>;
+    const loadedDays = (dayResult.data || []) as CurriculumDay[];
+    const dayCountByTerm = new Map<string, number>();
+    for (const d of loadedDays) {
+      dayCountByTerm.set(d.term_id, (dayCountByTerm.get(d.term_id) || 0) + 1);
+    }
+    const dedupedByKey = new Map<string, { id: string; name_ar: string; academic_year: string }>();
+    for (const t of rawTerms) {
+      const key = `${t.name_ar.trim()}|${t.academic_year.trim()}`;
+      const prev = dedupedByKey.get(key);
+      if (!prev || (dayCountByTerm.get(t.id) || 0) > (dayCountByTerm.get(prev.id) || 0)) {
+        dedupedByKey.set(key, t);
+      }
+    }
+    const cleanTerms = Array.from(dedupedByKey.values());
+    setTerms(cleanTerms);
+    setDays(loadedDays);
+    setTermId(cleanTerms[0]?.id || '');
     setSelectedDay(null);
     setEntries([]);
   }, [activeGroupId, supabase]);

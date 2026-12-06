@@ -131,8 +131,11 @@ describe('Bible Section & Resolution Tests', () => {
       expect(artAfterClear?.id).toBe(47966);
     });
 
-    it('decodes double-escaped HTML entities and enriches getSections() with category_title', async () => {
+    it('decodes double- and deeply-escaped HTML entities and enriches getSections() with category_title', async () => {
       expect(decodeHtmlEntities('&amp;quot;المحبة&amp;quot; &amp;amp; السلام')).toBe('"المحبة" & السلام');
+      expect(
+        decodeHtmlEntities('&amp;amp;amp;amp;amp;amp;amp;amp;amp;amp;amp;quot;اختبار&amp;amp;amp;amp;amp;amp;amp;amp;amp;amp;amp;quot;')
+      ).toBe('"اختبار"');
       const secs = await getSections();
       const sec04 = secs.find((s) => s.code === 'sec-04');
       expect(sec04).toBeDefined();

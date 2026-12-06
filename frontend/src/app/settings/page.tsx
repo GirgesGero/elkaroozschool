@@ -345,7 +345,7 @@ export default function SettingsPage() {
                 onClick={() => setTheme('system')}
                 className={`p-3.5 rounded-2xl border flex flex-col items-center gap-2 transition-all ${
                   theme === 'system'
-                    ? 'bg-info text-content font-black border-info shadow-lg scale-[1.02]'
+                    ? 'bg-info text-white font-black border-info shadow-lg scale-[1.02]'
                     : 'bg-canvas text-content-secondary border-line hover:border-line'
                 }`}
               >
@@ -364,7 +364,7 @@ export default function SettingsPage() {
                 onClick={() => setAccent('gold')}
                 className={`p-3 rounded-2xl border flex items-center gap-2.5 transition-all ${
                   accent === 'gold'
-                    ? 'bg-gold/20 border-gold text-brand-on font-bold shadow-md'
+                    ? 'bg-gold/20 border-gold text-content font-bold shadow-md'
                     : 'bg-canvas border-line text-content-secondary hover:border-line'
                 }`}
               >
@@ -377,7 +377,7 @@ export default function SettingsPage() {
                 onClick={() => setAccent('burgundy')}
                 className={`p-3 rounded-2xl border flex items-center gap-2.5 transition-all ${
                   accent === 'burgundy'
-                    ? 'bg-brand/30 border-brand text-brand-on font-bold shadow-md'
+                    ? 'bg-brand/30 border-brand text-content font-bold shadow-md'
                     : 'bg-canvas border-line text-content-secondary hover:border-line'
                 }`}
               >

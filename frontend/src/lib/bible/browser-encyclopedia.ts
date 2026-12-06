@@ -453,7 +453,12 @@ export async function getSectionArticles(
     page,
     limit,
     total_pages: Math.max(1, Math.ceil(total / Math.max(1, limit))),
-    items: items.slice(offset, offset + limit),
+    items: items.slice(offset, offset + limit).map((item) => ({
+      ...item,
+      title: decodeHtmlEntities(item.title),
+      subtitle: item.subtitle ? decodeHtmlEntities(item.subtitle) : item.subtitle,
+      book: item.book ? decodeHtmlEntities(item.book) : item.book,
+    })),
   };
 }
 
@@ -1100,10 +1105,10 @@ const HTML_NAMED_ENTITIES: Record<string, string> = {
   nbsp: ' ',
 };
 
-/** Decodes single- and double-escaped HTML entities into plain readable text. */
+/** Decodes single- and multi-escaped HTML entities into plain readable text. */
 export function decodeHtmlEntities(input: string): string {
   let out = input ?? '';
-  for (let pass = 0; pass < 2; pass++) {
+  for (let pass = 0; pass < 16; pass++) {
     const next = out.replace(
       /&(amp|quot|apos|lt|gt|nbsp|#\d+|#x[0-9a-fA-F]+);/gi,
       (full, entity: string) => {

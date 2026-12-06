@@ -75,6 +75,7 @@ interface TermItem {
   id: string;
   name_ar: string;
   academic_year: string;
+  aliasIds?: string[];
 }
 
 export default function CurriculumPage() {
@@ -143,15 +144,37 @@ export default function CurriculumPage() {
         }
 
         if (cancelled) return;
-        setTerms((termResult.data || []) as TermItem[]);
-        setCurriculums((curriculumResult.data || []) as CurriculumItem[]);
-        setDays((dayResult.data || []) as CurriculumDay[]);
+        const rawTerms = (termResult.data || []) as TermItem[];
+        const loadedCurriculums = (curriculumResult.data || []) as CurriculumItem[];
+        const loadedDays = (dayResult.data || []) as CurriculumDay[];
+        const contentCountByTerm = new Map<string, number>();
+        for (const d of loadedDays) {
+          contentCountByTerm.set(d.term_id, (contentCountByTerm.get(d.term_id) || 0) + 1);
+        }
+        for (const c of loadedCurriculums) {
+          contentCountByTerm.set(c.term_id, (contentCountByTerm.get(c.term_id) || 0) + 1);
+        }
+        const dedupedByKey = new Map<string, TermItem>();
+        for (const t of rawTerms) {
+          const key = `${t.name_ar.trim()}|${t.academic_year.trim()}`;
+          const prev = dedupedByKey.get(key);
+          const mergedAliasIds = [...(prev?.aliasIds || (prev ? [prev.id] : [])), t.id];
+          if (!prev || (contentCountByTerm.get(t.id) || 0) > (contentCountByTerm.get(prev.id) || 0)) {
+            dedupedByKey.set(key, { ...t, aliasIds: mergedAliasIds });
+          } else {
+            prev.aliasIds = mergedAliasIds;
+          }
+        }
+        const cleanTerms = Array.from(dedupedByKey.values());
+        setTerms(cleanTerms);
+        setCurriculums(loadedCurriculums);
+        setDays(loadedDays);
         setEntries((entryResult.data || []) as CurriculumEntry[]);
         setLectures((lectureResult.data || []) as LectureItem[]);
         setLecturers(lecturerRows);
-        setSelectedTermId((current) => termResult.data?.some((term) => term.id === current)
+        setSelectedTermId((current) => cleanTerms.some((term) => term.id === current)
           ? current
-          : termResult.data?.[0]?.id || '');
+          : cleanTerms[0]?.id || '');
       } catch (error) {
         if (!cancelled) setLoadError(explainDbError(error));
       } finally {
@@ -167,9 +190,11 @@ export default function CurriculumPage() {
     ? (selectedGroupId || profile?.group_id || 1)
     : (profile?.group_id || 1);
   const selectedTerm = selectedTermId || terms[0]?.id || '';
-  const selectedDays = days.filter((day) => day.term_id === selectedTerm);
+  const selectedTermObj = terms.find((t) => t.id === selectedTerm);
+  const selectedTermIdSet = new Set(selectedTermObj?.aliasIds || (selectedTerm ? [selectedTerm] : []));
+  const selectedDays = days.filter((day) => selectedTermIdSet.has(day.term_id));
   const selectedEntries = entries.filter((entry) => selectedDays.some((day) => day.id === entry.day_id));
-  const selectedCurriculums = curriculums.filter((curriculum) => curriculum.term_id === selectedTerm);
+  const selectedCurriculums = curriculums.filter((curriculum) => selectedTermIdSet.has(curriculum.term_id));
   const lectureById = new Map(lectures.map((lecture) => [lecture.id, lecture]));
   const lecturerById = new Map(lecturers.map((lecturer) => [lecturer.id, lecturer]));
 

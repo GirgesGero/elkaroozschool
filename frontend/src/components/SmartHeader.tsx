@@ -102,6 +102,12 @@ export default function SmartHeader({ profile, onOpenSearch, onOpenProfile }: Sm
   };
 
   const isAdminOrSuper = profile?.role_id === 'admin';
+  const isPublicRoute =
+    pathname === '/bible' ||
+    pathname.startsWith('/bible/') ||
+    pathname === '/about' ||
+    pathname === '/presentation' ||
+    pathname === '/login';
 
   const THEME_OPTIONS: ThemeOption[] = [
     { id: 'luxury', label: 'الملكي القبطي', Icon: Crown },
@@ -115,7 +121,7 @@ export default function SmartHeader({ profile, onOpenSearch, onOpenProfile }: Sm
 
   return (
     <header
-      className={`sticky top-0 z-40 transition-all duration-300 backdrop-blur-xl border-b ${
+      className={`sticky top-0 z-40 w-full max-w-full transition-all duration-300 backdrop-blur-xl border-b ${
         isVisible ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0 pointer-events-none'
       }`}
       style={{
@@ -127,17 +133,17 @@ export default function SmartHeader({ profile, onOpenSearch, onOpenProfile }: Sm
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 sm:gap-3 px-2.5 sm:px-6">
         {/* Right: brand */}
-        <div className="flex items-center gap-3">
-          <Link href={profile ? '/' : '/bible'} className="app-card-interactive flex items-center gap-2.5 rounded-[14px] px-1 py-1">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <Link href={profile ? '/' : '/bible'} className="app-card-interactive flex min-w-0 items-center gap-2 sm:gap-2.5 rounded-[14px] px-1 py-1">
             <div
               className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[12px] border p-0.5"
               style={{ borderColor: 'var(--brand-gold)', backgroundColor: 'var(--bg-card-hover)' }}
             >
               <Image src="/logo.png" alt="شعار مدرسة الكاروز" fill sizes="40px" className="object-cover rounded-[10px]" />
             </div>
-            <div className="text-right">
+            <div className="min-w-0 text-right">
               <span
-                className="block text-sm font-extrabold leading-tight transition-colors"
+                className="block truncate text-sm font-extrabold leading-tight transition-colors"
                 style={{ color: 'var(--text-primary)' }}
               >
                 مدرسة الكاروز
@@ -188,7 +194,7 @@ export default function SmartHeader({ profile, onOpenSearch, onOpenProfile }: Sm
                 </Link>
               );
             })
-          ) : (
+          ) : isPublicRoute ? (
             [
               { href: '/bible', label: 'الكتاب المقدس' },
               { href: '/about', label: 'عن المدرسة' },
@@ -211,11 +217,11 @@ export default function SmartHeader({ profile, onOpenSearch, onOpenProfile }: Sm
                 </Link>
               );
             })
-          )}
+          ) : null}
         </nav>
 
         {/* Left: mobile search, theme, overflow, notifications, profile, logout */}
-        <div className="flex items-center gap-1 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <button onClick={onOpenSearch} className="tap-target md:hidden" aria-label="بحث" title="بحث">
             <Search className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -231,7 +237,7 @@ export default function SmartHeader({ profile, onOpenSearch, onOpenProfile }: Sm
               title="تغيير المظهر"
             >
               <ActiveThemeIcon className="h-5 w-5" style={{ color: 'var(--brand-gold)' }} aria-hidden="true" />
-              <ChevronDown className="h-3 w-3" style={{ color: 'var(--text-muted)' }} aria-hidden="true" />
+              <ChevronDown className="hidden sm:block h-3 w-3" style={{ color: 'var(--text-muted)' }} aria-hidden="true" />
             </button>
 
             {showThemeMenu && (
@@ -279,7 +285,7 @@ export default function SmartHeader({ profile, onOpenSearch, onOpenProfile }: Sm
           {/* Overflow & Authenticated controls */}
           {profile ? (
             <>
-              <div className="relative" ref={sectionsMenuRef}>
+              <div className="relative hidden md:block" ref={sectionsMenuRef}>
                 <button
                   onClick={handleToggleSections}
                   className="tap-target"
@@ -386,7 +392,7 @@ export default function SmartHeader({ profile, onOpenSearch, onOpenProfile }: Sm
               {/* Profile capsule */}
               <button
                 onClick={() => onOpenProfile(profile.id, profile.role_id)}
-                className="flex min-h-[44px] items-center gap-2 rounded-full border py-1 pr-1 pl-3 transition-colors"
+                className="hidden sm:flex min-h-[44px] items-center gap-2 rounded-full border py-1 pr-1 pl-3 transition-colors"
                 style={{ backgroundColor: 'var(--bg-input)', borderColor: 'var(--border-card)' }}
               >
                 <div
@@ -417,7 +423,7 @@ export default function SmartHeader({ profile, onOpenSearch, onOpenProfile }: Sm
                 <LogOut className="h-5 w-5" aria-hidden="true" />
               </button>
             </>
-          ) : (
+          ) : isPublicRoute ? (
             <Link
               href="/login"
               className="flex min-h-[44px] items-center rounded-xl px-3.5 text-xs font-bold transition-colors"
@@ -428,6 +434,12 @@ export default function SmartHeader({ profile, onOpenSearch, onOpenProfile }: Sm
             >
               تسجيل الدخول
             </Link>
+          ) : (
+            <div
+              aria-hidden="true"
+              className="h-9 w-20 rounded-full animate-pulse"
+              style={{ backgroundColor: 'var(--bg-input)' }}
+            />
           )}
         </div>
       </div>
