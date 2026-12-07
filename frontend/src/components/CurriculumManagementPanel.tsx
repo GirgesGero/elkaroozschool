@@ -10,6 +10,7 @@ import type { Profile } from '@/types/database';
 
 interface Props {
   profile: Profile;
+  onChanged?: () => void;
 }
 
 /**
@@ -17,7 +18,7 @@ interface Props {
  * archive/publish are explicit and all mutations still pass through Supabase
  * RLS plus the database's group-scope function.
  */
-export default function CurriculumManagementPanel({ profile }: Props) {
+export default function CurriculumManagementPanel({ profile, onChanged }: Props) {
   const supabase = useMemo(() => createClient(), []);
   const isAdmin = profile.role_id === 'admin';
   const [activeGroupId, setActiveGroupId] = useState<1 | 2 | 3>((profile.group_id as 1 | 2 | 3) || 1);
@@ -113,6 +114,7 @@ export default function CurriculumManagementPanel({ profile }: Props) {
       });
       setDays((current) => [...current, day]);
       setNewDayTitle(''); setNotice('تم حفظ اليوم كمسودة.');
+      onChanged?.();
     } catch (e) { setError(e instanceof Error ? e.message : 'تعذر إضافة اليوم.'); }
     finally { setBusy(false); }
   };
@@ -127,6 +129,7 @@ export default function CurriculumManagementPanel({ profile }: Props) {
         description: null, lecturer_id: null, sort_order: next,
       });
       setEntries((current) => [...current, entry]); setNewEntryTitle(''); setNotice('تم حفظ المحاضرة كمسودة.');
+      onChanged?.();
     } catch (e) { setError(e instanceof Error ? e.message : 'تعذر إضافة المحاضرة.'); }
     finally { setBusy(false); }
   };
@@ -162,6 +165,7 @@ export default function CurriculumManagementPanel({ profile }: Props) {
         await updateCurriculumEntry(supabase, entryId, { content_metadata: updatedMeta });
         setEntries((current) => current.map((e) => e.id === entryId ? { ...e, content_metadata: updatedMeta } : e));
         setNotice(`تم رفع المرفق (${res.filename}) وحفظه في Google Drive.`);
+        onChanged?.();
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'تعذر رفع المرفق.');
@@ -176,6 +180,7 @@ export default function CurriculumManagementPanel({ profile }: Props) {
       const day = await publishCurriculumDay(supabase, dayId);
       setDays((current) => current.map((item) => item.id === day.id ? day : item));
       await loadEntries(dayId); setNotice('تم نشر اليوم ومحاضراته.');
+      onChanged?.();
     } catch (e) { setError(e instanceof Error ? e.message : 'تعذر نشر اليوم.'); }
     finally { setBusy(false); }
   };
@@ -183,7 +188,10 @@ export default function CurriculumManagementPanel({ profile }: Props) {
   return (
     <section className="space-y-4 rounded-3xl border border-line bg-canvas p-5 shadow-xl" dir="rtl">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
-        <div><h2 className="text-base font-black text-content">إدارة المنهج الديناميكي</h2><p className="mt-1 text-xs text-content-muted">أيام ومحاضرات غير محدودة — مسودة ثم نشر</p></div>
+        <div>
+          <h2 className="text-base font-black text-content">إدارة المنهج الديناميكي</h2>
+          <p className="mt-1 text-xs text-content-muted">١. اختر الترم وأضف اليوم ← ٢. اختر اليوم لإضافة المحاضرات والمرفقات ← ٣. اضغط «نشر اليوم والمحاضرات» ليظهر للطلاب.</p>
+        </div>
         {isAdmin ? (
           <div className="flex items-center gap-1.5 p-1 bg-nav rounded-2xl border border-line">
             {([

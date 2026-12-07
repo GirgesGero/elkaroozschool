@@ -157,7 +157,7 @@ export default function SmartHeader({ profile, onOpenSearch, onOpenProfile }: Sm
           {/* Search trigger — 44px tall (was 30px, below tap-target guidance). */}
           <button
             onClick={onOpenSearch}
-            className="hidden items-center gap-2 rounded-[12px] border px-3 text-xs transition-colors md:flex md:h-11 lg:w-64"
+            className="hidden items-center gap-2 rounded-[12px] border px-3 text-xs transition-colors md:flex md:h-11 md:w-44 xl:w-56"
             style={{
               backgroundColor: 'var(--bg-input)',
               borderColor: 'var(--border-card)',
@@ -183,14 +183,15 @@ export default function SmartHeader({ profile, onOpenSearch, onOpenProfile }: Sm
                   aria-label={item.label}
                   title={item.label}
                   aria-current={active ? 'page' : undefined}
-                  className="grid h-11 w-11 place-items-center rounded-[12px] border transition-colors"
+                  className="flex min-h-[42px] items-center gap-1.5 rounded-[12px] border px-3 text-xs font-bold whitespace-nowrap transition-colors"
                   style={{
                     backgroundColor: active ? 'var(--bg-active-tab)' : 'transparent',
                     borderColor: active ? 'var(--brand-primary)' : 'transparent',
                     color: active ? 'var(--text-active-tab)' : 'var(--text-secondary)',
                   }}
                 >
-                  <Icon className={`h-[18px] w-[18px] ${active ? 'stroke-[2.4]' : ''}`} aria-hidden="true" />
+                  <Icon className={`h-[17px] w-[17px] shrink-0 ${active ? 'stroke-[2.4]' : ''}`} aria-hidden="true" />
+                  <span>{item.label}</span>
                 </Link>
               );
             })
@@ -288,12 +289,15 @@ export default function SmartHeader({ profile, onOpenSearch, onOpenProfile }: Sm
               <div className="relative hidden md:block" ref={sectionsMenuRef}>
                 <button
                   onClick={handleToggleSections}
-                  className="tap-target"
+                  className="tap-target gap-1.5 px-2.5"
                   aria-label="كل الأقسام"
                   title="كل الأقسام"
                   aria-expanded={drawerOpen || showSectionsMenu}
                 >
-                  <LayoutGrid className="h-5 w-5" aria-hidden="true" />
+                  <LayoutGrid className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <span className="hidden xl:inline text-xs font-bold whitespace-nowrap">
+                    {isAdminOrSuper ? 'الأقسام والإدارة' : 'كل الأقسام'}
+                  </span>
                 </button>
 
                 {showSectionsMenu && (

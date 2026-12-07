@@ -167,7 +167,19 @@ export default function MarathonListPage() {
               };
             });
 
-            setMarathons(enhanced);
+            const dedupedMarathons = new Map<string, MarathonItem>();
+            for (const item of enhanced) {
+              const key = `${item.group_id}|${(item.title || '').trim()}`;
+              const prev = dedupedMarathons.get(key);
+              if (
+                !prev ||
+                (item.questions_count || 0) > (prev.questions_count || 0) ||
+                ((item.questions_count || 0) === (prev.questions_count || 0) && item.is_completed && !prev.is_completed)
+              ) {
+                dedupedMarathons.set(key, item);
+              }
+            }
+            setMarathons(Array.from(dedupedMarathons.values()));
           } else {
             setMarathons([]);
           }

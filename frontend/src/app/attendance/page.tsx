@@ -65,7 +65,13 @@ export default function AttendancePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [statusFilter, setStatusFilter] = useState<'all' | 'PRESENT' | 'ABSENT' | 'LATE'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'UNMARKED' | 'PRESENT' | 'ABSENT' | 'LATE'>('all');
+  const [showNewSession, setShowNewSession] = useState(false);
+  const [newSessionDate, setNewSessionDate] = useState(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  });
+  const [creatingSession, setCreatingSession] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -133,13 +139,16 @@ export default function AttendancePage() {
       try {
         const supabase = createClient();
 
-        const { data: sessList } = await supabase
+        const { data: sessList, error: sessError } = await supabase
           .from('attendance_sessions')
           .select('id,group_id,session_date,status')
           .eq('group_id', targetGroupId)
-          .is('deleted_at', null)
           .order('session_date', { ascending: false })
           .limit(100);
+
+        if (sessError) {
+          if (reqId === sessionLoadSeqRef.current) setNotice(explainDbError(sessError));
+        }
 
         if (reqId !== sessionLoadSeqRef.current) return;
 
@@ -283,6 +292,92 @@ export default function AttendancePage() {
     }
   };
 
+  const handleCreateSession = async () => {
+    if (!isAuthorized || !newSessionDate) return;
+    const existing = sessions.find((s) => s.session_date === newSessionDate);
+    if (existing) {
+      setSelectedSessionId(existing.id);
+      await loadSessionTrainees(existing.id, selectedGroupId);
+      setShowNewSession(false);
+      setNotice('هذه الجلسة موجودة بالفعل وتم اختيارها.');
+      return;
+    }
+
+    setCreatingSession(true);
+    setNotice(null);
+    try {
+      const supabase = createClient();
+      const { data: created, error } = await supabase
+        .from('attendance_sessions')
+        .insert({ group_id: selectedGroupId, session_date: newSessionDate, status: 'OPEN' })
+        .select('id,group_id,session_date,status')
+        .single();
+      if (error) throw error;
+      await loadSessionsAndTrainees(selectedGroupId);
+      if (created?.id) {
+        setSelectedSessionId(created.id);
+        await loadSessionTrainees(created.id, selectedGroupId);
+      }
+      setShowNewSession(false);
+      setNotice('تم إنشاء وفتح الجلسة بنجاح.');
+    } catch (error) {
+      setNotice(explainDbError(error));
+    } finally {
+      setCreatingSession(false);
+    }
+  };
+
+  const handleMarkRemainingPresent = async () => {
+    if (!currentSession || !profile || !canRecordSession) return;
+    const unmarked = traineeRows.filter((r) => r.status === null);
+    if (unmarked.length === 0) return;
+
+    setSaving(true);
+    setNotice(null);
+    try {
+      AttendanceService.validateTarget(
+        {
+          sessionId: selectedSessionId,
+          groupId: selectedGroupId,
+          traineeId: unmarked[0].trainee_id,
+          status: 'PRESENT',
+          recordedBy: profile.id,
+          source: 'MANUAL',
+        },
+        {
+          id: currentSession.id,
+          group_id: selectedGroupId,
+          session_date: currentSession.session_date,
+          status: currentSession.status,
+        },
+        isAuthorized
+      );
+      const nowIso = new Date().toISOString();
+      const batch = unmarked.map((r) => ({
+        session_id: selectedSessionId,
+        group_id: selectedGroupId,
+        trainee_id: r.trainee_id,
+        status: 'PRESENT' as AttendanceStatus,
+        recorded_by: profile.id,
+        updated_at: nowIso,
+      }));
+      const supabase = createClient();
+      const { error } = await supabase
+        .from('attendance_records')
+        .upsert(batch, { onConflict: 'session_id,trainee_id' });
+      if (error) throw error;
+
+      setTraineeRows((prev) =>
+        prev.map((r) => (r.status === null ? { ...r, status: 'PRESENT' } : r))
+      );
+      setNotice(`تم تسجيل حضور المتبقين (${unmarked.length}) بنجاح.`);
+    } catch (error) {
+      setNotice(explainDbError(error));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const openDrawer = (tId: string) => {
     setSelectedTraineeId(tId);
     setIsDrawerOpen(true);
@@ -291,6 +386,7 @@ export default function AttendancePage() {
   const presentCount = traineeRows.filter((r) => r.status === 'PRESENT').length;
   const absentCount = traineeRows.filter((r) => r.status === 'ABSENT').length;
   const lateCount = traineeRows.filter((r) => r.status === 'LATE').length;
+  const unmarkedCount = traineeRows.filter((r) => r.status === null).length;
 
   const filteredRows = traineeRows.filter((r) => {
     const matchSearch =
@@ -300,6 +396,7 @@ export default function AttendancePage() {
 
     const matchStatus =
       statusFilter === 'all' ||
+      (statusFilter === 'UNMARKED' && r.status === null) ||
       (statusFilter === 'PRESENT' && r.status === 'PRESENT') ||
       (statusFilter === 'ABSENT' && r.status === 'ABSENT') ||
       (statusFilter === 'LATE' && r.status === 'LATE');
@@ -497,6 +594,17 @@ export default function AttendancePage() {
                 <div className="flex items-center gap-2.5 flex-wrap">
                   {isAuthorized && (
                     <button
+                      type="button"
+                      onClick={() => setShowNewSession((v) => !v)}
+                      className="min-h-tap px-3.5 py-2 rounded-xl border border-gold/40 bg-gold/10 hover:bg-gold/20 text-gold text-xs font-bold transition-colors flex items-center gap-1.5"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>فتح جلسة جديدة</span>
+                    </button>
+                  )}
+
+                  {isAuthorized && (
+                    <button
                       onClick={() => setIsQRScannerOpen(true)}
                       disabled={!selectedSessionId || !canRecordSession}
                       className="min-h-tap px-4 py-2.5 rounded-xl bg-gold hover:bg-warning disabled:opacity-40 disabled:hover:bg-gold text-brand-on text-xs font-black transition-all shadow-md flex items-center gap-2"
@@ -530,8 +638,32 @@ export default function AttendancePage() {
                 </div>
               </div>
 
+              {/* Inline Quick Session Creator */}
+              {isAuthorized && showNewSession && (
+                <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-gold/30 bg-canvas/70 p-3">
+                  <label htmlFor="new-session-date" className="text-xs font-bold text-content-secondary">
+                    تاريخ الجلسة الجديدة:
+                  </label>
+                  <input
+                    id="new-session-date"
+                    type="date"
+                    value={newSessionDate}
+                    onChange={(e) => setNewSessionDate(e.target.value)}
+                    className="min-h-tap rounded-xl border border-line bg-nav px-3 text-xs font-bold text-content focus:outline-none focus:border-gold"
+                  />
+                  <button
+                    type="button"
+                    disabled={creatingSession || !newSessionDate}
+                    onClick={() => void handleCreateSession()}
+                    className="min-h-tap rounded-xl bg-gold px-4 text-xs font-black text-brand-on hover:bg-warning disabled:opacity-50"
+                  >
+                    {creatingSession ? 'جاري الإنشاء...' : 'إنشاء وفتح الجلسة'}
+                  </button>
+                </div>
+              )}
+
               {/* Live Count Pills (Clickable Filter) */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 border-t border-line text-center">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-3 border-t border-line text-center">
                 <button
                   onClick={() => setStatusFilter('all')}
                   className={`p-2.5 rounded-xl border transition-all ${
@@ -542,6 +674,18 @@ export default function AttendancePage() {
                 >
                   <span className="block text-[11px]">الكل</span>
                   <span className="text-sm font-bold text-content">{traineeRows.length}</span>
+                </button>
+
+                <button
+                  onClick={() => setStatusFilter('UNMARKED')}
+                  className={`p-2.5 rounded-xl border transition-all ${
+                    statusFilter === 'UNMARKED'
+                      ? 'bg-gold/15 border-gold text-gold font-bold'
+                      : 'bg-nav/40 border-line text-content-muted hover:bg-gold/10'
+                  }`}
+                >
+                  <span className="block text-[11px]">لم يُرصد</span>
+                  <span className="text-sm font-bold text-gold">{unmarkedCount}</span>
                 </button>
 
                 <button
@@ -590,15 +734,28 @@ export default function AttendancePage() {
                   <span>قائمة متدربي الفرقة ({filteredRows.length})</span>
                 </h3>
 
-                <div className="relative w-full sm:w-64">
-                  <Search className="w-4 h-4 text-content-muted absolute right-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="بحث في القائمة..."
-                    className="w-full min-h-tap bg-nav border border-line rounded-xl pr-9 pl-3 py-1.5 text-xs text-content placeholder-content-muted focus:outline-none focus:border-gold"
-                  />
+                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                  {canRecordSession && unmarkedCount > 0 && (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => void handleMarkRemainingPresent()}
+                      className="min-h-tap px-3.5 py-1.5 rounded-xl bg-success/15 border border-success/40 text-success hover:bg-success/25 text-xs font-bold transition-colors disabled:opacity-50 flex items-center gap-1.5"
+                    >
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>تسجيل المتبقين كحضور ({unmarkedCount})</span>
+                    </button>
+                  )}
+                  <div className="relative flex-1 sm:w-64">
+                    <Search className="w-4 h-4 text-content-muted absolute right-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="بحث في القائمة..."
+                      className="w-full min-h-tap bg-nav border border-line rounded-xl pr-9 pl-3 py-1.5 text-xs text-content placeholder-content-muted focus:outline-none focus:border-gold"
+                    />
+                  </div>
                 </div>
               </div>
 

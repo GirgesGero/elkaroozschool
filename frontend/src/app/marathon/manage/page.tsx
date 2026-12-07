@@ -144,7 +144,10 @@ export default function MarathonManagePage() {
           }
 
           // Fetch marathons (scoped to group if user is assigned to one, otherwise all)
-          let mQuery = supabase.from('marathons').select('*').is('deleted_at', null);
+          let mQuery = supabase
+            .from('marathons')
+            .select('*, marathon_questions(count)')
+            .is('deleted_at', null);
           if (prof.group_id) {
             mQuery = mQuery.eq('group_id', prof.group_id);
           }
@@ -154,8 +157,19 @@ export default function MarathonManagePage() {
           if (marathonError) throw marathonError;
 
           if (mList && mList.length > 0) {
-            setMarathons(mList);
-            setSelectedMarathonId(mList[0].id);
+            const deduped = new Map<string, any>();
+            for (const m of mList) {
+              const key = `${m.group_id}|${(m.title || '').trim()}`;
+              const prev = deduped.get(key);
+              const qCount = m.marathon_questions?.[0]?.count ?? 0;
+              const prevCount = prev?.marathon_questions?.[0]?.count ?? 0;
+              if (!prev || qCount > prevCount) {
+                deduped.set(key, m);
+              }
+            }
+            const cleanMarathons = Array.from(deduped.values());
+            setMarathons(cleanMarathons);
+            setSelectedMarathonId(cleanMarathons[0].id);
           }
         }
       } catch (err) {

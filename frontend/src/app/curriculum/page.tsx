@@ -8,6 +8,7 @@ import SmartBottomNav from '@/components/SmartBottomNav';
 import GlobalSearchModal from '@/components/GlobalSearchModal';
 import UnifiedProfileModal from '@/components/UnifiedProfileModal';
 import GroupSelector from '@/components/GroupSelector';
+import CurriculumManagementPanel from '@/components/CurriculumManagementPanel';
 import {
   AlertTriangle,
   RefreshCw,
@@ -19,6 +20,7 @@ import {
   Headphones,
   Lock,
   Unlock,
+  PlusCircle,
 } from 'lucide-react';
 import type { Profile } from '@/types/database';
 import type { CurriculumDay, CurriculumEntry } from '@/types/curriculum';
@@ -92,6 +94,7 @@ export default function CurriculumPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadVersion, setReloadVersion] = useState(0);
+  const [showManagePanel, setShowManagePanel] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
 
@@ -248,14 +251,37 @@ export default function CurriculumPage() {
               محاضرتان كل يوم جمعة مع إمكانية الاستماع للتسجيل الصوتي وتحميل المذكرات.
             </p>
           </div>
-          {canSwitchGroup && (
-            <GroupSelector
-              selectedGroupId={activeGroupId}
-              onSelectGroup={(gId) => setSelectedGroupId(gId)}
-              showAllOption={false}
-            />
-          )}
+          <div className="flex flex-wrap items-center gap-2.5">
+            {profile && profile.role_id !== 'trainee' && (
+              <button
+                type="button"
+                onClick={() => setShowManagePanel((v) => !v)}
+                className={`min-h-[44px] inline-flex items-center gap-2 rounded-xl px-4 text-xs font-black transition-colors ${
+                  showManagePanel
+                    ? 'border border-gold bg-gold/15 text-gold'
+                    : 'bg-gold text-brand-on hover:bg-warning shadow-md'
+                }`}
+              >
+                <PlusCircle className="w-4 h-4" />
+                <span>{showManagePanel ? 'إخفاء لوحة الإدارة' : 'إدارة وإضافة المحاضرات'}</span>
+              </button>
+            )}
+            {canSwitchGroup && (
+              <GroupSelector
+                selectedGroupId={activeGroupId}
+                onSelectGroup={(gId) => setSelectedGroupId(gId)}
+                showAllOption={false}
+              />
+            )}
+          </div>
         </div>
+
+        {showManagePanel && profile && (
+          <CurriculumManagementPanel
+            profile={profile}
+            onChanged={() => setReloadVersion((v) => v + 1)}
+          />
+        )}
 
         {/* Dynamic terms: no fixed first/second term assumption. */}
         <div className="flex flex-wrap items-center gap-3">
@@ -342,7 +368,19 @@ export default function CurriculumPage() {
           ) : loadError ? (
             <p className="rounded-xl border border-danger/20 bg-danger/5 p-4 text-center text-xs text-content-muted">تعذر تحميل الجدول. استخدم زر إعادة المحاولة بالأعلى.</p>
           ) : selectedDays.length === 0 ? (
-            <div className="rounded-xl border border-line/60 bg-nav/50 py-8 text-center text-xs text-content-muted">لا توجد أيام منشورة لهذا الترم حالياً.</div>
+            <div className="rounded-xl border border-line/60 bg-nav/50 py-8 text-center space-y-3">
+              <p className="text-xs text-content-muted">لا توجد أيام منشورة لهذا الترم حالياً.</p>
+              {profile && profile.role_id !== 'trainee' && !showManagePanel && (
+                <button
+                  type="button"
+                  onClick={() => setShowManagePanel(true)}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-gold px-4 text-xs font-black text-brand-on"
+                >
+                  <PlusCircle className="w-4 h-4" />
+                  <span>فتح لوحة إضافة ونشر المحاضرات</span>
+                </button>
+              )}
+            </div>
           ) : (
             <div className="space-y-4">
               {selectedDays.map((day) => {

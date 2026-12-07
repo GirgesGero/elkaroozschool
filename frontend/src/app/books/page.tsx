@@ -200,7 +200,15 @@ export default function BooksAndResearchPage() {
       type: 'RESEARCH',
     }));
 
-    setItems([...mappedBooks, ...mappedRes]);
+    const dedupedItems = new Map<string, LibraryItem>();
+    for (const item of [...mappedBooks, ...mappedRes]) {
+      const key = `${item.type}|${(item.title || '').trim()}|${(item.author || '').trim()}`;
+      const prev = dedupedItems.get(key);
+      if (!prev || (item.is_favorite && !prev.is_favorite)) {
+        dedupedItems.set(key, item);
+      }
+    }
+    setItems(Array.from(dedupedItems.values()));
   };
 
   // Toggle Favorite

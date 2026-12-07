@@ -14,19 +14,21 @@ import {
   Flame,
   Library,
   Music,
-  Map,
+  Image,
   Award,
   CalendarCheck,
   Bell,
   Settings,
   Shield,
   ScrollText,
+  UserCheck,
+  Upload,
+  BellRing,
 } from 'lucide-react';
 
 /**
- * The five primary destinations. Icons only in the chrome -- the label lives in
- * `aria-label`/`title` so it is still announced to a screen reader and shown on
- * hover, without spending horizontal space on text at every breakpoint.
+ * The five primary destinations. Shown with Arabic labels on desktop chrome and
+ * as icons in the mobile bar so navigation stays clear and compact.
  */
 export interface NavItem {
   href: string;
@@ -44,19 +46,23 @@ export const PRIMARY_NAV: NavItem[] = [
   { href: '/marathon', label: 'الماراثون', icon: Flame, prefix: true },
 ];
 
-/** Secondary destinations. Reachable from the side drawer, not the bar. */
+/** Secondary destinations. Reachable from the sections menu/drawer, not the bar. */
 export const SECONDARY_NAV: NavItem[] = [
+  { href: '/attendance', label: 'الغياب والحضور', icon: CalendarCheck },
+  { href: '/trainees', label: 'سجل المتدربين', icon: UserCheck },
+  { href: '/exams', label: 'الامتحانات', icon: Award },
   { href: '/books', label: 'المكتبة', icon: Library },
   { href: '/mp3', label: 'الصوتيات', icon: Music },
-  { href: '/bible', label: 'الموسوعة والأطلس', icon: Map, prefix: true },
-  { href: '/exams', label: 'الامتحانات', icon: Award },
-  { href: '/attendance', label: 'الغياب والحضور', icon: CalendarCheck },
+  { href: '/gallery', label: 'معرض الصور', icon: Image },
   { href: '/notifications', label: 'الإشعارات', icon: Bell },
   { href: '/settings', label: 'الإعدادات', icon: Settings },
 ];
 
-/** Admin-only destinations, shown at the foot of the drawer. */
+/** Admin-only destinations, shown at the foot of the drawer and sections menu. */
 export const ADMIN_NAV: NavItem[] = [
+  { href: '/admin/imports', label: 'استيراد وتصدير الطلاب', icon: Upload },
+  { href: '/admin/notifications', label: 'بث الإشعارات والآيات', icon: BellRing },
+  { href: '/marathon/manage', label: 'إدارة الماراثون', icon: Flame },
   { href: '/admin/backups', label: 'النسخ الاحتياطي', icon: Shield },
   { href: '/admin/audit', label: 'سجل التدقيق', icon: ScrollText },
 ];

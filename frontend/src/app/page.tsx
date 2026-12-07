@@ -24,6 +24,10 @@ import {
   Sparkles,
   ChevronLeft,
   MessageCircle,
+  UserCheck,
+  Upload,
+  BellRing,
+  Settings,
 } from 'lucide-react';
 import type { Profile } from '@/types/database';
 import Avatar from '../components/Avatar';
@@ -193,6 +197,125 @@ export default function FeedPage() {
                 </div>
               </div>
             </div>
+
+            {profile && (
+              <section
+                aria-label="الوصول السريع والإدارة"
+                className="rounded-3xl border border-gold/25 bg-card/70 p-4 shadow-lg space-y-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-sm font-black text-content">
+                      أهلاً بك، {profile.full_name.split(' ')[0]}
+                    </h2>
+                    <span className="rounded-full border border-gold/30 bg-gold/10 px-2.5 py-0.5 text-[11px] font-bold text-gold">
+                      {profile.role_id === 'admin'
+                        ? 'مدير النظام'
+                        : profile.role_id === 'supervisor'
+                        ? 'مشرف عام'
+                        : profile.role_id === 'servant'
+                        ? 'خادم'
+                        : profile.role_id === 'secretariat'
+                        ? 'سكرتارية'
+                        : 'طالب'}
+                    </span>
+                  </div>
+                  <Link
+                    href={profile.role_id === 'trainee' ? '/settings' : '/settings?tab=hub'}
+                    className="inline-flex items-center gap-1 text-xs font-bold text-gold hover:underline"
+                  >
+                    <Settings className="w-3.5 h-3.5" />
+                    <span>{profile.role_id === 'trainee' ? 'الإعدادات' : 'لوحة التحكم'}</span>
+                  </Link>
+                </div>
+
+                {profile.role_id !== 'trainee' ? (
+                  <>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {[
+                        { href: '/attendance', label: 'رصد الحضور', icon: CalendarCheck, tone: 'text-success' },
+                        { href: '/trainees', label: 'سجل المتدربين', icon: UserCheck, tone: 'text-info' },
+                        { href: '/groups', label: 'الفرق الدراسية', icon: Users, tone: 'text-gold' },
+                        { href: '/curriculum', label: 'إدارة المحاضرات', icon: BookOpen, tone: 'text-warning' },
+                        { href: '/exams', label: 'درجات الامتحانات', icon: Award, tone: 'text-purple-400' },
+                        {
+                          href: profile.role_id === 'admin' ? '/marathon/manage' : '/marathon',
+                          label: profile.role_id === 'admin' ? 'إدارة الماراثون' : 'الماراثون',
+                          icon: Flame,
+                          tone: 'text-danger',
+                        },
+                      ].map((action) => {
+                        const Icon = action.icon;
+                        return (
+                          <Link
+                            key={action.href}
+                            href={action.href}
+                            className="flex min-h-[52px] items-center gap-2.5 rounded-2xl border border-line bg-canvas/80 px-3 py-2 text-xs font-bold text-content transition-colors hover:border-gold/50 hover:bg-nav"
+                          >
+                            <Icon className={`w-4 h-4 shrink-0 ${action.tone}`} aria-hidden="true" />
+                            <span className="truncate">{action.label}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+
+                    {profile.role_id === 'admin' && (
+                      <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-line/70">
+                        <Link
+                          href="/admin/imports"
+                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-line bg-nav/80 px-3 py-1.5 text-[11px] font-bold text-content-secondary hover:border-gold/50 hover:text-content transition-colors"
+                        >
+                          <Upload className="w-3.5 h-3.5 text-info" aria-hidden="true" />
+                          <span>استيراد/تصدير Excel</span>
+                        </Link>
+                        <Link
+                          href="/admin/notifications"
+                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-line bg-nav/80 px-3 py-1.5 text-[11px] font-bold text-content-secondary hover:border-gold/50 hover:text-content transition-colors"
+                        >
+                          <BellRing className="w-3.5 h-3.5 text-warning" aria-hidden="true" />
+                          <span>بث إشعار أو آية</span>
+                        </Link>
+                        <Link
+                          href="/admin/backups"
+                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-line bg-nav/80 px-3 py-1.5 text-[11px] font-bold text-content-secondary hover:border-gold/50 hover:text-content transition-colors"
+                        >
+                          <Shield className="w-3.5 h-3.5 text-success" aria-hidden="true" />
+                          <span>النسخ الاحتياطي</span>
+                        </Link>
+                        <Link
+                          href="/settings?tab=security"
+                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-line bg-nav/80 px-3 py-1.5 text-[11px] font-bold text-content-secondary hover:border-gold/50 hover:text-content transition-colors"
+                        >
+                          <Shield className="w-3.5 h-3.5 text-gold" aria-hidden="true" />
+                          <span>الصلاحيات والأدوار</span>
+                        </Link>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2">
+                    {[
+                      { href: '/curriculum', label: 'محاضرات فرقتي', icon: BookOpen, tone: 'text-warning' },
+                      { href: '/marathon', label: 'ماراثون الأسبوع', icon: Flame, tone: 'text-danger' },
+                      { href: '/bible', label: 'الكتاب المقدس', icon: BookOpen, tone: 'text-info' },
+                      { href: '/attendance', label: 'حضوري الأسبوعي', icon: CalendarCheck, tone: 'text-success' },
+                    ].map((action) => {
+                      const Icon = action.icon;
+                      return (
+                        <Link
+                          key={action.href}
+                          href={action.href}
+                          className="flex min-h-[52px] items-center gap-2.5 rounded-2xl border border-line bg-canvas/80 px-3 py-2 text-xs font-bold text-content transition-colors hover:border-gold/50 hover:bg-nav"
+                        >
+                          <Icon className={`w-4 h-4 shrink-0 ${action.tone}`} aria-hidden="true" />
+                          <span className="truncate">{action.label}</span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            )}
 
             <PostComposer currentUser={profile} onPostCreated={fetchSessionAndFeed} />
 
