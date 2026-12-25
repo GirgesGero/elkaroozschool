@@ -1,0 +1,602 @@
+[
+  {
+    "id": 1,
+    "category_id": 1,
+    "code": "sec-01-tashkeel",
+    "title": "الكتاب المقدس بالتشكيل (فاندايك وسميث)",
+    "icon": "📖",
+    "description": "النص الكتابي الكامل لأسفار العهدين القديم والجديد والأسفار القانونية الثانية بالتشكيل.",
+    "display_order": 1,
+    "doc_count": 1335
+  },
+  {
+    "id": 2,
+    "category_id": 1,
+    "code": "sec-01-search",
+    "title": "الكتاب المقدس — نص بحثي (فاندايك وسميث)",
+    "icon": "🔎",
+    "description": "نص فاندايك وسميث المهيأ للبحث السريع والمقارنة بين الإصحاحات.",
+    "display_order": 2,
+    "doc_count": 1335
+  },
+  {
+    "id": 3,
+    "category_id": 1,
+    "code": "sec-01-studies",
+    "title": "علم الكتاب المقدس والوحي الإلهي",
+    "icon": "📘",
+    "description": "مقدمات الكتاب المقدس والوحي الإلهي والعلم والدين.",
+    "display_order": 3,
+    "doc_count": 292
+  },
+  {
+    "id": 4,
+    "category_id": 2,
+    "code": "sec-02-fikry",
+    "title": "تفسير القس أنطونيوس فكري",
+    "icon": "✝️",
+    "description": "الشرح والتفسير الكامل لأسفار العهدين القديم والجديد للقمص أنطونيوس فكري.",
+    "display_order": 4,
+    "doc_count": 1408
+  },
+  {
+    "id": 5,
+    "category_id": 2,
+    "code": "sec-02-malaty",
+    "title": "تفسير القمص تادرس يعقوب ملطي",
+    "icon": "🕊️",
+    "description": "سلسلة تفاسير الكتاب المقدس الآبائية للقمص تادرس يعقوب ملطي.",
+    "display_order": 5,
+    "doc_count": 1325
+  },
+  {
+    "id": 6,
+    "category_id": 2,
+    "code": "sec-02-coptic",
+    "title": "تفاسير الكنيسة القبطية",
+    "icon": "⛪",
+    "description": "تفاسير وشروحات كتابية من التراث القبطي الأرثوذكسي.",
+    "display_order": 6,
+    "doc_count": 296
+  },
+  {
+    "id": 7,
+    "category_id": 2,
+    "code": "sec-02-other",
+    "title": "تفاسير وشروحات كتابية متنوعة",
+    "icon": "📑",
+    "description": "مجموعات تفاسير وشروحات وتأملات كتابية متعددة.",
+    "display_order": 7,
+    "doc_count": 2622
+  },
+  {
+    "id": 8,
+    "category_id": 2,
+    "code": "sec-02-patristics",
+    "title": "علم الآباء وكتابات الآباء الأولين",
+    "icon": "🏛️",
+    "description": "كتب ومقالات وأقوال آباء الكنيسة الأولى (الباترولوجي).",
+    "display_order": 8,
+    "doc_count": 1377
+  },
+  {
+    "id": 9,
+    "category_id": 3,
+    "code": "sec-03-jesuit",
+    "title": "الترجمة اليسوعية الكاثوليكية",
+    "icon": "🌍",
+    "description": "أسفار الكتاب المقدس كاملة وفق الترجمة اليسوعية.",
+    "display_order": 9,
+    "doc_count": 1335
+  },
+  {
+    "id": 10,
+    "category_id": 3,
+    "code": "sec-03-gna",
+    "title": "ترجمة الأخبار السارة (العربية المشتركة)",
+    "icon": "🌐",
+    "description": "ترجمة الأخبار السارة العربية المشتركة للكتاب المقدس.",
+    "display_order": 10,
+    "doc_count": 1335
+  },
+  {
+    "id": 11,
+    "category_id": 3,
+    "code": "sec-03-nav",
+    "title": "ترجمة كتاب الحياة",
+    "icon": "📗",
+    "description": "الترجمة التفسيرية العربية (كتاب الحياة).",
+    "display_order": 11,
+    "doc_count": 1256
+  },
+  {
+    "id": 12,
+    "category_id": 3,
+    "code": "sec-03-sharif",
+    "title": "ترجمة الكتاب الشريف",
+    "icon": "📙",
+    "description": "نص ترجمة الكتاب الشريف لأسفار الكتاب المقدس.",
+    "display_order": 12,
+    "doc_count": 1205
+  },
+  {
+    "id": 13,
+    "category_id": 3,
+    "code": "sec-03-pauline",
+    "title": "الترجمة البولسية",
+    "icon": "📕",
+    "description": "أسفار العهد الجديد وبعض النصوص وفق الترجمة البولسية.",
+    "display_order": 13,
+    "doc_count": 261
+  },
+  {
+    "id": 14,
+    "category_id": 3,
+    "code": "sec-03-kjv",
+    "title": "الترجمة الإنجليزية King James (KJV)",
+    "icon": "🇬🇧",
+    "description": "النص الإنجليزي الكلاسيكي للكتاب المقدس (King James Version).",
+    "display_order": 14,
+    "doc_count": 1336
+  },
+  {
+    "id": 15,
+    "category_id": 3,
+    "code": "sec-03-studies",
+    "title": "دراسات في ترجمات الكتاب المقدس",
+    "icon": "📝",
+    "description": "مقالات ودراسات مقارنة حول ترجمات الكتاب المقدس.",
+    "display_order": 15,
+    "doc_count": 3
+  },
+  {
+    "id": 16,
+    "category_id": 4,
+    "code": "sec-04-biblical",
+    "title": "مخطوطات الكتاب المقدس وقمران",
+    "icon": "📜",
+    "description": "أقدم مخطوطات العهد القديم والجديد واكتشافات قمران.",
+    "display_order": 16,
+    "doc_count": 2
+  },
+  {
+    "id": 17,
+    "category_id": 4,
+    "code": "sec-04-apologetic",
+    "title": "دراسات المخطوطات والبرديات الدفاعية",
+    "icon": "🔬",
+    "description": "تحليل البرديات والمخطوطات اليونانية والسريانية والسينائية.",
+    "display_order": 17,
+    "doc_count": 7
+  },
+  {
+    "id": 18,
+    "category_id": 5,
+    "code": "sec-05-01",
+    "title": "شبهات الكتاب المقدس والرد عليها",
+    "icon": "❔",
+    "description": "دراسات ومقالات في شبهات الكتاب المقدس والرد عليها.",
+    "display_order": 18,
+    "doc_count": 1067
+  },
+  {
+    "id": 19,
+    "category_id": 5,
+    "code": "sec-05-02",
+    "title": "البدع والهرطقات القديمة والحديثة",
+    "icon": "⚖️",
+    "description": "دراسات ومقالات في البدع والهرطقات القديمة والحديثة.",
+    "display_order": 19,
+    "doc_count": 391
+  },
+  {
+    "id": 20,
+    "category_id": 5,
+    "code": "sec-05-03",
+    "title": "كتب الأبوكريفا",
+    "icon": "📕",
+    "description": "دراسات ومقالات في كتب الأبوكريفا.",
+    "display_order": 20,
+    "doc_count": 1068
+  },
+  {
+    "id": 21,
+    "category_id": 5,
+    "code": "sec-05-04",
+    "title": "المسيحية والإسلام — حوارات ومقارنات",
+    "icon": "💬",
+    "description": "دراسات ومقالات في المسيحية والإسلام — حوارات ومقارنات.",
+    "display_order": 21,
+    "doc_count": 1326
+  },
+  {
+    "id": 22,
+    "category_id": 5,
+    "code": "sec-05-05",
+    "title": "علم الأخرويات (الإسخاتولوجيا)",
+    "icon": "⏳",
+    "description": "دراسات ومقالات في علم الأخرويات (الإسخاتولوجيا).",
+    "display_order": 22,
+    "doc_count": 85
+  },
+  {
+    "id": 23,
+    "category_id": 5,
+    "code": "sec-05-06",
+    "title": "علم الإنسان المسيحي (الأنثروبولوجيا)",
+    "icon": "🧠",
+    "description": "دراسات ومقالات في علم الإنسان المسيحي (الأنثروبولوجيا).",
+    "display_order": 23,
+    "doc_count": 418
+  },
+  {
+    "id": 24,
+    "category_id": 5,
+    "code": "sec-05-07",
+    "title": "علم الخلاص (السوتيريولوجيا)",
+    "icon": "🕊️",
+    "description": "دراسات ومقالات في علم الخلاص (السوتيريولوجيا).",
+    "display_order": 24,
+    "doc_count": 111
+  },
+  {
+    "id": 25,
+    "category_id": 5,
+    "code": "sec-05-08",
+    "title": "علم الكنيسة (الإكليزيولوجيا)",
+    "icon": "⛪",
+    "description": "دراسات ومقالات في علم الكنيسة (الإكليزيولوجيا).",
+    "display_order": 25,
+    "doc_count": 84
+  },
+  {
+    "id": 26,
+    "category_id": 5,
+    "code": "sec-05-09",
+    "title": "علم الله والثالوث القدوس",
+    "icon": "☀️",
+    "description": "دراسات ومقالات في علم الله والثالوث القدوس.",
+    "display_order": 26,
+    "doc_count": 143
+  },
+  {
+    "id": 27,
+    "category_id": 5,
+    "code": "sec-05-10",
+    "title": "علم المسيح (الكرستولوجيا)",
+    "icon": "✝️",
+    "description": "دراسات ومقالات في علم المسيح (الكرستولوجيا).",
+    "display_order": 27,
+    "doc_count": 935
+  },
+  {
+    "id": 28,
+    "category_id": 5,
+    "code": "sec-05-11",
+    "title": "علم الملائكة والسمائيين",
+    "icon": "✨",
+    "description": "دراسات ومقالات في علم الملائكة والسمائيين.",
+    "display_order": 28,
+    "doc_count": 86
+  },
+  {
+    "id": 29,
+    "category_id": 5,
+    "code": "sec-05-12",
+    "title": "اللاهوت الأدبي والأخلاقي",
+    "icon": "💎",
+    "description": "دراسات ومقالات في اللاهوت الأدبي والأخلاقي.",
+    "display_order": 29,
+    "doc_count": 15
+  },
+  {
+    "id": 30,
+    "category_id": 5,
+    "code": "sec-05-13",
+    "title": "اللاهوت الدستوري والقوانين الكنسية",
+    "icon": "📜",
+    "description": "دراسات ومقالات في اللاهوت الدستوري والقوانين الكنسية.",
+    "display_order": 30,
+    "doc_count": 256
+  },
+  {
+    "id": 31,
+    "category_id": 5,
+    "code": "sec-05-14",
+    "title": "اللاهوت الدفاعي (الأبولوجيتكس)",
+    "icon": "🛡️",
+    "description": "دراسات ومقالات في اللاهوت الدفاعي (الأبولوجيتكس).",
+    "display_order": 31,
+    "doc_count": 242
+  },
+  {
+    "id": 32,
+    "category_id": 5,
+    "code": "sec-05-15",
+    "title": "اللاهوت الرعوي والخدمة",
+    "icon": "🤝",
+    "description": "دراسات ومقالات في اللاهوت الرعوي والخدمة.",
+    "display_order": 32,
+    "doc_count": 5
+  },
+  {
+    "id": 33,
+    "category_id": 5,
+    "code": "sec-05-16",
+    "title": "اللاهوت الروحي والتأملات",
+    "icon": "🕯️",
+    "description": "دراسات ومقالات في اللاهوت الروحي والتأملات.",
+    "display_order": 33,
+    "doc_count": 425
+  },
+  {
+    "id": 34,
+    "category_id": 5,
+    "code": "sec-05-17",
+    "title": "اللاهوت الطقسي",
+    "icon": "🏛️",
+    "description": "دراسات ومقالات في اللاهوت الطقسي.",
+    "display_order": 34,
+    "doc_count": 572
+  },
+  {
+    "id": 35,
+    "category_id": 5,
+    "code": "sec-05-18",
+    "title": "اللاهوت العقيدي الأرثوذكسي",
+    "icon": "📖",
+    "description": "دراسات ومقالات في اللاهوت العقيدي الأرثوذكسي.",
+    "display_order": 35,
+    "doc_count": 197
+  },
+  {
+    "id": 36,
+    "category_id": 5,
+    "code": "sec-05-19",
+    "title": "اللاهوت المقارن وتبسيط الإيمان",
+    "icon": "🔍",
+    "description": "دراسات ومقالات في اللاهوت المقارن وتبسيط الإيمان.",
+    "display_order": 36,
+    "doc_count": 414
+  },
+  {
+    "id": 37,
+    "category_id": 5,
+    "code": "sec-05-20",
+    "title": "اللاهوت النظري والفلسفي",
+    "icon": "💡",
+    "description": "دراسات ومقالات في اللاهوت النظري والفلسفي.",
+    "display_order": 37,
+    "doc_count": 23
+  },
+  {
+    "id": 38,
+    "category_id": 6,
+    "code": "sec-06-index",
+    "title": "فهرس أطلس الكتاب المقدس",
+    "icon": "🧭",
+    "description": "الفهرس العام لخرائط أطلس الكتاب المقدس.",
+    "display_order": 38,
+    "doc_count": 1
+  },
+  {
+    "id": 39,
+    "category_id": 6,
+    "code": "sec-06-ot",
+    "title": "خرائط العهد القديم",
+    "icon": "🗺️",
+    "description": "خرائط رحلات الآباء والخروج وممالك العهد القديم.",
+    "display_order": 39,
+    "doc_count": 14
+  },
+  {
+    "id": 40,
+    "category_id": 6,
+    "code": "sec-06-nt",
+    "title": "خرائط العهد الجديد والرحلات الرسولية",
+    "icon": "📍",
+    "description": "خرائط فلسطين والهيكل ورحلات بولس الرسول والآثار الكتابية.",
+    "display_order": 40,
+    "doc_count": 11
+  },
+  {
+    "id": 41,
+    "category_id": 7,
+    "code": "sec-07-biblical",
+    "title": "شخصيات الكتاب المقدس",
+    "icon": "👥",
+    "description": "تراجم وسير شخصيات العهدين القديم والجديد.",
+    "display_order": 41,
+    "doc_count": 320
+  },
+  {
+    "id": 42,
+    "category_id": 7,
+    "code": "sec-07-church",
+    "title": "شخصيات الكنيسة وسير القديسين",
+    "icon": "✨",
+    "description": "سير القديسين والشهداء والآباء عبر تاريخ الكنيسة.",
+    "display_order": 42,
+    "doc_count": 2087
+  },
+  {
+    "id": 43,
+    "category_id": 7,
+    "code": "sec-07-virgin-mary",
+    "title": "السيدة العذراء مريم",
+    "icon": "👑",
+    "description": "دراسات وألقاب وأقوال الآباء وصلوات وأعياد السيدة العذراء مريم.",
+    "display_order": 43,
+    "doc_count": 452
+  },
+  {
+    "id": 44,
+    "category_id": 7,
+    "code": "sec-07-dict",
+    "title": "معجم الشخصيات الكتابية",
+    "icon": "📇",
+    "description": "مداخل معجمية مرتبة أبجدياً لشخصيات الكتاب المقدس.",
+    "display_order": 44,
+    "doc_count": 57
+  },
+  {
+    "id": 45,
+    "category_id": 8,
+    "code": "sec-08-places",
+    "title": "معجم أماكن وبلدان الكتاب المقدس",
+    "icon": "🏜️",
+    "description": "موسوعة الأماكن والمدن والبلدان المذكورة في الكتاب المقدس.",
+    "display_order": 45,
+    "doc_count": 28
+  },
+  {
+    "id": 46,
+    "category_id": 8,
+    "code": "sec-08-biblical-history",
+    "title": "تاريخ الكتاب المقدس وشعوبه",
+    "icon": "🏺",
+    "description": "الأحداث والملوك والحكام والشعوب في عصور الكتاب المقدس.",
+    "display_order": 46,
+    "doc_count": 103
+  },
+  {
+    "id": 47,
+    "category_id": 8,
+    "code": "sec-08-coptic-church",
+    "title": "تاريخ الكنيسة القبطية الأرثوذكسية وبطاركتها",
+    "icon": "⛪",
+    "description": "تاريخ الكرازة المرقسية وسير باباوات وبطاركة الإسكندرية.",
+    "display_order": 47,
+    "doc_count": 271
+  },
+  {
+    "id": 48,
+    "category_id": 8,
+    "code": "sec-08-councils-churches",
+    "title": "تاريخ المجامع المسكونية والكنائس الرسولية",
+    "icon": "🏛️",
+    "description": "المجامع المسكونية والإقليمية وتاريخ الكنائس الرسولية وانشقاق الكنائس.",
+    "display_order": 48,
+    "doc_count": 427
+  },
+  {
+    "id": 49,
+    "category_id": 9,
+    "code": "sec-09-competitions",
+    "title": "مسابقات الكتاب المقدس",
+    "icon": "🏆",
+    "description": "مسابقات وأسئلة كتابية مصنفة للخدمة والدراسة.",
+    "display_order": 49,
+    "doc_count": 75
+  },
+  {
+    "id": 50,
+    "category_id": 9,
+    "code": "sec-09-questions",
+    "title": "أسئلة مسيحية وإجاباتها",
+    "icon": "❓",
+    "description": "مئات الأسئلة العقيدية والكتابية والطقسية وإجاباتها.",
+    "display_order": 50,
+    "doc_count": 618
+  },
+  {
+    "id": 51,
+    "category_id": 9,
+    "code": "sec-09-curricula",
+    "title": "مناهج التربية الكنسية",
+    "icon": "🎓",
+    "description": "مناهج ودروس التربية الكنسية لمراحل الحضانة والابتدائي والإعدادي والثانوي.",
+    "display_order": 51,
+    "doc_count": 193
+  },
+  {
+    "id": 52,
+    "category_id": 10,
+    "code": "sec-10-lexicon",
+    "title": "معجم الكتاب المقدس الشامل",
+    "icon": "📚",
+    "description": "أكبر معجم كتابي عربي مرتب أبجدياً لكل مصطلحات وأسماء الكتاب المقدس.",
+    "display_order": 52,
+    "doc_count": 15233
+  },
+  {
+    "id": 53,
+    "category_id": 10,
+    "code": "sec-10-ecclesiastical",
+    "title": "قاموس المصطلحات الكنسية",
+    "icon": "⛪",
+    "description": "مصطلحات وتعريفات لاهوتية وطقسية وكنسية.",
+    "display_order": 53,
+    "doc_count": 431
+  },
+  {
+    "id": 54,
+    "category_id": 10,
+    "code": "sec-10-concise",
+    "title": "القاموس الكتابي الموجز والتقويم",
+    "icon": "📓",
+    "description": "القاموس الموجز والتقويم ووحدات القياس والأمثال والنباتات والحيوانات.",
+    "display_order": 54,
+    "doc_count": 124
+  },
+  {
+    "id": 55,
+    "category_id": 10,
+    "code": "sec-10-coptic",
+    "title": "قواميس وقواعد اللغة القبطية",
+    "icon": "𓀀",
+    "description": "تعليم وقواعد ومفردات وقواميس اللغة القبطية المصرية.",
+    "display_order": 55,
+    "doc_count": 160
+  },
+  {
+    "id": 56,
+    "category_id": 11,
+    "code": "sec-11-agpeya",
+    "title": "الأجبية المقدسة — صلوات السواعي",
+    "icon": "🙏",
+    "description": "صلوات السواعي السبع وصلاة نصف الليل والستار.",
+    "display_order": 56,
+    "doc_count": 11
+  },
+  {
+    "id": 57,
+    "category_id": 11,
+    "code": "sec-11-euchologion",
+    "title": "الخولاجي المقدس والقداسات الإلهية",
+    "icon": "🍞",
+    "description": "رفع بخور عشية وباكر والقداسات الباسيلي والغريغوري والكيرلسي.",
+    "display_order": 57,
+    "doc_count": 267
+  },
+  {
+    "id": 58,
+    "category_id": 11,
+    "code": "sec-11-psalmody",
+    "title": "الإبصلمودية السنوية والكيهكية والمدائح",
+    "icon": "🎵",
+    "description": "الإبصلمودية السنوية والكيهكية ودليل شهر كيهك والإبصاليات والمدائح.",
+    "display_order": 58,
+    "doc_count": 640
+  },
+  {
+    "id": 59,
+    "category_id": 11,
+    "code": "sec-11-synaxarium",
+    "title": "السنكسار والدفنار والقطمارس",
+    "icon": "📅",
+    "description": "السنكسار والدفنار والقطمارس السنوي وقطمارسات الأصوام وأسبوع الآلام.",
+    "display_order": 59,
+    "doc_count": 1390
+  },
+  {
+    "id": 60,
+    "category_id": 11,
+    "code": "sec-11-rites",
+    "title": "الطقوس والصلوات والخدمات الكنسية",
+    "icon": "🕯️",
+    "description": "خدمة الشماس والطروحات وتمجيد القديسين والصلوات والخدمات الطقسية.",
+    "display_order": 60,
+    "doc_count": 384
+  }
+]

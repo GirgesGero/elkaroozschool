@@ -3,6 +3,8 @@ node_modules/
 **/node_modules/
 .next/
 **/.next/
+.next-build/
+**/.next-build/
 out/
 **/out/
 build/
@@ -63,5 +65,10 @@ scripts/sync_engine.py
 scripts/build_sqlite_database.py
 *.sqlite
 *.sqlite3
+
+# Raw local docx mirror & superseded v1 static encyclopedia dataset
+الموسوعة_11_أقسام/
+frontend/public/storage/bible-dataset/v1/
+
 
 

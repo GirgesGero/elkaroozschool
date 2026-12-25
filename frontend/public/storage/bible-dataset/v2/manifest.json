@@ -1,0 +1,29 @@
+{
+  "dataset_version": "v2.0.0",
+  "schema_version": "2.0.0",
+  "generated_at": "2026-12-25T13:24:10.127411+00:00",
+  "source": {
+    "directory": "الموسوعة_11_أقسام",
+    "format": "docx-to-semantic-html",
+    "sections_root_count": 11
+  },
+  "statistics": {
+    "article_count": 47890,
+    "category_count": 11,
+    "section_count": 60,
+    "chunk_count": 513,
+    "search_shard_count": 64,
+    "image_count": 1448,
+    "unique_title_terms": 16419,
+    "conversion_errors": 0,
+    "missing_files": 0
+  },
+  "storage": {
+    "total_gz_dataset_bytes": 236555312,
+    "articles_raw_bytes": 553145510,
+    "articles_gz_bytes": 137008366,
+    "search_shards_raw_bytes": 135524644,
+    "search_shards_gz_bytes": 56100497,
+    "sections_index_files": 60
+  }
+}
