@@ -7,12 +7,10 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
-  FileText,
   Grid,
   List,
   Loader2,
   Search,
-  Star,
   X,
 } from 'lucide-react';
 import {
@@ -30,7 +28,9 @@ import {
 } from '@/lib/bible/encyclopedia-sections';
 import { useBibleLibrary } from '@/lib/bible/bookmarks-storage';
 import ArticleQuickModal from '@/components/Bible/ArticleQuickModal';
+import EncyclopediaArticleCard from '@/components/Bible/EncyclopediaArticleCard';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
+import '@/styles/bible-article.css';
 
 export interface SectionExplorerModalProps {
   isOpen: boolean;
@@ -264,11 +264,11 @@ export default function SectionExplorerModal({
         aria-label={`استكشاف قسم ${categoryTitle}`}
         dir="rtl"
         onClick={onClose}
-        className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/85 p-2 backdrop-blur-md sm:p-4"
+        className="bible-backdrop-animate fixed inset-0 z-50 flex items-center justify-center bg-canvas/85 p-1.5 backdrop-blur-md sm:p-3"
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="flex h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border-2 border-gold/40 bg-canvas shadow-overlay sm:h-[88dvh]"
+          className="bible-modal-animate flex h-[94dvh] w-[96vw] max-w-6xl flex-col overflow-hidden rounded-3xl border-2 border-gold/45 bg-canvas font-cairo shadow-overlay sm:h-[92dvh]"
         >
           {/* Header */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-nav/95 px-4 py-3.5 sm:px-6 shrink-0">
@@ -311,9 +311,10 @@ export default function SectionExplorerModal({
                 type="button"
                 onClick={onClose}
                 aria-label="إغلاق مستكشف القسم"
-                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-line bg-canvas text-content-muted transition-colors hover:border-gold/60 hover:text-content"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-danger/45 bg-danger/15 px-3.5 text-xs font-black text-danger transition-colors hover:border-danger hover:bg-danger hover:text-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger"
               >
-                <X className="h-5 w-5" aria-hidden="true" />
+                <X className="h-5 w-5 stroke-[2.6]" aria-hidden="true" />
+                <span>إغلاق</span>
               </button>
             </div>
           </div>
@@ -448,160 +449,54 @@ export default function SectionExplorerModal({
                 )}
               </div>
             ) : viewMode === 'grid' ? (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {displayedArticles.map((art) => {
-                  const saved = isBookmarked(art.id);
-                  return (
-                    <div
-                      key={art.id}
-                      onClick={() => setPreviewArticleId(art.id)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          setPreviewArticleId(art.id);
-                        }
-                      }}
-                      role="button"
-                      tabIndex={0}
-                      className="group flex min-h-[132px] cursor-pointer flex-col justify-between rounded-2xl border border-line bg-nav/70 p-4 text-right transition-all hover:border-gold/60 hover:bg-card hover:shadow-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-                    >
-                      <div>
-                        <div className="mb-2 flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1 rounded-md border border-line bg-canvas px-2 py-0.5 font-mono text-[10px] font-bold text-gold">
-                            <FileText className="h-3 w-3" aria-hidden="true" />
-                            #{art.id}
-                          </span>
-                          <div className="flex items-center gap-1">
-                            <button
-                              type="button"
-                              aria-label={saved ? `إزالة ${art.title} من المفضلة` : `حفظ ${art.title} في المفضلة`}
-                              aria-pressed={saved}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                toggleBookmark({
-                                  id: art.id,
-                                  title: art.title,
-                                  sectionTitle: selectedSection?.title,
-                                  sectionCode: selectedSection?.code,
-                                  bookName: art.book,
-                                  chapterNum: art.ch,
-                                });
-                              }}
-                              className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
-                                saved
-                                  ? 'border-gold bg-gold/20 text-gold'
-                                  : 'border-line bg-canvas text-content-muted hover:border-gold/50 hover:text-gold'
-                              }`}
-                            >
-                              <Star className={`h-3.5 w-3.5 ${saved ? 'fill-current' : ''}`} aria-hidden="true" />
-                            </button>
-                            <Link
-                              href={`/bible/reader/${art.id}`}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onClose();
-                              }}
-                              aria-label={`فتح ${art.title} في صفحة كاملة`}
-                              title="فتح في صفحة كاملة"
-                              className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-canvas text-content-muted transition-colors hover:border-gold/50 hover:text-gold"
-                            >
-                              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                            </Link>
-                          </div>
-                        </div>
-                        <h3 className="line-clamp-2 text-sm font-bold leading-relaxed text-content transition-colors group-hover:text-gold">
-                          {art.title}
-                        </h3>
-                      </div>
-
-                      <div className="mt-3 flex items-center justify-between border-t border-line/60 pt-2 text-[11px]">
-                        <span className="truncate text-content-muted">
-                          {art.book
-                            ? `${art.book}${art.ch && art.ch > 0 ? ` • إصحاح ${art.ch}` : ''}`
-                            : 'معاينة فورية'}
-                        </span>
-                        <span className="inline-flex shrink-0 items-center gap-0.5 font-bold text-gold">
-                          <span>قراءة</span>
-                          <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+                {displayedArticles.map((art) => (
+                  <EncyclopediaArticleCard
+                    key={art.id}
+                    article={art}
+                    viewMode="grid"
+                    sectionIcon={selectedSection?.icon}
+                    sectionTitle={selectedSection?.title}
+                    isBookmarked={isBookmarked(art.id)}
+                    onOpen={(id) => setPreviewArticleId(id)}
+                    onCloseParent={onClose}
+                    onToggleBookmark={(item) =>
+                      toggleBookmark({
+                        id: item.id,
+                        title: item.title,
+                        sectionTitle: selectedSection?.title,
+                        sectionCode: selectedSection?.code,
+                        bookName: item.book,
+                        chapterNum: item.ch,
+                      })
+                    }
+                  />
+                ))}
               </div>
             ) : (
-              <div className="space-y-2">
-                {displayedArticles.map((art) => {
-                  const saved = isBookmarked(art.id);
-                  return (
-                    <div
-                      key={art.id}
-                      onClick={() => setPreviewArticleId(art.id)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          setPreviewArticleId(art.id);
-                        }
-                      }}
-                      role="button"
-                      tabIndex={0}
-                      className="group flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-line bg-nav/70 p-3.5 text-right transition-all hover:border-gold/60 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-                    >
-                      <div className="flex min-w-0 flex-1 items-center gap-3">
-                        <span className="shrink-0 rounded-lg border border-line bg-canvas px-2 py-1 font-mono text-[11px] font-bold text-gold">
-                          #{art.id}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <h3 className="truncate text-sm font-bold text-content group-hover:text-gold">
-                            {art.title}
-                          </h3>
-                          {art.book && (
-                            <p className="text-[11px] text-content-muted">
-                              {art.book}
-                              {art.ch && art.ch > 0 ? ` — إصحاح ${art.ch}` : ''}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-1.5">
-                        <button
-                          type="button"
-                          aria-label={saved ? 'إزالة من المفضلة' : 'حفظ في المفضلة'}
-                          aria-pressed={saved}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleBookmark({
-                              id: art.id,
-                              title: art.title,
-                              sectionTitle: selectedSection?.title,
-                              sectionCode: selectedSection?.code,
-                              bookName: art.book,
-                              chapterNum: art.ch,
-                            });
-                          }}
-                          className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-colors ${
-                            saved
-                              ? 'border-gold bg-gold/20 text-gold'
-                              : 'border-line bg-canvas text-content-muted hover:text-gold'
-                          }`}
-                        >
-                          <Star className={`h-4 w-4 ${saved ? 'fill-current' : ''}`} aria-hidden="true" />
-                        </button>
-                        <Link
-                          href={`/bible/reader/${art.id}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onClose();
-                          }}
-                          aria-label={`فتح ${art.title} في صفحة كاملة`}
-                          className="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-canvas text-content-muted hover:border-gold/50 hover:text-gold"
-                        >
-                          <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                        </Link>
-                      </div>
-                    </div>
-                  );
-                })}
+              <div className="space-y-2.5">
+                {displayedArticles.map((art) => (
+                  <EncyclopediaArticleCard
+                    key={art.id}
+                    article={art}
+                    viewMode="list"
+                    sectionIcon={selectedSection?.icon}
+                    sectionTitle={selectedSection?.title}
+                    isBookmarked={isBookmarked(art.id)}
+                    onOpen={(id) => setPreviewArticleId(id)}
+                    onCloseParent={onClose}
+                    onToggleBookmark={(item) =>
+                      toggleBookmark({
+                        id: item.id,
+                        title: item.title,
+                        sectionTitle: selectedSection?.title,
+                        sectionCode: selectedSection?.code,
+                        bookName: item.book,
+                        chapterNum: item.ch,
+                      })
+                    }
+                  />
+                ))}
               </div>
             )}
           </div>

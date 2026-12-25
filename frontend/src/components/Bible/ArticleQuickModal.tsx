@@ -5,22 +5,42 @@ import Link from 'next/link';
 import {
   ArrowLeft,
   ArrowRight,
+  ArrowUp,
   BookOpen,
   Check,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Copy,
   ExternalLink,
+  Layers,
   Link2,
   List,
   Loader2,
+  Search,
   Star,
+  Type,
   X,
 } from 'lucide-react';
-import { getBibleArticle, type BibleArticle } from '@/lib/api/bible';
-import { sanitizeAndPrepareArticle } from '@/lib/bible/article-format';
+import {
+  getBibleArticle,
+  getBibleSectionArticles,
+  type BibleArticle,
+  type BibleSectionArticleSummary,
+} from '@/lib/api/bible';
+import {
+  parseArticleCardTitle,
+  sanitizeAndPrepareArticle,
+} from '@/lib/bible/article-format';
 import { useBibleLibrary } from '@/lib/bible/bookmarks-storage';
-import { EnsureBibleReadingPreferences } from '@/lib/bible/reading-preferences';
-import BibleReadingToolbar from '@/components/Bible/BibleReadingToolbar';
+import {
+  BIBLE_READING_THEME_OPTIONS,
+  EnsureBibleReadingPreferences,
+  FONT_FAMILY_MAP,
+  useBibleReadingPreferences,
+  type BibleFontFamily,
+  type BibleLineHeight,
+} from '@/lib/bible/reading-preferences';
 import ArticleImageLightboxModal from '@/components/Bible/ArticleImageLightboxModal';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import '@/styles/bible-article.css';
@@ -34,6 +54,11 @@ export interface ArticleQuickModalProps {
   backLabel?: string;
 }
 
+const FONT_KEYS: readonly BibleFontFamily[] = ['cairo', 'tajawal', 'naskh', 'amiri'];
+const LINE_HEIGHT_CYCLE: readonly BibleLineHeight[] = [1.6, 1.9, 2.2, 2.5];
+
+const sectionItemsCache = new Map<number, BibleSectionArticleSummary[]>();
+
 function ArticleQuickModalInner({
   articleId,
   isOpen,
@@ -46,6 +71,7 @@ function ArticleQuickModalInner({
   const containerRef = useFocusTrap(open, onClose, undefined, { lockScroll: true });
   const scrollRef = useRef<HTMLDivElement>(null);
   const reqSeqRef = useRef(0);
+  const sectionReqSeqRef = useRef(0);
   const tocRef = useRef<HTMLDivElement>(null);
 
   const [currentId, setCurrentId] = useState<number | null>(articleId);
@@ -58,6 +84,20 @@ function ArticleQuickModalInner({
   const [copiedLink, setCopiedLink] = useState(false);
   const [lightbox, setLightbox] = useState<{ src: string | null; alt?: string }>({ src: null });
 
+  // Smart Bottom Navigation state
+  const [sectionItems, setSectionItems] = useState<BibleSectionArticleSummary[]>([]);
+  const [loadingSectionItems, setLoadingSectionItems] = useState(false);
+  const [smartNavOpen, setSmartNavOpen] = useState(false);
+  const [smartNavQuery, setSmartNavQuery] = useState('');
+
+  const {
+    preferences,
+    increaseFontSize,
+    decreaseFontSize,
+    setFontFamily,
+    setLineHeight,
+    setReadingTheme,
+  } = useBibleReadingPreferences();
   const { isBookmarked, toggleBookmark, recordHistory } = useBibleLibrary();
 
   useEffect(() => {
@@ -70,6 +110,8 @@ function ArticleQuickModalInner({
       setError(null);
       setLoading(false);
       setTocOpen(false);
+      setSmartNavOpen(false);
+      setSmartNavQuery('');
       setLightbox({ src: null });
       return;
     }
@@ -85,12 +127,18 @@ function ArticleQuickModalInner({
     setLoading(true);
     setError(null);
     setTocOpen(false);
+    setSmartNavOpen(false);
     setScrollProgress(0);
 
     getBibleArticle({ id: currentId })
       .then((data) => {
         if (seq !== reqSeqRef.current) return;
-        if (!data || data.id === 1 || /avatony/i.test(data.title || '') || /avatony/i.test(data.slug || '')) {
+        if (
+          !data ||
+          data.id === 1 ||
+          /avatony/i.test(data.title || '') ||
+          /avatony/i.test(data.slug || '')
+        ) {
           setArticle(null);
           setError('المقال المطلوب غير متاح في الموسوعة');
           return;
@@ -120,6 +168,44 @@ function ArticleQuickModalInner({
       });
   }, [open, currentId, recordHistory]);
 
+  // Load sibling articles of the current section for Smart Bottom Navigation
+  useEffect(() => {
+    const secId = article?.section_id;
+    if (!open || !secId) {
+      setSectionItems([]);
+      setLoadingSectionItems(false);
+      return;
+    }
+
+    const cached = sectionItemsCache.get(secId);
+    if (cached && cached.length > 0) {
+      setSectionItems(cached);
+      setLoadingSectionItems(false);
+      return;
+    }
+
+    const seq = ++sectionReqSeqRef.current;
+    setLoadingSectionItems(true);
+    getBibleSectionArticles(secId, 1, 5000)
+      .then((res) => {
+        if (seq !== sectionReqSeqRef.current) return;
+        const items = res.items || [];
+        if (items.length > 0) {
+          sectionItemsCache.set(secId, items);
+        }
+        setSectionItems(items);
+      })
+      .catch(() => {
+        if (seq !== sectionReqSeqRef.current) return;
+        setSectionItems([]);
+      })
+      .finally(() => {
+        if (seq === sectionReqSeqRef.current) {
+          setLoadingSectionItems(false);
+        }
+      });
+  }, [open, article?.section_id]);
+
   useEffect(() => {
     if (!tocOpen) return;
     const handleOutside = (e: MouseEvent) => {
@@ -131,32 +217,103 @@ function ArticleQuickModalInner({
     return () => document.removeEventListener('mousedown', handleOutside);
   }, [tocOpen]);
 
-  useEffect(() => {
-    if (!open || !article || lightbox.src) return;
-    const onArrow = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      const tag = target?.tagName?.toLowerCase();
-      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-      if (e.key === 'ArrowRight' && article.prev_id && article.prev_id > 1) {
-        e.preventDefault();
-        const next = article.prev_id;
-        setCurrentId(next);
-        onNavigateArticle?.(next);
-      } else if (e.key === 'ArrowLeft' && article.next_id && article.next_id > 1) {
-        e.preventDefault();
-        const next = article.next_id;
-        setCurrentId(next);
-        onNavigateArticle?.(next);
-      }
-    };
-    window.addEventListener('keydown', onArrow);
-    return () => window.removeEventListener('keydown', onArrow);
-  }, [open, article, lightbox.src, onNavigateArticle]);
-
   const prepared = useMemo(() => {
     if (!article) return null;
     return sanitizeAndPrepareArticle(article.content || '', article.title, article.slug);
   }, [article]);
+
+  const parsedTitle = useMemo(
+    () => parseArticleCardTitle(article?.title || ''),
+    [article?.title]
+  );
+
+  const currentIndex = useMemo(() => {
+    if (!article || sectionItems.length === 0) return -1;
+    return sectionItems.findIndex((it) => it.id === article.id);
+  }, [article, sectionItems]);
+
+  const prevSummary = useMemo<BibleSectionArticleSummary | null>(() => {
+    if (!article) return null;
+    if (article.prev_id && article.prev_id > 1) {
+      return (
+        sectionItems.find((it) => it.id === article.prev_id) ?? {
+          id: article.prev_id,
+          slug: '',
+          title: `مقال #${article.prev_id}`,
+        }
+      );
+    }
+    if (currentIndex > 0) {
+      const candidate = sectionItems[currentIndex - 1];
+      if (candidate && candidate.id > 1) return candidate;
+    }
+    return null;
+  }, [article, sectionItems, currentIndex]);
+
+  const nextSummary = useMemo<BibleSectionArticleSummary | null>(() => {
+    if (!article) return null;
+    if (article.next_id && article.next_id > 1) {
+      return (
+        sectionItems.find((it) => it.id === article.next_id) ?? {
+          id: article.next_id,
+          slug: '',
+          title: `مقال #${article.next_id}`,
+        }
+      );
+    }
+    if (currentIndex >= 0 && currentIndex < sectionItems.length - 1) {
+      const candidate = sectionItems[currentIndex + 1];
+      if (candidate && candidate.id > 1) return candidate;
+    }
+    return null;
+  }, [article, sectionItems, currentIndex]);
+
+  // Multi-part series detection (e.g. all parts of "إبراهيم 2 — ...")
+  const seriesParts = useMemo(() => {
+    if (!article || !parsedTitle.partLabel || sectionItems.length === 0) return [];
+    const targetMain = parsedTitle.mainTitle;
+    return sectionItems
+      .map((item) => ({ item, parsed: parseArticleCardTitle(item.title) }))
+      .filter((entry) => entry.parsed.mainTitle === targetMain);
+  }, [article, parsedTitle, sectionItems]);
+
+  const filteredSmartItems = useMemo(() => {
+    const q = smartNavQuery.trim().toLowerCase();
+    if (!q) {
+      if (sectionItems.length <= 120) return sectionItems;
+      const start = Math.max(0, currentIndex - 30);
+      const end = Math.min(sectionItems.length, start + 120);
+      return sectionItems.slice(start, end);
+    }
+    return sectionItems
+      .filter(
+        (it) =>
+          it.title.toLowerCase().includes(q) ||
+          (it.book && it.book.toLowerCase().includes(q)) ||
+          String(it.id).includes(q)
+      )
+      .slice(0, 80);
+  }, [sectionItems, smartNavQuery, currentIndex]);
+
+  useEffect(() => {
+    if (!open || !article || lightbox.src || smartNavOpen) return;
+    const onArrow = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      if (e.key === 'ArrowRight' && prevSummary && prevSummary.id > 1) {
+        e.preventDefault();
+        setCurrentId(prevSummary.id);
+        onNavigateArticle?.(prevSummary.id);
+      } else if (e.key === 'ArrowLeft' && nextSummary && nextSummary.id > 1) {
+        e.preventDefault();
+        setCurrentId(nextSummary.id);
+        onNavigateArticle?.(nextSummary.id);
+      }
+    };
+    window.addEventListener('keydown', onArrow);
+    return () => window.removeEventListener('keydown', onArrow);
+  }, [open, article, lightbox.src, smartNavOpen, prevSummary, nextSummary, onNavigateArticle]);
 
   if (!open) return null;
 
@@ -234,8 +391,20 @@ function ArticleQuickModalInner({
   };
 
   const navigateAdjacent = (targetId: number) => {
+    setSmartNavOpen(false);
+    setSmartNavQuery('');
     setCurrentId(targetId);
     onNavigateArticle?.(targetId);
+  };
+
+  const cycleLineHeight = () => {
+    const idx = LINE_HEIGHT_CYCLE.indexOf(preferences.lineHeight);
+    const next = LINE_HEIGHT_CYCLE[(idx + 1) % LINE_HEIGHT_CYCLE.length];
+    setLineHeight(next);
+  };
+
+  const scrollToTop = () => {
+    scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
@@ -247,211 +416,326 @@ function ArticleQuickModalInner({
         aria-label={article ? `معاينة مقال: ${article.title}` : 'معاينة المقال'}
         dir="rtl"
         onClick={onClose}
-        className="fixed inset-0 z-[60] flex items-center justify-center bg-canvas/85 p-2 backdrop-blur-md sm:p-4 md:p-6"
+        className="bible-backdrop-animate fixed inset-0 z-[60] flex items-center justify-center bg-canvas/85 p-1 backdrop-blur-md sm:p-2 md:p-3"
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="relative flex h-[94dvh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border-2 border-gold/40 bg-canvas shadow-overlay sm:h-[90dvh]"
+          className="bible-modal-animate relative flex h-[96dvh] w-[98vw] max-w-7xl flex-col overflow-hidden rounded-2xl border-2 border-gold/45 bg-canvas font-cairo shadow-overlay sm:h-[94dvh] sm:w-[95vw] sm:rounded-3xl lg:w-[92vw]"
         >
           {/* Reading Progress Hairline */}
-          <div className="h-1 w-full bg-line/60 shrink-0" aria-hidden="true">
+          <div className="h-[3px] w-full shrink-0 bg-line/60" aria-hidden="true">
             <div
               className="h-full bg-gold transition-[width] duration-instant"
               style={{ width: `${scrollProgress}%` }}
             />
           </div>
 
-          {/* Sticky Top Action Header */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-nav/95 px-3 py-2.5 sm:px-5 shrink-0">
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              {article?.section_code && onOpenSection ? (
+          {/* PINNED TOP CONTROL BAR: Always-Visible Font, Color, Actions & Prominent X Close */}
+          <div className="shrink-0 border-b border-line bg-nav/95 px-2.5 py-2 backdrop-blur-md sm:px-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {/* Right Group (RTL start): Always-Visible Typography & Color Controls */}
+              <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
+                {/* Font Size Stepper + Line Height */}
+                <div
+                  aria-label="التحكم في حجم الخط"
+                  className="inline-flex items-center gap-0.5 rounded-xl border border-line bg-canvas p-0.5"
+                >
+                  <button
+                    type="button"
+                    onClick={decreaseFontSize}
+                    disabled={preferences.fontSize <= 14}
+                    aria-label="تصغير الخط"
+                    title="تصغير الخط"
+                    className="flex h-9 min-w-[34px] items-center justify-center rounded-lg text-xs font-black text-content-secondary transition-colors hover:bg-card-hover hover:text-gold disabled:opacity-40"
+                  >
+                    A-
+                  </button>
+                  <span className="min-w-[38px] text-center font-mono text-[11px] font-bold text-gold">
+                    {preferences.fontSize}px
+                  </span>
+                  <button
+                    type="button"
+                    onClick={increaseFontSize}
+                    disabled={preferences.fontSize >= 34}
+                    aria-label="تكبير الخط"
+                    title="تكبير الخط"
+                    className="flex h-9 min-w-[34px] items-center justify-center rounded-lg text-xs font-black text-content-secondary transition-colors hover:bg-card-hover hover:text-gold disabled:opacity-40"
+                  >
+                    A+
+                  </button>
+                  <button
+                    type="button"
+                    onClick={cycleLineHeight}
+                    aria-label="تبديل تباعد الأسطر"
+                    title={`تباعد الأسطر: ${preferences.lineHeight}`}
+                    className="hidden h-9 items-center rounded-lg border-r border-line px-2 text-[10px] font-bold text-content-muted transition-colors hover:text-gold sm:inline-flex"
+                  >
+                    ↕ {preferences.lineHeight}
+                  </button>
+                </div>
+
+                {/* Font Family Pills (Always Visible) */}
+                <div
+                  role="group"
+                  aria-label="اختيار نوع الخط"
+                  className="inline-flex items-center gap-0.5 rounded-xl border border-line bg-canvas p-0.5"
+                >
+                  <Type
+                    className="mx-1 hidden h-3.5 w-3.5 text-gold sm:inline-block"
+                    aria-hidden="true"
+                  />
+                  {FONT_KEYS.map((fontId) => {
+                    const meta = FONT_FAMILY_MAP[fontId];
+                    const active = preferences.fontFamily === fontId;
+                    return (
+                      <button
+                        key={fontId}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setFontFamily(fontId)}
+                        title={meta.name}
+                        className={`min-h-[34px] rounded-lg px-2 text-[11px] font-bold transition-colors ${
+                          active
+                            ? 'bg-gold text-brand-on shadow-sm'
+                            : 'text-content-secondary hover:bg-card-hover hover:text-content'
+                        }`}
+                      >
+                        {meta.shortName}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Reading Surface Color Swatches (Always Visible) */}
+                <div
+                  role="group"
+                  aria-label="اختيار لون القراءة"
+                  className="inline-flex items-center gap-1 rounded-xl border border-line bg-canvas px-1.5 py-1"
+                >
+                  {BIBLE_READING_THEME_OPTIONS.map((theme) => {
+                    const active = preferences.readingTheme === theme.id;
+                    return (
+                      <button
+                        key={theme.id}
+                        type="button"
+                        aria-label={theme.label}
+                        aria-pressed={active}
+                        title={`لون القراءة: ${theme.label}`}
+                        onClick={() => setReadingTheme(theme.id)}
+                        className={`flex h-7 w-7 items-center justify-center rounded-full border-2 transition-transform hover:scale-110 ${
+                          theme.swatchClass
+                        } ${active ? 'scale-110 ring-2 ring-gold ring-offset-1 ring-offset-canvas' : 'opacity-85 hover:opacity-100'}`}
+                      >
+                        <span className="sr-only">{theme.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Left Group (RTL end): Utilities + Clear Prominent X Close Button */}
+              <div className="flex shrink-0 items-center gap-1.5">
+                {/* TOC Popover */}
+                {prepared && prepared.headings.length >= 2 && (
+                  <div ref={tocRef} className="relative">
+                    <button
+                      type="button"
+                      aria-expanded={tocOpen}
+                      onClick={() => setTocOpen((v) => !v)}
+                      className={`inline-flex min-h-[40px] items-center gap-1 rounded-xl border px-2.5 text-xs font-bold transition-colors ${
+                        tocOpen
+                          ? 'border-gold bg-gold text-brand-on'
+                          : 'border-line bg-canvas text-content-secondary hover:border-gold/60 hover:text-gold'
+                      }`}
+                    >
+                      <List className="h-4 w-4" aria-hidden="true" />
+                      <span className="hidden lg:inline">فهرس المقال</span>
+                      <span className="rounded-md bg-nav/50 px-1 font-mono text-[10px]">
+                        {prepared.headings.length}
+                      </span>
+                    </button>
+
+                    {tocOpen && (
+                      <div className="bible-drawer-animate absolute left-0 top-full z-40 mt-2 max-h-72 w-72 overflow-y-auto rounded-2xl border border-gold/40 bg-nav p-3 shadow-overlay">
+                        <p className="mb-2 border-b border-line pb-1.5 text-xs font-black text-gold">
+                          الانتقال السريع داخل المقال
+                        </p>
+                        <ul className="space-y-1">
+                          {prepared.headings.map((h) => (
+                            <li key={h.id}>
+                              <button
+                                type="button"
+                                onClick={() => handleJumpToHeading(h.id)}
+                                className={`w-full rounded-xl px-2.5 py-2 text-right text-xs transition-colors hover:bg-canvas hover:text-gold ${
+                                  h.level === 3
+                                    ? 'pr-5 text-content-secondary'
+                                    : 'font-bold text-content'
+                                }`}
+                              >
+                                {h.text}
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {article && (
+                  <>
+                    <button
+                      type="button"
+                      aria-pressed={bookmarked}
+                      aria-label={bookmarked ? 'إزالة من المفضلة' : 'حفظ في المفضلة'}
+                      title={bookmarked ? 'محفوظ في المفضلة' : 'حفظ في المفضلة'}
+                      onClick={handleToggleBookmark}
+                      className={`inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border px-2 text-xs font-bold transition-colors ${
+                        bookmarked
+                          ? 'border-gold bg-gold/20 text-gold'
+                          : 'border-line bg-canvas text-content-secondary hover:border-gold/60 hover:text-gold'
+                      }`}
+                    >
+                      <Star
+                        className={`h-4 w-4 ${bookmarked ? 'fill-current' : ''}`}
+                        aria-hidden="true"
+                      />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleCopyText}
+                      aria-label="نسخ نص المقال"
+                      title="نسخ النص"
+                      className="hidden min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-line bg-canvas text-content-secondary transition-colors hover:border-gold/60 hover:text-gold sm:inline-flex"
+                    >
+                      {copiedText ? (
+                        <Check className="h-4 w-4 text-success" aria-hidden="true" />
+                      ) : (
+                        <Copy className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleCopyLink}
+                      aria-label="نسخ رابط المقال"
+                      title="نسخ الرابط"
+                      className="hidden min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-line bg-canvas text-content-secondary transition-colors hover:border-gold/60 hover:text-gold md:inline-flex"
+                    >
+                      {copiedLink ? (
+                        <Check className="h-4 w-4 text-success" aria-hidden="true" />
+                      ) : (
+                        <Link2 className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </button>
+
+                    <Link
+                      href={`/bible/reader/${article.id}`}
+                      onClick={onClose}
+                      aria-label="فتح في صفحة مستقلة"
+                      title="فتح في صفحة كاملة"
+                      className="hidden min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-line bg-canvas text-content-secondary transition-colors hover:border-gold/60 hover:text-gold md:inline-flex"
+                    >
+                      <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                  </>
+                )}
+
+                {/* Prominent Clear X Close Button */}
                 <button
                   type="button"
-                  onClick={() => onOpenSection(article.section_code!)}
-                  className="inline-flex min-h-[34px] max-w-[180px] items-center gap-1 truncate rounded-xl border border-gold/35 bg-gold/10 px-2.5 text-[11px] font-bold text-gold transition-colors hover:bg-gold hover:text-brand-on"
+                  onClick={onClose}
+                  aria-label={backLabel}
+                  title="إغلاق (Esc)"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-danger/45 bg-danger/15 px-3.5 font-cairo text-xs font-black text-danger shadow-sm transition-colors hover:border-danger hover:bg-danger hover:text-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger"
                 >
-                  <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{article.section_title || 'القسم'}</span>
+                  <X className="h-5 w-5 stroke-[2.6]" aria-hidden="true" />
+                  <span>إغلاق</span>
                 </button>
-              ) : article?.section_title ? (
-                <span className="inline-flex min-h-[34px] max-w-[180px] items-center gap-1 truncate rounded-xl border border-line bg-canvas px-2.5 text-[11px] font-bold text-gold">
-                  <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{article.section_title}</span>
-                </span>
-              ) : null}
-
-              {article && (
-                <span className="rounded-lg border border-line bg-canvas px-2 py-1 font-mono text-[10px] font-bold text-content-muted">
-                  #{article.id}
-                </span>
-              )}
-
-              {prepared && (
-                <span className="hidden sm:inline-flex items-center gap-1 rounded-lg border border-line bg-canvas px-2 py-1 text-[10px] font-bold text-content-secondary">
-                  <Clock className="h-3 w-3 text-gold" aria-hidden="true" />
-                  <span>~{prepared.readingMinutes} د قراءة</span>
-                </span>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              {/* TOC Popover */}
-              {prepared && prepared.headings.length >= 2 && (
-                <div ref={tocRef} className="relative">
-                  <button
-                    type="button"
-                    aria-expanded={tocOpen}
-                    onClick={() => setTocOpen((v) => !v)}
-                    className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors ${
-                      tocOpen
-                        ? 'border-gold bg-gold text-brand-on'
-                        : 'border-line bg-canvas text-content-secondary hover:border-gold/60 hover:text-gold'
-                    }`}
-                  >
-                    <List className="h-4 w-4" aria-hidden="true" />
-                    <span className="hidden sm:inline">فهرس المقال</span>
-                    <span className="rounded-md bg-nav/40 px-1.5 text-[10px] font-mono">
-                      {prepared.headings.length}
-                    </span>
-                  </button>
-
-                  {tocOpen && (
-                    <div className="absolute left-0 top-full z-30 mt-2 max-h-72 w-72 overflow-y-auto rounded-2xl border border-gold/40 bg-nav p-3 shadow-overlay">
-                      <p className="mb-2 border-b border-line pb-1.5 text-xs font-black text-gold">
-                        الانتقال السريع داخل المقال
-                      </p>
-                      <ul className="space-y-1">
-                        {prepared.headings.map((h) => (
-                          <li key={h.id}>
-                            <button
-                              type="button"
-                              onClick={() => handleJumpToHeading(h.id)}
-                              className={`w-full rounded-xl px-2.5 py-2 text-right text-xs transition-colors hover:bg-canvas hover:text-gold ${
-                                h.level === 3 ? 'pr-5 text-content-secondary' : 'font-bold text-content'
-                              }`}
-                            >
-                              {h.text}
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {article && (
-                <>
-                  <button
-                    type="button"
-                    aria-pressed={bookmarked}
-                    aria-label={bookmarked ? 'إزالة من المفضلة' : 'حفظ في المفضلة'}
-                    title={bookmarked ? 'محفوظ في المفضلة' : 'حفظ في المفضلة'}
-                    onClick={handleToggleBookmark}
-                    className={`inline-flex min-h-[44px] items-center gap-1 rounded-xl border px-2.5 text-xs font-bold transition-colors ${
-                      bookmarked
-                        ? 'border-gold bg-gold/20 text-gold'
-                        : 'border-line bg-canvas text-content-secondary hover:border-gold/60 hover:text-gold'
-                    }`}
-                  >
-                    <Star
-                      className={`h-4 w-4 ${bookmarked ? 'fill-current' : ''}`}
-                      aria-hidden="true"
-                    />
-                    <span className="hidden md:inline">{bookmarked ? 'محفوظ' : 'حفظ'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleCopyText}
-                    aria-label="نسخ نص المقال"
-                    title="نسخ النص"
-                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-line bg-canvas text-content-secondary transition-colors hover:border-gold/60 hover:text-gold"
-                  >
-                    {copiedText ? (
-                      <Check className="h-4 w-4 text-success" aria-hidden="true" />
-                    ) : (
-                      <Copy className="h-4 w-4" aria-hidden="true" />
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleCopyLink}
-                    aria-label="نسخ رابط المقال"
-                    title="نسخ الرابط"
-                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-line bg-canvas text-content-secondary transition-colors hover:border-gold/60 hover:text-gold"
-                  >
-                    {copiedLink ? (
-                      <Check className="h-4 w-4 text-success" aria-hidden="true" />
-                    ) : (
-                      <Link2 className="h-4 w-4" aria-hidden="true" />
-                    )}
-                  </button>
-                </>
-              )}
-
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label={backLabel}
-                title={backLabel}
-                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-line bg-canvas text-content-muted transition-colors hover:border-gold/60 hover:text-content"
-              >
-                <X className="h-5 w-5" aria-hidden="true" />
-              </button>
+              </div>
             </div>
           </div>
 
-          {/* Reading Preferences Compact Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/60 bg-card/70 px-3 py-1.5 sm:px-5 shrink-0">
-            <span className="text-[11px] font-medium text-content-muted">
-              انقر على أي صورة أو خريطة لتكبيرها داخل عارض الصور
-            </span>
-            <BibleReadingToolbar variant="compact" />
-          </div>
-
-          {/* Scrollable Article Content */}
+          {/* MAXIMIZED READING VIEWPORT */}
           <div
             ref={scrollRef}
             onScroll={handleScroll}
-            className="flex-1 min-h-0 overflow-y-auto px-4 py-5 sm:px-8 sm:py-6"
+            data-reading-theme={preferences.readingTheme}
+            className={`bible-modal-theme-${preferences.readingTheme} flex-1 min-h-0 overflow-y-auto px-4 py-5 transition-colors duration-quick sm:px-8 sm:py-7 lg:px-14`}
           >
             {loading ? (
-              <div className="flex h-full min-h-[260px] flex-col items-center justify-center gap-3 text-center">
+              <div className="flex h-full min-h-[280px] flex-col items-center justify-center gap-3 text-center">
                 <Loader2 className="h-10 w-10 animate-spin text-gold" aria-hidden="true" />
-                <p className="text-sm font-medium text-content-muted">جاري فتح الوثيقة من الموسوعة...</p>
+                <p className="text-sm font-medium opacity-75">جاري فتح الوثيقة من الموسوعة...</p>
               </div>
             ) : error || !article || !prepared ? (
               <div className="mx-auto my-12 max-w-md rounded-3xl border border-line bg-nav/60 p-8 text-center">
                 <BookOpen className="mx-auto mb-3 h-10 w-10 text-content-muted" aria-hidden="true" />
                 <h3 className="mb-1 text-base font-bold text-content">تعذر عرض الوثيقة</h3>
-                <p className="text-xs text-content-muted">{error || 'المقال المطلوب غير متاح في الموسوعة'}</p>
+                <p className="text-xs text-content-muted">
+                  {error || 'المقال المطلوب غير متاح في الموسوعة'}
+                </p>
               </div>
             ) : (
-              <article className="bible-article !p-0">
-                <header className="mb-6 border-b border-line pb-4">
-                  <h2
-                    className="!mt-0 !mb-2 !border-none !pb-0 text-xl font-black text-content sm:text-2xl md:text-3xl"
-                    style={{ fontFamily: 'var(--bible-font-family)' }}
-                  >
-                    {article.title}
-                  </h2>
-                  {article.subtitle && (
-                    <p className="text-sm leading-relaxed text-content-secondary">{article.subtitle}</p>
-                  )}
-                  <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-content-muted">
-                    {article.book_name && (
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-nav px-2.5 py-1 text-content-secondary">
-                        <BookOpen className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
-                        <span>
-                          {article.book_name}
-                          {article.chapter_num > 0 ? ` — الإصحاح ${article.chapter_num}` : ''}
-                        </span>
+              <article className="bible-article bible-modal-prose">
+                <header className="mb-6 border-b border-line/70 pb-5">
+                  <div className="mb-3 flex flex-wrap items-center gap-2 font-cairo text-[11px]">
+                    {article.section_code && onOpenSection ? (
+                      <button
+                        type="button"
+                        onClick={() => onOpenSection(article.section_code!)}
+                        className="inline-flex items-center gap-1 rounded-full border border-gold/40 bg-gold/15 px-3 py-1 font-bold text-gold transition-colors hover:bg-gold hover:text-brand-on"
+                      >
+                        <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{article.section_title || 'القسم'}</span>
+                      </button>
+                    ) : article.section_title ? (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-gold/35 bg-gold/10 px-3 py-1 font-bold text-gold">
+                        <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{article.section_title}</span>
+                      </span>
+                    ) : null}
+
+                    {parsedTitle.partLabel && (
+                      <span className="rounded-full border border-gold/40 bg-gold/20 px-3 py-1 font-bold text-gold">
+                        {parsedTitle.partLabel}
                       </span>
                     )}
-                    {article.author && <span>المؤلف: {article.author}</span>}
+
+                    <span className="rounded-full border border-line/70 px-2.5 py-0.5 font-mono font-bold opacity-80">
+                      #{article.id}
+                    </span>
+
+                    <span className="inline-flex items-center gap-1 rounded-full border border-line/70 px-2.5 py-0.5 font-semibold opacity-80">
+                      <Clock className="h-3 w-3 text-gold" aria-hidden="true" />
+                      <span>~{prepared.readingMinutes} د قراءة</span>
+                    </span>
+
+                    {article.book_name && (
+                      <span className="rounded-full border border-line/70 px-2.5 py-0.5 font-semibold opacity-85">
+                        {article.book_name}
+                        {article.chapter_num > 0 ? ` — الإصحاح ${article.chapter_num}` : ''}
+                      </span>
+                    )}
+
+                    {article.author && (
+                      <span className="opacity-75">المؤلف: {article.author}</span>
+                    )}
                   </div>
+
+                  <h2
+                    className="!m-0 !border-none !p-0 text-2xl font-black leading-snug sm:text-3xl md:text-4xl"
+                    style={{ fontFamily: 'var(--bible-font-family)' }}
+                  >
+                    {parsedTitle.mainTitle}
+                  </h2>
+
+                  {article.subtitle && (
+                    <p className="mt-2.5 text-sm leading-relaxed opacity-85 sm:text-base">
+                      {article.subtitle}
+                    </p>
+                  )}
                 </header>
 
                 <div
@@ -463,42 +747,225 @@ function ArticleQuickModalInner({
             )}
           </div>
 
-          {/* Sticky Navigation Footer */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-nav/95 px-3 py-2.5 sm:px-5 shrink-0">
-            <div className="flex items-center gap-2">
-              {article?.prev_id && article.prev_id > 1 && (
-                <button
-                  type="button"
-                  onClick={() => navigateAdjacent(article.prev_id!)}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-line bg-canvas px-3 text-xs font-bold text-content-secondary transition-colors hover:border-gold/60 hover:text-gold"
-                >
-                  <ArrowRight className="h-4 w-4 text-gold" aria-hidden="true" />
-                  <span>المقال السابق</span>
-                </button>
-              )}
-              {article?.next_id && article.next_id > 1 && (
-                <button
-                  type="button"
-                  onClick={() => navigateAdjacent(article.next_id!)}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-line bg-canvas px-3 text-xs font-bold text-content-secondary transition-colors hover:border-gold/60 hover:text-gold"
-                >
-                  <span>المقال التالي</span>
-                  <ArrowLeft className="h-4 w-4 text-gold" aria-hidden="true" />
-                </button>
-              )}
-            </div>
+          {/* PINNED BOTTOM-EDGE SMART NAVIGATION BAR */}
+          <div className="relative shrink-0 border-t-2 border-gold/30 bg-nav/95 px-2.5 py-2 backdrop-blur-md sm:px-5">
+            {/* Upward Smart Section & Series Jump Drawer */}
+            {smartNavOpen && (
+              <div
+                data-testid="smart-nav-drawer"
+                className="bible-drawer-animate absolute inset-x-0 bottom-full z-40 flex max-h-[54dvh] flex-col overflow-hidden border-t-2 border-gold/45 bg-nav shadow-overlay"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5 shrink-0">
+                  <div className="flex items-center gap-2">
+                    <Layers className="h-4 w-4 text-gold" aria-hidden="true" />
+                    <span className="text-xs font-black text-content">
+                      التنقل الذكي داخل {article?.section_title || 'القسم'}
+                    </span>
+                    {sectionItems.length > 0 && (
+                      <span className="rounded-full bg-gold/15 px-2 py-0.5 font-mono text-[10px] font-bold text-gold">
+                        {sectionItems.length.toLocaleString('ar-EG')} مقال
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="إغلاق قائمة التنقل الذكي"
+                    onClick={() => setSmartNavOpen(false)}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-canvas text-content-muted hover:text-content"
+                  >
+                    <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
 
-            <div className="flex items-center gap-2">
-              {article && (
-                <Link
-                  href={`/bible/reader/${article.id}`}
-                  onClick={onClose}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-gold px-4 text-xs font-black text-brand-on transition-colors hover:bg-warning"
+                {/* Multi-part Series Switcher */}
+                {seriesParts.length > 1 && (
+                  <div className="border-b border-line/70 bg-card/60 px-4 py-2.5 shrink-0">
+                    <span className="mb-1.5 block text-[11px] font-bold text-gold">
+                      أجزاء هذا الموضوع ({seriesParts.length}):
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {seriesParts.map(({ item, parsed }) => {
+                        const isActive = item.id === article?.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            aria-current={isActive ? 'true' : undefined}
+                            onClick={() => navigateAdjacent(item.id)}
+                            className={`rounded-xl px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                              isActive
+                                ? 'bg-gold text-brand-on shadow-sm'
+                                : 'border border-gold/30 bg-canvas text-content hover:border-gold hover:text-gold'
+                            }`}
+                          >
+                            {parsed.partLabel || `#${item.id}`}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Search Input inside Smart Nav */}
+                <div className="border-b border-line/60 px-4 py-2 shrink-0">
+                  <div className="relative">
+                    <Search
+                      className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-content-muted"
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="search"
+                      value={smartNavQuery}
+                      onChange={(e) => setSmartNavQuery(e.target.value)}
+                      placeholder={`ابحث للقفز الفوري داخل ${article?.section_title || 'هذا القسم'}...`}
+                      aria-label="ابحث للانتقال الذكي داخل القسم"
+                      className="w-full rounded-xl border border-line bg-canvas py-2 pl-3 pr-9 text-xs text-content placeholder:text-content-muted focus:border-gold focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                {/* Scrollable Section Items */}
+                <div className="flex-1 min-h-0 overflow-y-auto p-3">
+                  {loadingSectionItems ? (
+                    <div className="py-8 text-center">
+                      <Loader2 className="mx-auto h-6 w-6 animate-spin text-gold" aria-hidden="true" />
+                    </div>
+                  ) : filteredSmartItems.length === 0 ? (
+                    <p className="py-6 text-center text-xs text-content-muted">
+                      لا توجد مقالات مطابقة داخل هذا القسم
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
+                      {filteredSmartItems.map((it) => {
+                        const isCurrent = it.id === article?.id;
+                        const p = parseArticleCardTitle(it.title);
+                        return (
+                          <button
+                            key={it.id}
+                            type="button"
+                            aria-current={isCurrent ? 'true' : undefined}
+                            onClick={() => navigateAdjacent(it.id)}
+                            className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-right text-xs transition-colors ${
+                              isCurrent
+                                ? 'border-gold bg-gold/20 font-black text-gold'
+                                : 'border-line bg-canvas/80 text-content hover:border-gold/60 hover:text-gold'
+                            }`}
+                          >
+                            <span className="min-w-0 flex-1 truncate">
+                              {p.mainTitle}
+                              {p.partLabel ? ` • ${p.partLabel}` : ''}
+                            </span>
+                            <span className="shrink-0 font-mono text-[10px] opacity-70">
+                              #{it.id}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Main Flush Bottom Navigation Controls */}
+            <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+              {/* Previous Article (Right in RTL) */}
+              <div className="flex justify-start">
+                {prevSummary ? (
+                  <button
+                    type="button"
+                    onClick={() => navigateAdjacent(prevSummary.id)}
+                    aria-label={`المقال السابق: ${prevSummary.title}`}
+                    className="group flex min-h-[46px] max-w-full items-center gap-2 rounded-2xl border border-line bg-canvas px-3 py-1.5 text-right transition-colors hover:border-gold/60 hover:bg-card"
+                  >
+                    <ArrowRight
+                      className="h-4 w-4 shrink-0 text-gold transition-transform group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                    <span className="min-w-0">
+                      <span className="block text-[10px] font-bold text-content-muted">
+                        المقال السابق
+                      </span>
+                      <span className="hidden truncate text-xs font-extrabold text-content group-hover:text-gold sm:block">
+                        {prevSummary.title}
+                      </span>
+                    </span>
+                  </button>
+                ) : (
+                  <span className="text-[11px] text-content-muted opacity-50">—</span>
+                )}
+              </div>
+
+              {/* Center Smart Position & Drawer Toggle */}
+              <div className="flex items-center gap-1.5">
+                {scrollProgress > 12 && (
+                  <button
+                    type="button"
+                    onClick={scrollToTop}
+                    aria-label="العودة لأعلى المقال"
+                    title="أعلى المقال"
+                    className="hidden h-[46px] w-[42px] items-center justify-center rounded-2xl border border-line bg-canvas text-gold transition-colors hover:border-gold hover:bg-gold/15 sm:flex"
+                  >
+                    <ArrowUp className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  aria-expanded={smartNavOpen}
+                  onClick={() => setSmartNavOpen((v) => !v)}
+                  className={`flex min-h-[46px] items-center gap-2 rounded-2xl border px-3.5 text-xs font-bold transition-colors ${
+                    smartNavOpen
+                      ? 'border-gold bg-gold text-brand-on shadow-gold'
+                      : 'border-gold/45 bg-gold/10 text-gold hover:bg-gold/20'
+                  }`}
                 >
-                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                  <span>صفحة كاملة</span>
-                </Link>
-              )}
+                  <Layers className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="whitespace-nowrap">
+                    {currentIndex >= 0 && sectionItems.length > 0
+                      ? `${(currentIndex + 1).toLocaleString('ar-EG')} من ${sectionItems.length.toLocaleString('ar-EG')}`
+                      : article
+                      ? `#${article.id}`
+                      : 'التنقل الذكي'}
+                  </span>
+                  <span className="hidden rounded-md bg-canvas/30 px-1.5 py-0.5 font-mono text-[10px] sm:inline-block">
+                    {Math.round(scrollProgress)}%
+                  </span>
+                  <ChevronUp
+                    className={`h-4 w-4 shrink-0 transition-transform ${
+                      smartNavOpen ? 'rotate-180' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
+
+              {/* Next Article (Left in RTL) */}
+              <div className="flex justify-end">
+                {nextSummary ? (
+                  <button
+                    type="button"
+                    onClick={() => navigateAdjacent(nextSummary.id)}
+                    aria-label={`المقال التالي: ${nextSummary.title}`}
+                    className="group flex min-h-[46px] max-w-full items-center gap-2 rounded-2xl bg-gold px-3.5 py-1.5 text-left text-brand-on shadow-gold transition-colors hover:bg-warning"
+                  >
+                    <span className="min-w-0 text-left">
+                      <span className="block text-[10px] font-bold opacity-80">
+                        المقال التالي
+                      </span>
+                      <span className="hidden truncate text-xs font-black sm:block">
+                        {nextSummary.title}
+                      </span>
+                    </span>
+                    <ArrowLeft
+                      className="h-4 w-4 shrink-0 transition-transform group-hover:-translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                  </button>
+                ) : (
+                  <span className="text-[11px] text-content-muted opacity-50">—</span>
+                )}
+              </div>
             </div>
           </div>
         </div>

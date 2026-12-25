@@ -15,13 +15,14 @@ import {
   LEGACY_SECTION_ALIASES,
 } from '@/lib/bible/encyclopedia-sections';
 import Link from 'next/link';
-import { ArrowRight, BookOpen, ChevronLeft, ExternalLink, Loader2, Search, Grid, List, ChevronRight, FileText, Layers, Star } from 'lucide-react';
+import { BookOpen, ChevronLeft, Loader2, Search, Grid, List, ChevronRight, Layers, Star } from 'lucide-react';
 import SmartHeader from '@/components/SmartHeader';
 import SmartBottomNav from '@/components/SmartBottomNav';
 import BibleSearchModal from '@/components/Bible/BibleSearchModal';
 import BibleLibraryModal from '@/components/Bible/BibleLibraryModal';
 import SectionExplorerModal from '@/components/Bible/SectionExplorerModal';
 import ArticleQuickModal from '@/components/Bible/ArticleQuickModal';
+import EncyclopediaArticleCard from '@/components/Bible/EncyclopediaArticleCard';
 import UnifiedProfileModal from '@/components/UnifiedProfileModal';
 import BibleReadingToolbar from '@/components/Bible/BibleReadingToolbar';
 import { useBibleLibrary } from '@/lib/bible/bookmarks-storage';
@@ -397,26 +398,26 @@ function SectionBrowserContent() {
         </div>
 
         {/* Section Tabs / Pills */}
-        <div className="flex gap-2 overflow-x-auto pb-4 mb-8 scrollbar-none snap-x snap-mandatory" style={{ WebkitMaskImage: "linear-gradient(to left, transparent, black 16px, black calc(100% - 16px), transparent)" } as any}>
+        <div className="flex gap-2.5 overflow-x-auto pb-4 mb-6 scrollbar-none snap-x snap-mandatory font-cairo" style={{ WebkitMaskImage: "linear-gradient(to left, transparent, black 16px, black calc(100% - 16px), transparent)" } as any}>
           {sections.map((sec) => {
             const isSelected = selectedSection?.id === sec.id;
             return (
               <button
                 key={sec.id}
                 onClick={() => handleSelectSection(sec)}
-                className={`px-4 py-2.5 rounded-xl font-bold text-xs whitespace-nowrap transition-all flex items-center gap-2 shrink-0 ${
+                className={`px-4 py-2.5 rounded-2xl font-extrabold text-xs sm:text-[13px] whitespace-nowrap transition-all duration-quick flex items-center gap-2 shrink-0 snap-start ${
                   isSelected
-                    ? 'bg-gold text-brand-on shadow-lg shadow-gold/20'
-                    : 'bg-nav/60 border border-line text-content-secondary hover:border-line hover:text-content'
+                    ? 'bg-gold text-brand-on shadow-gold border border-gold'
+                    : 'bg-nav/80 border border-line text-content-secondary hover:border-gold/55 hover:text-content'
                 }`}
               >
-                <span>{sec.icon || '📁'}</span>
+                <span className="text-base">{sec.icon || '📁'}</span>
                 <span>{sec.title}</span>
                 {sec.doc_count > 0 && (
-                  <span className={`px-2 py-0.5 rounded-full text-[10px] ${
-                    isSelected ? 'bg-nav/20 text-content' : 'bg-nav text-content-muted'
+                  <span className={`px-2 py-0.5 rounded-full font-mono text-[10px] font-bold ${
+                    isSelected ? 'bg-canvas/20 text-brand-on' : 'bg-canvas text-content-muted border border-line/60'
                   }`}>
-                    {sec.doc_count.toLocaleString()}
+                    {sec.doc_count.toLocaleString('ar-EG')}
                   </span>
                 )}
               </button>
@@ -426,28 +427,28 @@ function SectionBrowserContent() {
 
         {/* Selected Section Header with In-Section Filter */}
         {selectedSection && (
-          <div className="mb-6 p-5 rounded-3xl bg-nav/50 border border-line/80 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="mb-6 p-5 sm:p-6 rounded-3xl bg-gradient-to-l from-card via-nav/95 to-canvas/90 border border-gold/25 shadow-elevated flex flex-col md:flex-row md:items-center justify-between gap-4 font-cairo">
             <div>
-              <div className="flex items-center gap-2.5">
-                <span className="text-2xl p-2 rounded-2xl bg-canvas border border-line/60 shadow-sm">{selectedSection.icon || '📁'}</span>
+              <div className="flex items-center gap-3">
+                <span className="text-2xl p-2.5 rounded-2xl bg-gold/10 border border-gold/30 shadow-sm">{selectedSection.icon || '📁'}</span>
                 <div>
                   <h2 className="text-xl sm:text-2xl font-black text-content flex items-center gap-2">
                     <span>{selectedSection.title}</span>
                   </h2>
-                  <div className="flex items-center gap-3 text-xs text-content-muted mt-1">
-                    <span>إجمالي: <strong className="text-gold">{totalArticles.toLocaleString()}</strong> وثيقة</span>
+                  <div className="flex flex-wrap items-center gap-2.5 text-xs text-content-muted mt-1">
+                    <span>إجمالي: <strong className="text-gold">{totalArticles.toLocaleString('ar-EG')}</strong> وثيقة</span>
                     <span>•</span>
                     <span>صفحة {currentPage} من {totalPages}</span>
                   </div>
                 </div>
               </div>
               {selectedSection.description && (
-                <p className="text-xs sm:text-sm text-content-muted mt-2.5 max-w-2xl leading-relaxed">{selectedSection.description}</p>
+                <p className="text-xs sm:text-sm text-content-secondary mt-3 max-w-2xl leading-relaxed">{selectedSection.description}</p>
               )}
             </div>
 
             {/* In-section live filter input */}
-            <div className="relative w-full md:w-72">
+            <div className="relative w-full md:w-80">
               <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-content-muted" />
               <input
                 type="search"
@@ -455,7 +456,7 @@ function SectionBrowserContent() {
                 onChange={(e) => setFilterQuery(e.target.value)}
                 placeholder="تصفية سريعة في العناوين..."
                 aria-label="تصفية في عناوين هذا القسم"
-                className="w-full bg-canvas border border-line rounded-xl pr-10 pl-3 py-2 text-xs text-content placeholder:text-content-muted focus:border-gold focus:outline-none transition-all"
+                className="w-full bg-canvas border border-line rounded-2xl pr-10 pl-3 py-2.5 text-sm text-content placeholder:text-content-muted focus:border-gold focus:outline-none transition-all"
               />
             </div>
           </div>
@@ -463,10 +464,13 @@ function SectionBrowserContent() {
 
         {/* Articles List / Grid */}
         {loadingArticles ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4" aria-busy="true" aria-label="جاري التحميل">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4" aria-busy="true" aria-label="جاري التحميل">
             {[1,2,3,4,5,6,7,8].map((i) => (
-              <div key={i} className="p-5 rounded-2xl bg-nav/40 border border-line/60 h-40 animate-pulse">
-                <div className="h-3 w-16 bg-line/60 rounded mb-3" />
+              <div key={i} className="p-5 rounded-2xl bg-nav/60 border border-line/60 h-[168px] animate-pulse">
+                <div className="flex items-center gap-2 mb-4">
+                  <div className="h-9 w-9 bg-line/60 rounded-xl" />
+                  <div className="h-4 w-20 bg-line/50 rounded-full" />
+                </div>
                 <div className="h-4 w-full bg-line/40 rounded mb-2" />
                 <div className="h-4 w-3/4 bg-line/40 rounded" />
               </div>
@@ -483,174 +487,52 @@ function SectionBrowserContent() {
             )}
           </div>
         ) : viewMode === 'grid' ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {filteredArticles.map((art) => {
-              const saved = isBookmarked(art.id);
-              return (
-                <div
-                  key={art.id}
-                  onClick={() => setPreviewArticleId(art.id)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setPreviewArticleId(art.id);
-                    }
-                  }}
-                  role="button"
-                  tabIndex={0}
-                  className="bible-section-card group relative p-5 rounded-2xl bg-nav/50 hover:bg-nav/95 border border-line/80 hover:border-gold/60 shadow-md hover:shadow-xl text-right transition-all flex flex-col justify-between min-h-[155px] hover:-translate-y-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2 text-xs text-content-muted mb-2.5">
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-canvas border border-line/60 font-mono text-[10px] text-gold font-bold">
-                        <FileText className="w-3 h-3" />
-                        #{art.id}
-                      </span>
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          aria-label={saved ? `إزالة ${art.title} من المفضلة` : `حفظ ${art.title} في المفضلة`}
-                          aria-pressed={saved}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleBookmark({
-                              id: art.id,
-                              title: art.title,
-                              sectionTitle: selectedSection?.title,
-                              sectionCode: selectedSection?.code,
-                              bookName: art.book,
-                              chapterNum: art.ch,
-                            });
-                          }}
-                          className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
-                            saved
-                              ? 'border-gold bg-gold/20 text-gold'
-                              : 'border-line bg-canvas text-content-muted hover:border-gold/50 hover:text-gold'
-                          }`}
-                        >
-                          <Star className={`w-3.5 h-3.5 ${saved ? 'fill-current' : ''}`} />
-                        </button>
-                        <Link
-                          href={`/bible/reader/${art.id}`}
-                          onClick={(e) => e.stopPropagation()}
-                          aria-label={`فتح ${art.title} في صفحة كاملة`}
-                          title="فتح في صفحة كاملة"
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-canvas text-content-muted hover:border-gold/50 hover:text-gold"
-                        >
-                          <ExternalLink className="w-3.5 h-3.5" />
-                        </Link>
-                      </div>
-                    </div>
-                    <h3
-                      className="font-bold text-content group-hover:text-gold transition-colors line-clamp-3 leading-relaxed"
-                      style={{
-                        fontSize: 'calc(var(--bible-font-size, 20px) * 0.85)',
-                        lineHeight: '1.5',
-                        fontFamily: 'var(--bible-font-family)'
-                      }}
-                    >
-                      {art.title}
-                    </h3>
-                  </div>
-                  <div className="flex items-center justify-between gap-2 border-t border-line/50 pt-2.5 mt-3 text-xs">
-                    {art.ch && art.ch > 0 ? (
-                      <span className="px-2 py-0.5 rounded-md bg-gold/10 text-gold text-[10px] font-bold">
-                        إصحاح {art.ch}
-                      </span>
-                    ) : (
-                      <span className="text-[10px] text-content-muted truncate max-w-[110px]">
-                        {art.book || 'معاينة فورية'}
-                      </span>
-                    )}
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-gold group-hover:translate-x-[-2px] transition-transform">
-                      <span>قراءة</span>
-                      <ChevronLeft className="w-3.5 h-3.5" />
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {filteredArticles.map((art) => (
+              <EncyclopediaArticleCard
+                key={art.id}
+                article={art}
+                viewMode="grid"
+                sectionIcon={selectedSection?.icon}
+                sectionTitle={selectedSection?.title}
+                isBookmarked={isBookmarked(art.id)}
+                onOpen={(id) => setPreviewArticleId(id)}
+                onToggleBookmark={(item) =>
+                  toggleBookmark({
+                    id: item.id,
+                    title: item.title,
+                    sectionTitle: selectedSection?.title,
+                    sectionCode: selectedSection?.code,
+                    bookName: item.book,
+                    chapterNum: item.ch,
+                  })
+                }
+              />
+            ))}
           </div>
         ) : (
           <div className="space-y-2.5">
-            {filteredArticles.map((art) => {
-              const saved = isBookmarked(art.id);
-              return (
-                <div
-                  key={art.id}
-                  onClick={() => setPreviewArticleId(art.id)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setPreviewArticleId(art.id);
-                    }
-                  }}
-                  role="button"
-                  tabIndex={0}
-                  className="w-full p-4 rounded-2xl bg-nav/50 hover:bg-nav/95 border border-line/70 hover:border-gold/50 text-right transition-all group flex items-center justify-between gap-4 shadow-sm hover:shadow-md cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-                >
-                  <div className="flex items-center gap-3.5 flex-1 min-w-0">
-                    <span className="inline-flex items-center justify-center px-2.5 py-1 rounded-xl bg-canvas border border-line font-mono text-xs text-gold font-bold shrink-0">
-                      #{art.id}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <h3
-                        className="font-bold text-content group-hover:text-gold transition-colors truncate"
-                        style={{
-                          fontSize: 'calc(var(--bible-font-size, 20px) * 0.85)',
-                          fontFamily: 'var(--bible-font-family)'
-                        }}
-                      >
-                        {art.title}
-                      </h3>
-                      {art.book && (
-                        <p className="text-xs text-content-muted mt-0.5">
-                          {art.book} {art.ch && art.ch > 0 ? `- إصحاح ${art.ch}` : ''}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      aria-label={saved ? 'إزالة من المفضلة' : 'حفظ في المفضلة'}
-                      aria-pressed={saved}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleBookmark({
-                          id: art.id,
-                          title: art.title,
-                          sectionTitle: selectedSection?.title,
-                          sectionCode: selectedSection?.code,
-                          bookName: art.book,
-                          chapterNum: art.ch,
-                        });
-                      }}
-                      className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-colors ${
-                        saved
-                          ? 'border-gold bg-gold/20 text-gold'
-                          : 'border-line bg-canvas text-content-muted hover:text-gold'
-                      }`}
-                    >
-                      <Star className={`w-4 h-4 ${saved ? 'fill-current' : ''}`} />
-                    </button>
-                    <Link
-                      href={`/bible/reader/${art.id}`}
-                      onClick={(e) => e.stopPropagation()}
-                      aria-label={`فتح ${art.title} في صفحة كاملة`}
-                      title="فتح في صفحة كاملة"
-                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-canvas text-content-muted hover:border-gold/50 hover:text-gold"
-                    >
-                      <ExternalLink className="w-4 h-4" />
-                    </Link>
-                    <span className="hidden sm:inline-block px-3 py-1 rounded-xl bg-gold/15 text-gold text-xs font-bold">
-                      معاينة
-                    </span>
-                    <ChevronLeft className="w-4 h-4 text-gold group-hover:translate-x-[-2px] transition-transform" />
-                  </div>
-                </div>
-              );
-            })}
+            {filteredArticles.map((art) => (
+              <EncyclopediaArticleCard
+                key={art.id}
+                article={art}
+                viewMode="list"
+                sectionIcon={selectedSection?.icon}
+                sectionTitle={selectedSection?.title}
+                isBookmarked={isBookmarked(art.id)}
+                onOpen={(id) => setPreviewArticleId(id)}
+                onToggleBookmark={(item) =>
+                  toggleBookmark({
+                    id: item.id,
+                    title: item.title,
+                    sectionTitle: selectedSection?.title,
+                    sectionCode: selectedSection?.code,
+                    bookName: item.book,
+                    chapterNum: item.ch,
+                  })
+                }
+              />
+            ))}
           </div>
         )}
 

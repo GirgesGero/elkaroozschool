@@ -2,10 +2,10 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 
-export type BibleFontSize = number; // in pixels (e.g. 16, 18, 20, 22, 24, 28, 32)
-export type BibleFontFamily = 'naskh' | 'amiri' | 'cairo';
+export type BibleFontSize = number;
+export type BibleFontFamily = 'cairo' | 'tajawal' | 'naskh' | 'amiri';
 export type BibleLineHeight = 1.6 | 1.9 | 2.2 | 2.5;
-export type BibleReadingTheme = 'default' | 'luxury-dark' | 'sepia';
+export type BibleReadingTheme = 'default' | 'luxury-dark' | 'amber-night' | 'sepia' | 'paper';
 
 export interface BibleReadingPreferences {
   fontSize: BibleFontSize;
@@ -27,13 +27,65 @@ interface BibleReadingContextType {
 }
 
 const DEFAULT_PREFERENCES: BibleReadingPreferences = {
-  fontSize: 20,
-  fontFamily: 'naskh',
+  fontSize: 21,
+  fontFamily: 'cairo',
   lineHeight: 2.2,
   readingTheme: 'default',
 };
 
 const STORAGE_KEY = 'elkarooz_bible_reading_prefs';
+
+const ALLOWED_FONTS: readonly BibleFontFamily[] = ['cairo', 'tajawal', 'naskh', 'amiri'];
+const ALLOWED_THEMES: readonly BibleReadingTheme[] = [
+  'default',
+  'luxury-dark',
+  'amber-night',
+  'sepia',
+  'paper',
+];
+const ALLOWED_LINE_HEIGHTS: readonly BibleLineHeight[] = [1.6, 1.9, 2.2, 2.5];
+
+export const BIBLE_READING_THEME_OPTIONS: Array<{
+  id: BibleReadingTheme;
+  label: string;
+  swatchClass: string;
+}> = [
+  { id: 'default', label: 'الافتراضي', swatchClass: 'bible-swatch-default' },
+  { id: 'luxury-dark', label: 'كحلي ملكي', swatchClass: 'bible-swatch-luxury-dark' },
+  { id: 'amber-night', label: 'ليلي دافئ', swatchClass: 'bible-swatch-amber-night' },
+  { id: 'sepia', label: 'ورقي دافئ', swatchClass: 'bible-swatch-sepia' },
+  { id: 'paper', label: 'نهاري نقي', swatchClass: 'bible-swatch-paper' },
+];
+
+export const FONT_FAMILY_MAP: Record<
+  BibleFontFamily,
+  { name: string; shortName: string; preview: string; css: string }
+> = {
+  cairo: {
+    name: 'قاهري واضح',
+    shortName: 'قاهري',
+    preview: 'سِرَاجٌ لِرِجْلِي كَلاَمُكَ',
+    css: "var(--font-cairo), 'Tajawal', system-ui, sans-serif",
+  },
+  tajawal: {
+    name: 'تجوال عصري',
+    shortName: 'تجوال',
+    preview: 'النُّورُ يُضِيءُ فِي الظُّلْمَةِ',
+    css: "'Tajawal', var(--font-cairo), system-ui, sans-serif",
+  },
+  naskh: {
+    name: 'نسخ كتابي',
+    shortName: 'نسخ',
+    preview: 'بِسْمِ الآبِ وَالاِبْنِ',
+    css: "'Noto Naskh Arabic', var(--font-cairo), serif",
+  },
+  amiri: {
+    name: 'أميري تراثي',
+    shortName: 'أميري',
+    preview: 'فِي الْبَدْءِ كَانَ الْكَلِمَةُ',
+    css: "'Amiri', 'Noto Naskh Arabic', serif",
+  },
+};
 
 const BibleReadingContext = createContext<BibleReadingContextType>({
   hasProvider: false,
@@ -47,20 +99,12 @@ const BibleReadingContext = createContext<BibleReadingContextType>({
   resetDefaults: () => {},
 });
 
-export const FONT_FAMILY_MAP: Record<BibleFontFamily, { name: string; css: string }> = {
-  naskh: {
-    name: 'نسخ كنسي',
-    css: "'Noto Naskh Arabic', 'Traditional Arabic', var(--font-cairo), serif",
-  },
-  amiri: {
-    name: 'أميري تراثي',
-    css: "'Amiri', 'Traditional Arabic', serif",
-  },
-  cairo: {
-    name: 'قاهري حديث',
-    css: "var(--font-cairo), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-  },
-};
+const BODY_THEME_CLASSES = [
+  'bible-theme-luxury-dark',
+  'bible-theme-amber-night',
+  'bible-theme-sepia',
+  'bible-theme-paper',
+];
 
 export function BibleReadingPreferencesProvider({
   children,
@@ -72,16 +116,32 @@ export function BibleReadingPreferencesProvider({
   const [preferences, setPreferences] = useState<BibleReadingPreferences>(DEFAULT_PREFERENCES);
   const [isHydrated, setIsHydrated] = useState(false);
 
-  // Load from localStorage on mount
+  // Load and validate saved preferences from localStorage on mount
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
-        const parsed = JSON.parse(saved);
-        setPreferences((prev) => ({
-          ...prev,
-          ...parsed,
-        }));
+        const parsed = JSON.parse(saved) as Partial<BibleReadingPreferences>;
+        const fontSize =
+          typeof parsed.fontSize === 'number' && !Number.isNaN(parsed.fontSize)
+            ? Math.min(34, Math.max(14, Math.round(parsed.fontSize)))
+            : DEFAULT_PREFERENCES.fontSize;
+        const fontFamily = ALLOWED_FONTS.includes(parsed.fontFamily as BibleFontFamily)
+          ? (parsed.fontFamily as BibleFontFamily)
+          : DEFAULT_PREFERENCES.fontFamily;
+        const readingTheme = ALLOWED_THEMES.includes(parsed.readingTheme as BibleReadingTheme)
+          ? (parsed.readingTheme as BibleReadingTheme)
+          : DEFAULT_PREFERENCES.readingTheme;
+        const lineHeight = ALLOWED_LINE_HEIGHTS.includes(parsed.lineHeight as BibleLineHeight)
+          ? (parsed.lineHeight as BibleLineHeight)
+          : DEFAULT_PREFERENCES.lineHeight;
+
+        setPreferences({
+          fontSize,
+          fontFamily,
+          readingTheme,
+          lineHeight,
+        });
       }
     } catch {
       // ignore JSON parse / localStorage errors
@@ -90,7 +150,7 @@ export function BibleReadingPreferencesProvider({
     }
   }, []);
 
-  // Save to localStorage when changed
+  // Persist changes to localStorage
   useEffect(() => {
     if (!isHydrated) return;
     try {
@@ -100,11 +160,11 @@ export function BibleReadingPreferencesProvider({
     }
   }, [preferences, isHydrated]);
 
-  // Apply CSS Variables to Document Root for the whole encyclopedia
+  // Apply CSS variables to document root for the encyclopedia reader
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
-    const fontCss = FONT_FAMILY_MAP[preferences.fontFamily]?.css || FONT_FAMILY_MAP.naskh.css;
+    const fontCss = FONT_FAMILY_MAP[preferences.fontFamily]?.css || FONT_FAMILY_MAP.cairo.css;
 
     root.style.setProperty('--bible-font-size', `${preferences.fontSize}px`);
     root.style.setProperty('--bible-font-size-sm', `${Math.max(13, preferences.fontSize * 0.75)}px`);
@@ -115,14 +175,11 @@ export function BibleReadingPreferencesProvider({
     root.style.setProperty('--bible-line-height', `${preferences.lineHeight}`);
     root.style.setProperty('--bible-font-family', fontCss);
 
-    // Apply Reading Theme Classes to body when allowed
     if (applyBodyTheme) {
       const body = document.body;
-      body.classList.remove('bible-theme-luxury-dark', 'bible-theme-sepia');
-      if (preferences.readingTheme === 'luxury-dark') {
-        body.classList.add('bible-theme-luxury-dark');
-      } else if (preferences.readingTheme === 'sepia') {
-        body.classList.add('bible-theme-sepia');
+      body.classList.remove(...BODY_THEME_CLASSES);
+      if (preferences.readingTheme !== 'default') {
+        body.classList.add(`bible-theme-${preferences.readingTheme}`);
       }
     }
   }, [preferences, applyBodyTheme]);

@@ -1,17 +1,19 @@
+@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;600;700&family=Tajawal:wght@400;500;700;800&display=swap');
+
 /* تحسينات Typography والـ UX لمقالات موسوعة الكتاب المقدس */
 
 :root {
-  --bible-font-size: 20px;
-  --bible-font-size-sm: 15px;
-  --bible-font-size-base: 20px;
-  --bible-font-size-lg: 24px;
-  --bible-font-size-xl: 28px;
-  --bible-font-size-2xl: 34px;
-  --bible-line-height: 2.1;
-  --bible-font-family: 'Noto Naskh Arabic', 'Traditional Arabic', var(--font-cairo), serif;
+  --bible-font-size: 21px;
+  --bible-font-size-sm: 16px;
+  --bible-font-size-base: 21px;
+  --bible-font-size-lg: 25px;
+  --bible-font-size-xl: 30px;
+  --bible-font-size-2xl: 36px;
+  --bible-line-height: 2.2;
+  --bible-font-family: var(--font-cairo), 'Tajawal', system-ui, sans-serif;
 }
 
-/* سمة القراءة الكحلية والذهبية الفاخرة */
+/* سمات القراءة للصفحة الكاملة */
 body.bible-theme-luxury-dark {
   --canvas: #070b14 !important;
   --nav: #0b1324 !important;
@@ -28,7 +30,22 @@ body.bible-theme-luxury-dark {
   color: #f8fafc !important;
 }
 
-/* سمة القراءة الورقية الدافئة (Sepia) */
+body.bible-theme-amber-night {
+  --canvas: #16110b !important;
+  --nav: #1f1810 !important;
+  --card: #281f15 !important;
+  --content: #f2e5cf !important;
+  --content-primary: #f2e5cf !important;
+  --content-secondary: #d4c0a1 !important;
+  --content-muted: #a68f6d !important;
+  --line: rgba(217, 160, 74, 0.28) !important;
+  --gold: #e0a648 !important;
+  --brand-primary: #e0a648 !important;
+  --accent: #e0a648 !important;
+  background-color: #16110b !important;
+  color: #f2e5cf !important;
+}
+
 body.bible-theme-sepia {
   --canvas: #fcf8ee !important;
   --nav: #f5eedc !important;
@@ -43,6 +60,202 @@ body.bible-theme-sepia {
   --accent: #9a6712 !important;
   background-color: #fcf8ee !important;
   color: #2c251a !important;
+}
+
+body.bible-theme-paper {
+  --canvas: #fdfdfd !important;
+  --nav: #f4f5f7 !important;
+  --card: #ffffff !important;
+  --content: #161c26 !important;
+  --content-primary: #161c26 !important;
+  --content-secondary: #3e4a5e !important;
+  --content-muted: #64748b !important;
+  --line: rgba(22, 28, 38, 0.14) !important;
+  --gold: #8a640f !important;
+  --brand-primary: #8a640f !important;
+  --accent: #8a640f !important;
+  background-color: #fdfdfd !important;
+  color: #161c26 !important;
+}
+
+/* عينات ألوان القراءة الدائرية (بدون hex داخل TSX) */
+.bible-swatch-default {
+  background-color: #334155;
+  border-color: #64748b;
+}
+
+.bible-swatch-luxury-dark {
+  background-color: #070b14;
+  border-color: #d4af37;
+}
+
+.bible-swatch-amber-night {
+  background-color: #1d150c;
+  border-color: #e0a648;
+}
+
+.bible-swatch-sepia {
+  background-color: #f4ebd9;
+  border-color: #b48a46;
+}
+
+.bible-swatch-paper {
+  background-color: #ffffff;
+  border-color: #94a3b8;
+}
+
+/* أسطح القراءة المعزولة داخل نافذة القراءة العريضة */
+.bible-modal-theme-default {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+.bible-modal-theme-luxury-dark {
+  --content: #f8fafc;
+  --foreground: #f8fafc;
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --gold: #e5c158;
+  --brand-gold-text: #e5c158;
+  --accent: #e5c158;
+  --line: rgba(212, 175, 55, 0.28);
+  --border: rgba(212, 175, 55, 0.28);
+  --border-card: rgba(212, 175, 55, 0.28);
+  --border-subtle: rgba(212, 175, 55, 0.16);
+  --card: #0e182d;
+  --bg-card: #0e182d;
+  --bg-nav: #0b1324;
+  background-color: #070b14;
+  color: #f8fafc;
+}
+
+.bible-modal-theme-amber-night {
+  --content: #f4e7d2;
+  --foreground: #f4e7d2;
+  --text-primary: #f4e7d2;
+  --text-secondary: #d7c3a4;
+  --text-muted: #ad9572;
+  --gold: #e6ac50;
+  --brand-gold-text: #e6ac50;
+  --accent: #e6ac50;
+  --line: rgba(230, 172, 80, 0.28);
+  --border: rgba(230, 172, 80, 0.28);
+  --border-card: rgba(230, 172, 80, 0.28);
+  --border-subtle: rgba(230, 172, 80, 0.16);
+  --card: #241b12;
+  --bg-card: #241b12;
+  --bg-nav: #1b140d;
+  background-color: #16110b;
+  color: #f4e7d2;
+}
+
+.bible-modal-theme-sepia {
+  --content: #2b2216;
+  --foreground: #2b2216;
+  --text-primary: #2b2216;
+  --text-secondary: #5a4932;
+  --text-muted: #7a6548;
+  --gold: #8c5c0d;
+  --brand-gold-text: #8c5c0d;
+  --accent: #8c5c0d;
+  --line: rgba(140, 92, 13, 0.24);
+  --border: rgba(140, 92, 13, 0.24);
+  --border-card: rgba(140, 92, 13, 0.24);
+  --border-subtle: rgba(140, 92, 13, 0.14);
+  --card: #efe5cf;
+  --bg-card: #efe5cf;
+  --bg-nav: #e6d8bc;
+  background-color: #faf3e3;
+  color: #2b2216;
+}
+
+.bible-modal-theme-paper {
+  --content: #141a24;
+  --foreground: #141a24;
+  --text-primary: #141a24;
+  --text-secondary: #3f4b5e;
+  --text-muted: #64748b;
+  --gold: #7d590b;
+  --brand-gold-text: #7d590b;
+  --accent: #7d590b;
+  --line: rgba(20, 26, 36, 0.14);
+  --border: rgba(20, 26, 36, 0.14);
+  --border-card: rgba(20, 26, 36, 0.14);
+  --border-subtle: rgba(20, 26, 36, 0.08);
+  --card: #f8fafc;
+  --bg-card: #f8fafc;
+  --bg-nav: #f1f5f9;
+  background-color: #ffffff;
+  color: #141a24;
+}
+
+.bible-modal-theme-sepia .bible-article p,
+.bible-modal-theme-sepia .bible-article-body p,
+.bible-modal-theme-sepia .bible-article li,
+.bible-modal-theme-paper .bible-article p,
+.bible-modal-theme-paper .bible-article-body p,
+.bible-modal-theme-paper .bible-article li,
+.bible-modal-theme-amber-night .bible-article p,
+.bible-modal-theme-amber-night .bible-article-body p,
+.bible-modal-theme-amber-night .bible-article li,
+.bible-modal-theme-luxury-dark .bible-article p,
+.bible-modal-theme-luxury-dark .bible-article-body p,
+.bible-modal-theme-luxury-dark .bible-article li {
+  color: var(--text-primary);
+}
+
+.bible-article.bible-modal-prose {
+  max-width: 68rem;
+  width: 100%;
+  padding: 0;
+  margin: 0 auto;
+}
+
+/* حركات خفيفة وسريعة للنوافذ المنبثقة (GPU-accelerated) */
+@keyframes bibleBackdropFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes bibleModalEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.968);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes bibleDrawerUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.bible-backdrop-animate {
+  animation: bibleBackdropFadeIn 150ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.bible-modal-animate {
+  animation: bibleModalEnter 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.bible-drawer-animate {
+  animation: bibleDrawerUp 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
 }
 
 .bible-article {

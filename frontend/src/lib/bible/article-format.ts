@@ -14,6 +14,44 @@ export interface PreparedArticle {
   readingMinutes: number;
 }
 
+export interface ParsedArticleCardTitle {
+  fullTitle: string;
+  mainTitle: string;
+  partLabel: string | null;
+}
+
+/**
+ * Splits multi-part encyclopedia titles (e.g. "إبراهيم 2 — الجزء 01") into a
+ * clean main headline and a distinct part badge so cards scan effortlessly.
+ */
+export function parseArticleCardTitle(rawTitle: string): ParsedArticleCardTitle {
+  const fullTitle = (rawTitle || '').replace(/\s+/g, ' ').trim();
+  if (!fullTitle) {
+    return { fullTitle: '', mainTitle: '', partLabel: null };
+  }
+
+  const separators = [' — ', ' – ', ' - '];
+  for (const sep of separators) {
+    const idx = fullTitle.lastIndexOf(sep);
+    if (idx === -1) continue;
+    const left = fullTitle.slice(0, idx).trim();
+    const right = fullTitle.slice(idx + sep.length).trim();
+    if (left.length >= 2 && right.length >= 2 && right.length <= 48) {
+      return {
+        fullTitle,
+        mainTitle: left,
+        partLabel: right,
+      };
+    }
+  }
+
+  return {
+    fullTitle,
+    mainTitle: fullTitle,
+    partLabel: null,
+  };
+}
+
 export function escapeHtml(str: string): string {
   return str
     .replace(/&/g, '&amp;')

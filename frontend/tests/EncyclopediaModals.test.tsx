@@ -17,6 +17,9 @@ import ArticleQuickModal from '@/components/Bible/ArticleQuickModal';
 import SectionExplorerModal from '@/components/Bible/SectionExplorerModal';
 import BookChapterPickerModal from '@/components/Bible/BookChapterPickerModal';
 import BibleSearchModal from '@/components/Bible/BibleSearchModal';
+import EncyclopediaMindMap from '@/components/Bible/EncyclopediaMindMap';
+import { parseArticleCardTitle } from '@/lib/bible/article-format';
+import { ENCYCLOPEDIA_SECTIONS } from '@/lib/bible/encyclopedia-sections';
 import type { BibleArticle, BibleCategory, BibleSection } from '@/lib/api/bible';
 
 vi.mock('next/link', () => ({
@@ -344,5 +347,85 @@ describe('Encyclopedia Popup/Modal UX Suite', () => {
     });
     expect(screen.getByRole('dialog', { name: 'البحث في الموسوعة' })).toBeInTheDocument();
     expect(onSelectArticle).not.toHaveBeenCalled();
+  });
+
+  it('parses multi-part encyclopedia titles into clean main title and part badge', () => {
+    expect(parseArticleCardTitle('إبراهيم 2 — الجزء 01')).toEqual({
+      fullTitle: 'إبراهيم 2 — الجزء 01',
+      mainTitle: 'إبراهيم 2',
+      partLabel: 'الجزء 01',
+    });
+    expect(parseArticleCardTitle('إبراهيم')).toEqual({
+      fullTitle: 'إبراهيم',
+      mainTitle: 'إبراهيم',
+      partLabel: null,
+    });
+  });
+
+  it('renders always-visible typography/color controls, prominent close button, and bottom smart nav drawer in ArticleQuickModal', async () => {
+    render(<ArticleQuickModal articleId={42} isOpen={true} onClose={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('مقال تجريبي شامل')).toBeInTheDocument();
+    });
+
+    // Clear prominent X close button
+    expect(screen.getByRole('button', { name: 'إغلاق المعاينة' })).toHaveTextContent('إغلاق');
+
+    // Always-visible font size, font family & color swatches
+    expect(screen.getByRole('button', { name: 'تصغير الخط' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'تكبير الخط' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'قاهري' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'تجوال' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'نسخ' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'أميري' })).toBeInTheDocument();
+
+    // Switch reading color swatch and verify reading surface updates immediately
+    fireEvent.click(screen.getByRole('button', { name: 'ورقي دافئ' }));
+    expect(document.querySelector('[data-reading-theme="sepia"]')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'نهاري نقي' }));
+    expect(document.querySelector('[data-reading-theme="paper"]')).toBeInTheDocument();
+
+    // Bottom Smart Navigation drawer opens and lists sibling items
+    const smartNavBtn = screen.getByRole('button', { name: /1 من 2|١ من ٢/i });
+    fireEvent.click(smartNavBtn);
+    await waitFor(() => {
+      const drawer = screen.getByTestId('smart-nav-drawer');
+      expect(within(drawer).getByText(/المقال التالي رقم 43/)).toBeInTheDocument();
+    });
+  });
+
+  it('expands branch article cards inline inside EncyclopediaMindMap drawer', async () => {
+    let secId = 1;
+    const mindMapCats: BibleCategory[] = ENCYCLOPEDIA_SECTIONS.map((group, idx) => ({
+      id: idx + 1,
+      code: group.id,
+      title: group.title,
+      subtitle: group.subtitle,
+      icon: group.icon,
+      display_order: idx + 1,
+      sections: group.sectionCodes.map((code, sIdx) => ({
+        id: secId++,
+        category_id: idx + 1,
+        code,
+        title: `فرع ${code}`,
+        icon: '📜',
+        doc_count: 2,
+        description: 'وصف فرع',
+        display_order: sIdx + 1,
+      })),
+    }));
+
+    render(<EncyclopediaMindMap categories={mindMapCats} variant="full" />);
+
+    const drawer = screen.getByTestId('mindmap-active-drawer');
+    const quickBtns = within(drawer).getAllByRole('button', { name: /عرض سريع/i });
+    fireEvent.click(quickBtns[0]);
+
+    await waitFor(() => {
+      const inlineTray = screen.getByTestId('mindmap-inline-articles');
+      expect(within(inlineTray).getByText('مقال تجريبي شامل')).toBeInTheDocument();
+    });
   });
 });
