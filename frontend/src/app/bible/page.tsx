@@ -13,10 +13,15 @@ import TenSectionSelector from '@/components/Bible/TenSectionSelector';
 import EncyclopediaMindMap from '@/components/Bible/EncyclopediaMindMap';
 import BibleSearchModal from '@/components/Bible/BibleSearchModal';
 import BibleReadingToolbar from '@/components/Bible/BibleReadingToolbar';
+import BibleLibraryModal from '@/components/Bible/BibleLibraryModal';
+import BookChapterPickerModal from '@/components/Bible/BookChapterPickerModal';
+import ArticleQuickModal from '@/components/Bible/ArticleQuickModal';
+import ArticleImageLightboxModal from '@/components/Bible/ArticleImageLightboxModal';
 import ChurchBanner from '@/components/ChurchBanner';
 import {
   decodeHtmlEntities,
 } from '@/lib/bible/browser-encyclopedia';
+import { useBibleLibrary } from '@/lib/bible/bookmarks-storage';
 import {
   getBibleCategories,
   getBibleStats,
@@ -25,21 +30,26 @@ import {
   searchBibleEncyclopedia,
   type BibleCategory,
   type BibleArticle,
+  type BibleSearchResult,
 } from '@/lib/api/bible';
 import {
   AlertCircle,
   ArrowRight,
   Book,
   BookOpen,
+  Check,
   ChevronLeft,
   ChevronRight,
+  Copy,
   ExternalLink,
+  Grid,
   HelpCircle,
   Info,
   Loader2,
   MessageSquare,
   Search,
   Sparkles,
+  Star,
   Volume2,
   X,
   Map,
@@ -47,6 +57,7 @@ import {
   Layers,
 } from 'lucide-react';
 import DOMPurify from 'dompurify';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 import type { Profile } from '@/types/database';
 
 interface EncyclopediaState {
@@ -315,6 +326,8 @@ function BiblePageContent() {
   const [selectedWordId, setSelectedWordId] = useState<number | null>(null);
   const [wordDetails, setWordDetails] = useState<WordDetailData | null>(null);
   const [loadingWordDetails, setLoadingWordDetails] = useState(false);
+  const [wordEncyclopediaHits, setWordEncyclopediaHits] = useState<BibleSearchResult[]>([]);
+  const [loadingWordHits, setLoadingWordHits] = useState(false);
 
   // Verse Full Commentary Panel State
   const [selectedVerseForCommentary, setSelectedVerseForCommentary] = useState<BibleVerse | null>(
@@ -322,6 +335,28 @@ function BiblePageContent() {
   );
   const [verseCommentaries, setVerseCommentaries] = useState<VerseCommentary[]>([]);
   const [loadingCommentary, setLoadingCommentary] = useState(false);
+  const [verseEncyclopediaHits, setVerseEncyclopediaHits] = useState<BibleSearchResult[]>([]);
+  const [loadingVerseHits, setLoadingVerseHits] = useState(false);
+  const [copiedVerse, setCopiedVerse] = useState(false);
+
+  // New Modal States (Library, Book/Chapter Grid, Quick Article Preview, Lightbox)
+  const [isLibraryOpen, setIsLibraryOpen] = useState(false);
+  const [isBookPickerOpen, setIsBookPickerOpen] = useState(false);
+  const [previewArticleId, setPreviewArticleId] = useState<number | null>(null);
+  const [lightbox, setLightbox] = useState<{ src: string | null; alt?: string }>({ src: null });
+
+  const { bookmarks, isBookmarked, toggleBookmark } = useBibleLibrary();
+
+  const wordModalRef = useFocusTrap(selectedWordId !== null, () => {
+    setSelectedWordId(null);
+    setWordDetails(null);
+    setWordEncyclopediaHits([]);
+  });
+  const verseModalRef = useFocusTrap(Boolean(selectedVerseForCommentary), () => {
+    setSelectedVerseForCommentary(null);
+    setVerseEncyclopediaHits([]);
+  });
+  const searchResultsModalRef = useFocusTrap(showSearchModal, () => setShowSearchModal(false));
 
   // Load Encyclopedia Data
   useEffect(() => {
@@ -354,10 +389,6 @@ function BiblePageContent() {
       // Navigate to section browser
       router.push(`/bible/section/${categoryCode}`);
     }
-  };
-
-  const handleSelectArticle = (articleId: number) => {
-    router.push(`/bible/reader/${articleId}`);
   };
 
   // 1. Initial Load: Testaments & Books & User
@@ -526,15 +557,32 @@ function BiblePageContent() {
     };
   }, [viewMode, selectedBookId, selectedChapter, books]);
 
-  // 3. Handle Word Click -> Fetch Contextual Commentary + Dictionary
+  // 3. Handle Word Click -> Fetch Contextual Commentary + Dictionary + Offline Encyclopedia Hits
   const handleWordClick = async (word: VerseWord) => {
     setSelectedWordId(word.id);
+    const cleanWord = word.word_text.replace(/[\u064B-\u0652\u0670]/g, '').trim();
+    setWordEncyclopediaHits([]);
+    if (cleanWord.length >= 2) {
+      setLoadingWordHits(true);
+      searchBibleEncyclopedia(cleanWord, { limit: 8 })
+        .then((res) => {
+          const hits = res.results || [];
+          setWordEncyclopediaHits(hits.slice(0, 8));
+        })
+        .catch(() => {
+          setWordEncyclopediaHits([]);
+        })
+        .finally(() => {
+          setLoadingWordHits(false);
+        });
+    }
+
     if (!word.has_commentary) {
       // When word has no pre-indexed commentary or in offline dataset mode,
       // present word without making failing RPC calls.
       setWordDetails({
         word_text: word.word_text,
-        clean_word: word.word_text.replace(/[ً-ْ]/g, ''),
+        clean_word: cleanWord,
         word_commentaries: [],
         dictionary_entries: [],
       });
@@ -559,9 +607,33 @@ function BiblePageContent() {
     }
   };
 
-  // 4. Handle Verse Commentary Click
+  // 4. Handle Verse Commentary Click (+ offline v2 patristic commentary search)
   const handleVerseCommentaryClick = async (verse: BibleVerse) => {
     setSelectedVerseForCommentary(verse);
+    setCopiedVerse(false);
+    setVerseEncyclopediaHits([]);
+    const bookTitle = books.find((b) => b.id === selectedBookId)?.name_ar || '';
+    const cleanBook = bookTitle.replace(/^(سفر|إنجيل|انجيل)\s+/, '').trim();
+    if (cleanBook) {
+      setLoadingVerseHits(true);
+      searchBibleEncyclopedia(`${cleanBook} ${selectedChapter}`, { limit: 12 })
+        .then((res) => {
+          const raw = res.results || [];
+          // Prioritize patristic commentaries (section_id range in category 2, typically 4..8)
+          const prioritized = [
+            ...raw.filter((r) => (r.section_title || '').includes('تفسير') || (r.category_title || '').includes('التفاسير')),
+            ...raw.filter((r) => !((r.section_title || '').includes('تفسير') || (r.category_title || '').includes('التفاسير'))),
+          ];
+          setVerseEncyclopediaHits(prioritized.slice(0, 8));
+        })
+        .catch(() => {
+          setVerseEncyclopediaHits([]);
+        })
+        .finally(() => {
+          setLoadingVerseHits(false);
+        });
+    }
+
     if (verse.id <= 0) {
       // Synthetic offline fallback verse ID: avoid querying bible_commentaries with a chapter-relative verse number
       setVerseCommentaries([]);
@@ -733,14 +805,14 @@ function BiblePageContent() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      if (selectedWordId !== null) { setSelectedWordId(null); setWordDetails(null); return; }
-      if (selectedVerseForCommentary) { setSelectedVerseForCommentary(null); return; }
-      if (showSearchModal) setShowSearchModal(false);
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setEncyclopedia((prev) => ({ ...prev, searchOpen: true }));
+      }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [selectedWordId, selectedVerseForCommentary, showSearchModal]);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const currentBook = books.find((b) => b.id === selectedBookId);
   const filteredBooks = books.filter((b) => b.testament_id === selectedTestamentId);
@@ -814,9 +886,24 @@ function BiblePageContent() {
 
             <button
               type="button"
+              onClick={() => setIsLibraryOpen(true)}
+              className="px-3 py-2.5 rounded-2xl bg-canvas hover:bg-card border border-line hover:border-gold/50 text-content font-bold text-xs transition-all flex items-center gap-1.5 shrink-0"
+              title="المفضلة وسجل القراءة"
+            >
+              <Star className={`w-4 h-4 text-gold ${bookmarks.length > 0 ? 'fill-current' : ''}`} />
+              <span className="hidden sm:inline">مكتبتي</span>
+              {bookmarks.length > 0 && (
+                <span className="px-1.5 py-0.5 rounded-md bg-gold/20 text-gold font-mono text-[10px]">
+                  {bookmarks.length}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
               onClick={() => setEncyclopedia((prev) => ({ ...prev, searchOpen: true }))}
               className="px-3.5 py-2.5 rounded-2xl bg-gold hover:bg-warning text-brand-on font-black text-xs transition-all shadow-md flex items-center gap-1.5 shrink-0"
-              title="بحث سريع في نصوص الموسوعة"
+              title="بحث سريع في نصوص الموسوعة (Ctrl+K)"
             >
               <Search className="w-4 h-4" />
               <span className="hidden sm:inline">بحث سريع</span>
@@ -922,6 +1009,18 @@ function BiblePageContent() {
               ))}
             </fieldset>
 
+            {/* Visual Grid Book & Chapter Picker Trigger */}
+            <button
+              type="button"
+              onClick={() => setIsBookPickerOpen(true)}
+              className="flex min-h-[44px] items-center gap-2 rounded-xl border border-gold/40 bg-gold/10 px-3.5 text-xs font-black text-gold transition-colors hover:bg-gold hover:text-brand-on"
+            >
+              <Grid className="w-4 h-4" aria-hidden="true" />
+              <span>
+                {formatBookDisplayName(currentBook?.name_ar)} • إصحاح {selectedChapter}
+              </span>
+            </button>
+
             {/* Book Selector */}
             <label htmlFor="bible-book-select" className="sr-only">اختر السفر</label>
             <select
@@ -991,10 +1090,44 @@ function BiblePageContent() {
 
         {/* --- CHAPTER VERSES DISPLAY --- */}
         <div className="bg-nav border border-line rounded-2xl p-6 shadow-md space-y-6">
-          <div className="text-center pb-4 border-b border-line">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-line">
             <h2 className="text-xl font-bold text-gold">
               {formatBookDisplayName(currentBook?.name_ar)} — الإصحاح {selectedChapter}
             </h2>
+            {chapterArticle && (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  aria-pressed={isBookmarked(chapterArticle.id)}
+                  onClick={() =>
+                    toggleBookmark({
+                      id: chapterArticle.id,
+                      title: chapterArticle.title,
+                      sectionTitle: chapterArticle.section_title,
+                      sectionCode: chapterArticle.section_code,
+                      bookName: chapterArticle.book_name,
+                      chapterNum: chapterArticle.chapter_num,
+                    })
+                  }
+                  className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors ${
+                    isBookmarked(chapterArticle.id)
+                      ? 'border-gold bg-gold/20 text-gold'
+                      : 'border-line bg-canvas text-content-secondary hover:border-gold/50 hover:text-gold'
+                  }`}
+                >
+                  <Star className={`w-3.5 h-3.5 ${isBookmarked(chapterArticle.id) ? 'fill-current' : ''}`} />
+                  <span>{isBookmarked(chapterArticle.id) ? 'محفوظ' : 'حفظ الإصحاح'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewArticleId(chapterArticle.id)}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-gold/40 bg-nav px-3 text-xs font-bold text-gold transition-colors hover:bg-gold hover:text-brand-on"
+                >
+                  <Layers className="w-3.5 h-3.5" />
+                  <span>معاينة كوثيقة منبثقة</span>
+                </button>
+              </div>
+            )}
           </div>
 
           {loadingVerses ? (
@@ -1004,10 +1137,26 @@ function BiblePageContent() {
           ) : verses.length === 0 && chapterArticle?.content ? (
             <div className="space-y-4">
               <div
+                onClick={(e) => {
+                  const target = e.target as HTMLElement;
+                  if (target.tagName === 'IMG') {
+                    const img = target as HTMLImageElement;
+                    const src = img.getAttribute('src');
+                    if (src) setLightbox({ src, alt: img.getAttribute('alt') || chapterArticle.title });
+                  }
+                }}
                 className="bible-article-body space-y-4 text-content leading-loose text-base sm:text-lg select-text"
                 dangerouslySetInnerHTML={{ __html: typeof window !== 'undefined' ? DOMPurify.sanitize(chapterArticle.content) : '' }}
               />
-              <div className="pt-4 border-t border-line flex justify-end">
+              <div className="pt-4 border-t border-line flex flex-wrap justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPreviewArticleId(chapterArticle.id)}
+                  className="px-4 py-2 rounded-xl border border-gold/40 bg-nav text-gold font-bold text-xs hover:bg-gold/15 transition-all flex items-center gap-1.5"
+                >
+                  <Layers className="w-4 h-4" />
+                  <span>معاينة منبثقة</span>
+                </button>
                 <Link
                   href={`/bible/reader/${chapterArticle.id}`}
                   className="px-4 py-2 rounded-xl bg-gold text-brand-on font-bold text-xs hover:bg-warning transition-all flex items-center gap-1.5"
@@ -1083,8 +1232,8 @@ function BiblePageContent() {
 
         {/* --- INTERACTIVE WORD DETAILS MODAL --- */}
         {selectedWordId !== null && (
-          <div role="dialog" aria-modal="true" aria-label="شرح الكلمة" onClick={() => { setSelectedWordId(null); setWordDetails(null); }} className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-            <div onClick={(e) => e.stopPropagation()} className="bg-nav border border-line rounded-2xl max-w-lg w-full p-4 sm:p-6 shadow-2xl max-h-[85dvh] flex flex-col">
+          <div ref={wordModalRef} role="dialog" aria-modal="true" aria-label="شرح الكلمة" onClick={() => { setSelectedWordId(null); setWordDetails(null); setWordEncyclopediaHits([]); }} className="fixed inset-0 z-50 bg-canvas/80 backdrop-blur-md flex items-center justify-center p-4">
+            <div onClick={(e) => e.stopPropagation()} className="bg-nav border-2 border-gold/40 rounded-3xl max-w-lg w-full p-4 sm:p-6 shadow-overlay max-h-[85dvh] flex flex-col">
               <div className="flex items-center justify-between pb-3 border-b border-line mb-4">
                 <div className="flex items-center gap-2">
                   <Sparkles className="w-5 h-5 text-warning" aria-hidden="true" />
@@ -1098,6 +1247,7 @@ function BiblePageContent() {
                   onClick={() => {
                     setSelectedWordId(null);
                     setWordDetails(null);
+                    setWordEncyclopediaHits([]);
                   }}
                   className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-content-muted hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                 >
@@ -1121,7 +1271,7 @@ function BiblePageContent() {
                       {wordDetails.word_commentaries.map((wc) => (
                         <div
                           key={wc.id}
-                          className="bg-nav p-4 rounded-xl border border-line space-y-2"
+                          className="bg-canvas p-4 rounded-xl border border-line space-y-2"
                         >
                           <h4 className="font-bold text-content text-xs">{wc.explanation_title}</h4>
                           <p className="text-content-secondary leading-relaxed whitespace-pre-line">
@@ -1145,7 +1295,7 @@ function BiblePageContent() {
                       {wordDetails.dictionary_entries.map((de) => (
                         <div
                           key={de.id}
-                          className="bg-nav p-4 rounded-xl border border-line space-y-2"
+                          className="bg-canvas p-4 rounded-xl border border-line space-y-2"
                         >
                           <h4 className="font-bold text-content text-xs">{de.title}</h4>
                           <p className="text-content-secondary leading-relaxed whitespace-pre-line">
@@ -1159,14 +1309,42 @@ function BiblePageContent() {
                     </div>
                   ) : null}
 
-                  {(!wordDetails?.word_commentaries ||
-                    wordDetails.word_commentaries.length === 0) &&
-                    (!wordDetails?.dictionary_entries ||
-                      wordDetails.dictionary_entries.length === 0) && (
-                      <p className="text-content-muted text-center py-6">
-                        لا يوجد شرح مسجل لهذه الكلمة في هذا الإصحاح.
-                      </p>
+                  {/* Offline v2 Encyclopedia / Dictionary Hits */}
+                  <div className="space-y-2.5 pt-2 border-t border-line/70">
+                    <span className="font-bold text-gold block text-sm">
+                      نتائج ذات صلة في القواميس والموسوعة:
+                    </span>
+                    {loadingWordHits ? (
+                      <div className="py-4 text-center">
+                        <Loader2 className="w-5 h-5 animate-spin text-gold mx-auto" />
+                      </div>
+                    ) : wordEncyclopediaHits.length > 0 ? (
+                      wordEncyclopediaHits.map((hit) => (
+                        <button
+                          key={hit.id}
+                          type="button"
+                          onClick={() => setPreviewArticleId(hit.id)}
+                          className="w-full text-right bg-canvas p-3.5 rounded-xl border border-line hover:border-gold/60 transition-colors space-y-1"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-bold text-content text-xs truncate">{hit.title}</span>
+                            {hit.section_title && (
+                              <span className="shrink-0 text-[10px] text-gold">{hit.section_title}</span>
+                            )}
+                          </div>
+                          {hit.snippet && (
+                            <p className="text-[11px] text-content-secondary line-clamp-2">{hit.snippet}</p>
+                          )}
+                        </button>
+                      ))
+                    ) : (
+                      (!wordDetails?.word_commentaries?.length && !wordDetails?.dictionary_entries?.length) && (
+                        <p className="text-content-muted text-center py-4">
+                          لا يوجد شرح مسجل لهذه الكلمة في هذا الإصحاح.
+                        </p>
+                      )
                     )}
+                  </div>
                 </div>
               )}
             </div>
@@ -1175,63 +1353,123 @@ function BiblePageContent() {
 
         {/* --- VERSE FULL COMMENTARY PANEL --- */}
         {selectedVerseForCommentary && (
-          <div role="dialog" aria-modal="true" aria-label="تفسير الاية" onClick={() => setSelectedVerseForCommentary(null)} className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-            <div onClick={(e) => e.stopPropagation()} className="bg-nav border border-line rounded-2xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl max-h-[85dvh] flex flex-col">
-              <div className="flex items-center justify-between pb-3 border-b border-line mb-4">
-                <div>
+          <div ref={verseModalRef} role="dialog" aria-modal="true" aria-label="تفسير الاية" onClick={() => { setSelectedVerseForCommentary(null); setVerseEncyclopediaHits([]); }} className="fixed inset-0 z-50 bg-canvas/80 backdrop-blur-md flex items-center justify-center p-4">
+            <div onClick={(e) => e.stopPropagation()} className="bg-nav border-2 border-gold/40 rounded-3xl max-w-2xl w-full p-4 sm:p-6 shadow-overlay max-h-[85dvh] flex flex-col">
+              <div className="flex items-start justify-between gap-3 pb-3 border-b border-line mb-4">
+                <div className="min-w-0 flex-1">
                   <h3 className="font-bold text-base text-content">
                     تفسير الآية {selectedVerseForCommentary.verse_number} — {formatBookDisplayName(currentBook?.name_ar)}
                   </h3>
-                  <p className="text-xs text-warning mt-1">
+                  <p className="text-xs text-warning mt-1 leading-relaxed">
                     «{selectedVerseForCommentary.text_ar}»
                   </p>
                 </div>
-                <button
-                  type="button"
-                  aria-label="اغلاق"
-                  onClick={() => setSelectedVerseForCommentary(null)}
-                  className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-content-muted hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-                >
-                  <X className="w-5 h-5" aria-hidden="true" />
-                </button>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                        const text = `«${selectedVerseForCommentary.text_ar}» (${formatBookDisplayName(currentBook?.name_ar)} ${selectedChapter}: ${selectedVerseForCommentary.verse_number})`;
+                        navigator.clipboard.writeText(text).catch(() => {});
+                        setCopiedVerse(true);
+                        setTimeout(() => setCopiedVerse(false), 1800);
+                      }
+                    }}
+                    className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-line bg-canvas px-3 text-xs font-bold text-content-secondary hover:border-gold/60 hover:text-gold"
+                  >
+                    {copiedVerse ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{copiedVerse ? 'تم النسخ' : 'نسخ الآية'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="اغلاق"
+                    onClick={() => {
+                      setSelectedVerseForCommentary(null);
+                      setVerseEncyclopediaHits([]);
+                    }}
+                    className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-content-muted hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                  >
+                    <X className="w-5 h-5" aria-hidden="true" />
+                  </button>
+                </div>
               </div>
 
-              {loadingCommentary ? (
-                <div className="py-12 text-center text-warning">
-                  <Loader2 className="w-6 h-6 animate-spin mx-auto" />
-                </div>
-              ) : verseCommentaries.length === 0 ? (
-                <p className="text-content-muted text-center py-8 text-xs">
-                  لا توجد تفاسير مضافة لهذه الآية حالياً.
-                </p>
-              ) : (
-                <div className="flex-1 overflow-y-auto space-y-4 text-xs">
-                  {verseCommentaries.map((c) => (
-                    <div
-                      key={c.id}
-                      className="bg-nav p-4 rounded-xl border border-line space-y-2.5"
-                    >
-                      <div className="flex items-center justify-between border-b border-line-subtle pb-2">
-                        <span className="font-bold text-warning text-xs">
-                          {c.commentary_title || c.source?.author_name || 'تفسير الآية'}
-                        </span>
-                      </div>
+              <div className="flex-1 overflow-y-auto space-y-4 text-xs">
+                {loadingCommentary ? (
+                  <div className="py-8 text-center text-warning">
+                    <Loader2 className="w-6 h-6 animate-spin mx-auto" />
+                  </div>
+                ) : verseCommentaries.length > 0 ? (
+                  <div className="space-y-3">
+                    <span className="font-bold text-warning block text-sm">تفاسير الآية:</span>
+                    {verseCommentaries.map((c) => (
+                      <div
+                        key={c.id}
+                        className="bg-canvas p-4 rounded-xl border border-line space-y-2.5"
+                      >
+                        <div className="flex items-center justify-between border-b border-line-subtle pb-2">
+                          <span className="font-bold text-warning text-xs">
+                            {c.commentary_title || c.source?.author_name || 'تفسير الآية'}
+                          </span>
+                        </div>
 
-                      <p className="text-content leading-relaxed whitespace-pre-line text-sm">
-                        {c.commentary_text}
-                      </p>
+                        <p className="text-content leading-relaxed whitespace-pre-line text-sm">
+                          {c.commentary_text}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+
+                {/* Offline v2 Patristic Commentaries for this book & chapter */}
+                <div className="space-y-2.5 pt-2 border-t border-line/70">
+                  <span className="font-bold text-gold block text-sm">
+                    التفاسير الآبائية والشروحات لهذا الإصحاح:
+                  </span>
+                  {loadingVerseHits ? (
+                    <div className="py-6 text-center">
+                      <Loader2 className="w-5 h-5 animate-spin text-gold mx-auto" />
                     </div>
-                  ))}
+                  ) : verseEncyclopediaHits.length > 0 ? (
+                    verseEncyclopediaHits.map((hit) => (
+                      <button
+                        key={hit.id}
+                        type="button"
+                        onClick={() => setPreviewArticleId(hit.id)}
+                        className="w-full text-right bg-canvas p-3.5 rounded-xl border border-line hover:border-gold/60 transition-colors space-y-1"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-content text-xs">{hit.title}</span>
+                          {hit.section_title && (
+                            <span className="shrink-0 rounded-md bg-nav px-2 py-0.5 text-[10px] text-gold">
+                              {hit.section_title}
+                            </span>
+                          )}
+                        </div>
+                        {hit.snippet && (
+                          <p className="text-[11px] text-content-secondary line-clamp-2 leading-relaxed">
+                            {hit.snippet}
+                          </p>
+                        )}
+                      </button>
+                    ))
+                  ) : (
+                    verseCommentaries.length === 0 && (
+                      <p className="text-content-muted text-center py-6 text-xs">
+                        لا توجد تفاسير مضافة لهذه الآية حالياً.
+                      </p>
+                    )
+                  )}
                 </div>
-              )}
+              </div>
             </div>
           </div>
         )}
 
         {/* --- GLOBAL SEARCH RESULTS MODAL --- */}
         {showSearchModal && (
-          <div role="dialog" aria-modal="true" aria-label="نتائج البحث" onClick={() => setShowSearchModal(false)} className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-            <div onClick={(e) => e.stopPropagation()} className="bg-nav border border-line rounded-2xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl max-h-[85dvh] flex flex-col">
+          <div ref={searchResultsModalRef} role="dialog" aria-modal="true" aria-label="نتائج البحث" onClick={() => setShowSearchModal(false)} className="fixed inset-0 z-50 bg-canvas/80 backdrop-blur-md flex items-center justify-center p-4">
+            <div onClick={(e) => e.stopPropagation()} className="bg-nav border-2 border-gold/40 rounded-3xl max-w-2xl w-full p-4 sm:p-6 shadow-overlay max-h-[85dvh] flex flex-col">
               <div className="flex items-center justify-between pb-3 border-b border-line mb-4">
                 <h3 className="font-bold text-base text-content">
                   نتائج البحث عن: «{searchQuery}» ({searchResults.length})
@@ -1254,7 +1492,7 @@ function BiblePageContent() {
                     <div
                       key={idx}
                       onClick={() => handleSelectSearchResult(sr)}
-                      className="bg-nav p-3.5 rounded-xl border border-line hover:border-warning/60 cursor-pointer transition-all space-y-1.5"
+                      className="bg-canvas p-3.5 rounded-xl border border-line hover:border-warning/60 cursor-pointer transition-all space-y-1.5"
                     >
                       <span className="font-bold text-warning text-xs">
                         {sr.is_bible_book
@@ -1277,7 +1515,42 @@ function BiblePageContent() {
       <BibleSearchModal
         isOpen={encyclopedia.searchOpen}
         onClose={() => setEncyclopedia(prev => ({ ...prev, searchOpen: false }))}
-        onSelectArticle={handleSelectArticle}
+        onSelectArticle={(id) => router.push(`/bible/reader/${id}`)}
+      />
+
+      {/* Library Modal (Bookmarks & Reading History) */}
+      <BibleLibraryModal
+        isOpen={isLibraryOpen}
+        onClose={() => setIsLibraryOpen(false)}
+      />
+
+      {/* Visual Book & Chapter Grid Picker */}
+      <BookChapterPickerModal
+        isOpen={isBookPickerOpen}
+        onClose={() => setIsBookPickerOpen(false)}
+        books={books}
+        selectedBookId={selectedBookId}
+        selectedChapter={selectedChapter}
+        onSelectBookChapter={(bookId, testamentId, chapter) => {
+          setSelectedTestamentId(testamentId);
+          setSelectedBookId(bookId);
+          setSelectedChapter(chapter);
+        }}
+      />
+
+      {/* Quick In-Place Article Reader Modal */}
+      <ArticleQuickModal
+        articleId={previewArticleId}
+        isOpen={previewArticleId !== null}
+        onClose={() => setPreviewArticleId(null)}
+      />
+
+      {/* Inline Chapter Image Zoom Lightbox */}
+      <ArticleImageLightboxModal
+        isOpen={Boolean(lightbox.src)}
+        src={lightbox.src}
+        alt={lightbox.alt}
+        onClose={() => setLightbox({ src: null })}
       />
 
       {/* Smart Contextual Bottom Navigation */}

@@ -15,6 +15,7 @@ export interface BibleReadingPreferences {
 }
 
 interface BibleReadingContextType {
+  hasProvider: boolean;
   preferences: BibleReadingPreferences;
   setFontSize: (size: BibleFontSize) => void;
   increaseFontSize: () => void;
@@ -35,6 +36,7 @@ const DEFAULT_PREFERENCES: BibleReadingPreferences = {
 const STORAGE_KEY = 'elkarooz_bible_reading_prefs';
 
 const BibleReadingContext = createContext<BibleReadingContextType>({
+  hasProvider: false,
   preferences: DEFAULT_PREFERENCES,
   setFontSize: () => {},
   increaseFontSize: () => {},
@@ -60,7 +62,13 @@ export const FONT_FAMILY_MAP: Record<BibleFontFamily, { name: string; css: strin
   },
 };
 
-export function BibleReadingPreferencesProvider({ children }: { children: React.ReactNode }) {
+export function BibleReadingPreferencesProvider({
+  children,
+  applyBodyTheme = true,
+}: {
+  children: React.ReactNode;
+  applyBodyTheme?: boolean;
+}) {
   const [preferences, setPreferences] = useState<BibleReadingPreferences>(DEFAULT_PREFERENCES);
   const [isHydrated, setIsHydrated] = useState(false);
 
@@ -107,15 +115,17 @@ export function BibleReadingPreferencesProvider({ children }: { children: React.
     root.style.setProperty('--bible-line-height', `${preferences.lineHeight}`);
     root.style.setProperty('--bible-font-family', fontCss);
 
-    // Apply Reading Theme Classes to body
-    const body = document.body;
-    body.classList.remove('bible-theme-luxury-dark', 'bible-theme-sepia');
-    if (preferences.readingTheme === 'luxury-dark') {
-      body.classList.add('bible-theme-luxury-dark');
-    } else if (preferences.readingTheme === 'sepia') {
-      body.classList.add('bible-theme-sepia');
+    // Apply Reading Theme Classes to body when allowed
+    if (applyBodyTheme) {
+      const body = document.body;
+      body.classList.remove('bible-theme-luxury-dark', 'bible-theme-sepia');
+      if (preferences.readingTheme === 'luxury-dark') {
+        body.classList.add('bible-theme-luxury-dark');
+      } else if (preferences.readingTheme === 'sepia') {
+        body.classList.add('bible-theme-sepia');
+      }
     }
-  }, [preferences]);
+  }, [preferences, applyBodyTheme]);
 
   const setFontSize = useCallback((size: BibleFontSize) => {
     const clamped = Math.min(34, Math.max(14, size));
@@ -155,6 +165,7 @@ export function BibleReadingPreferencesProvider({ children }: { children: React.
   return (
     <BibleReadingContext.Provider
       value={{
+        hasProvider: true,
         preferences,
         setFontSize,
         increaseFontSize,
@@ -167,6 +178,18 @@ export function BibleReadingPreferencesProvider({ children }: { children: React.
     >
       {children}
     </BibleReadingContext.Provider>
+  );
+}
+
+export function EnsureBibleReadingPreferences({ children }: { children: React.ReactNode }) {
+  const { hasProvider } = useBibleReadingPreferences();
+  if (hasProvider) {
+    return <>{children}</>;
+  }
+  return (
+    <BibleReadingPreferencesProvider applyBodyTheme={false}>
+      {children}
+    </BibleReadingPreferencesProvider>
   );
 }
 

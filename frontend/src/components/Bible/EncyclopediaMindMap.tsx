@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronUp,
   Compass,
+  Layers,
   Network,
   Search,
   BookOpen,
@@ -23,6 +24,9 @@ import {
   ENCYCLOPEDIA_SECTIONS,
   type EncyclopediaSection,
 } from '@/lib/bible/encyclopedia-sections';
+import SectionExplorerModal from '@/components/Bible/SectionExplorerModal';
+import BibleSearchModal from '@/components/Bible/BibleSearchModal';
+import ArticleQuickModal from '@/components/Bible/ArticleQuickModal';
 
 export interface EncyclopediaMindMapProps {
   categories?: BibleCategory[];
@@ -120,6 +124,9 @@ export default function EncyclopediaMindMap({
   const [activeId, setActiveId] = useState<string>('scripture');
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<boolean>(defaultCollapsed);
+  const [explorerCode, setExplorerCode] = useState<string | null>(null);
+  const [internalSearchOpen, setInternalSearchOpen] = useState<boolean>(false);
+  const [previewArticleId, setPreviewArticleId] = useState<number | null>(null);
 
   useEffect(() => {
     if (categoriesProp && statsProp) return;
@@ -291,16 +298,14 @@ export default function EncyclopediaMindMap({
               <span>دخول الموسوعة الكاملة</span>
             </Link>
           )}
-          {onOpenSearch && (
-            <button
-              type="button"
-              onClick={onOpenSearch}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-line bg-canvas px-3.5 text-xs font-bold text-content transition-colors hover:border-gold/50 hover:text-gold"
-            >
-              <Search className="h-4 w-4 text-gold" aria-hidden="true" />
-              <span>بحث</span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => (onOpenSearch ? onOpenSearch() : setInternalSearchOpen(true))}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-line bg-canvas px-3.5 text-xs font-bold text-content transition-colors hover:border-gold/50 hover:text-gold"
+          >
+            <Search className="h-4 w-4 text-gold" aria-hidden="true" />
+            <span>بحث</span>
+          </button>
           {onOpenReader && (
             <button
               type="button"
@@ -511,6 +516,14 @@ export default function EncyclopediaMindMap({
                     <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                   </Link>
                 )}
+                <button
+                  type="button"
+                  onClick={() => setExplorerCode(activeGroup.id)}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-gold/50 bg-nav px-3.5 text-xs font-bold text-gold transition-colors hover:bg-gold/15"
+                >
+                  <Layers className="h-4 w-4" aria-hidden="true" />
+                  <span>استكشاف في نافذة منبثقة</span>
+                </button>
                 <Link
                   href={`/bible/section/${activeGroup.id}`}
                   className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-gold px-4 text-xs font-black text-brand-on transition-all hover:bg-warning shadow-sm"
@@ -525,32 +538,82 @@ export default function EncyclopediaMindMap({
             <div className="flex flex-wrap gap-2">
               {activeSummary.sections.length > 0
                 ? activeSummary.sections.map((sec) => (
-                    <Link
+                    <div
                       key={sec.code}
-                      href={`/bible/section/${sec.code}`}
-                      className="inline-flex items-center gap-2 rounded-xl border border-line bg-canvas px-3 py-2 text-xs font-bold text-content transition-all hover:border-gold/60 hover:bg-nav hover:text-gold"
+                      className="inline-flex items-center overflow-hidden rounded-xl border border-line bg-canvas transition-colors hover:border-gold/60"
                     >
-                      <span aria-hidden="true">{sec.icon || '📄'}</span>
-                      <span>{sec.title}</span>
-                      <span className="rounded-md bg-nav px-1.5 py-0.5 font-mono text-[10px] text-content-muted">
-                        {sec.doc_count.toLocaleString('ar-EG')}
-                      </span>
-                    </Link>
+                      <Link
+                        href={`/bible/section/${sec.code}`}
+                        className="inline-flex items-center gap-2 px-3 py-2 text-xs font-bold text-content transition-colors hover:bg-nav hover:text-gold"
+                      >
+                        <span aria-hidden="true">{sec.icon || '📄'}</span>
+                        <span>{sec.title}</span>
+                        <span className="rounded-md bg-nav px-1.5 py-0.5 font-mono text-[10px] text-content-muted">
+                          {sec.doc_count.toLocaleString('ar-EG')}
+                        </span>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => setExplorerCode(sec.code)}
+                        aria-label={`معاينة منبثقة لفرع ${sec.title}`}
+                        title="فتح في نافذة منبثقة"
+                        className="flex min-h-[36px] items-center justify-center border-r border-line bg-nav/70 px-2.5 text-gold transition-colors hover:bg-gold hover:text-brand-on"
+                      >
+                        <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
                   ))
                 : activeGroup.sectionCodes.map((code) => (
-                    <Link
+                    <div
                       key={code}
-                      href={`/bible/section/${code}`}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-canvas px-3 py-2 text-xs font-bold text-content-secondary transition-all hover:border-gold/60 hover:text-gold"
+                      className="inline-flex items-center overflow-hidden rounded-xl border border-line bg-canvas"
                     >
-                      <span className={`h-2 w-2 rounded-full ${activeStyle.dot}`} aria-hidden="true" />
-                      <span>فتح الفرع</span>
-                      <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Link>
+                      <Link
+                        href={`/bible/section/${code}`}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-content-secondary transition-colors hover:text-gold"
+                      >
+                        <span className={`h-2 w-2 rounded-full ${activeStyle.dot}`} aria-hidden="true" />
+                        <span>فتح الفرع</span>
+                        <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => setExplorerCode(code)}
+                        aria-label={`معاينة منبثقة للفرع ${code}`}
+                        title="فتح في نافذة منبثقة"
+                        className="flex min-h-[36px] items-center justify-center border-r border-line bg-nav/70 px-2.5 text-gold transition-colors hover:bg-gold hover:text-brand-on"
+                      >
+                        <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
                   ))}
             </div>
           </div>
         </div>
+      )}
+
+      <SectionExplorerModal
+        isOpen={Boolean(explorerCode)}
+        initialCode={explorerCode}
+        onClose={() => setExplorerCode(null)}
+      />
+
+      {!onOpenSearch && (
+        <>
+          <BibleSearchModal
+            isOpen={internalSearchOpen}
+            onClose={() => setInternalSearchOpen(false)}
+            onSelectArticle={(id) => {
+              setInternalSearchOpen(false);
+              setPreviewArticleId(id);
+            }}
+          />
+          <ArticleQuickModal
+            articleId={previewArticleId}
+            isOpen={previewArticleId !== null}
+            onClose={() => setPreviewArticleId(null)}
+          />
+        </>
       )}
     </section>
   );

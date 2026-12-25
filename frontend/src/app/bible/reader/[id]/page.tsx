@@ -4,13 +4,16 @@ import { useState, useEffect, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { getBibleArticle, type BibleArticle } from '@/lib/api/bible';
-import { ArrowRight, ArrowLeft, Loader2, BookOpen, ChevronLeft, Copy, Check } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Loader2, BookOpen, ChevronLeft, Copy, Check, Layers, Link2, Star } from 'lucide-react';
 import DOMPurify from 'dompurify';
 import SmartHeader from '@/components/SmartHeader';
 import SmartBottomNav from '@/components/SmartBottomNav';
 import UnifiedProfileModal from '@/components/UnifiedProfileModal';
 import BibleSearchModal from '@/components/Bible/BibleSearchModal';
+import BibleLibraryModal from '@/components/Bible/BibleLibraryModal';
+import SectionExplorerModal from '@/components/Bible/SectionExplorerModal';
 import EnhancedArticleView from '@/components/Bible/EnhancedArticleView';
+import { useBibleLibrary } from '@/lib/bible/bookmarks-storage';
 import type { Profile } from '@/types/database';
 import '@/styles/bible-article.css';
 
@@ -169,8 +172,12 @@ export default function ArticleReaderPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isLibraryOpen, setIsLibraryOpen] = useState(false);
+  const [isSectionExplorerOpen, setIsSectionExplorerOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [copiedText, setCopiedText] = useState(false);
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
+  const { bookmarks, isBookmarked, toggleBookmark, recordHistory } = useBibleLibrary();
 
   useEffect(() => {
     async function loadUserProfile() {
@@ -208,6 +215,14 @@ export default function ArticleReaderPage() {
             return;
           }
           setArticle(data);
+          recordHistory({
+            id: data.id,
+            title: data.title,
+            sectionTitle: data.section_title,
+            sectionCode: data.section_code,
+            bookName: data.book_name,
+            chapterNum: data.chapter_num,
+          });
           window.scrollTo({ top: 0, behavior: 'smooth' });
         } catch (err: any) {
           if (cancelled) return;
@@ -226,7 +241,7 @@ export default function ArticleReaderPage() {
     return () => {
       cancelled = true;
     };
-  }, [articleId]);
+  }, [articleId, recordHistory]);
 
   const handleCopyLink = () => {
     if (typeof window !== 'undefined' && navigator.clipboard) {
@@ -234,6 +249,19 @@ export default function ArticleReaderPage() {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }
+  };
+
+  const handleCopyText = () => {
+    if (!article || typeof navigator === 'undefined' || !navigator.clipboard) return;
+    const raw = (article.content || '')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/(?:p|div|li|h[1-6])>/gi, '\n')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+\n/g, '\n')
+      .trim();
+    navigator.clipboard.writeText(`${article.title}\n\n${raw}`.trim()).catch(() => {});
+    setCopiedText(true);
+    setTimeout(() => setCopiedText(false), 2000);
   };
 
   const sanitizedHtml = useMemo(() => {
@@ -311,12 +339,65 @@ export default function ArticleReaderPage() {
             <span title={article.title} className="text-content font-medium truncate max-w-[200px]">{article.title}</span>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
-              onClick={handleCopyLink}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-nav border border-line text-content-secondary hover:text-content shrink-0 transition-all text-xs font-bold"
+              type="button"
+              aria-pressed={isBookmarked(article.id)}
+              onClick={() =>
+                toggleBookmark({
+                  id: article.id,
+                  title: article.title,
+                  sectionTitle: article.section_title,
+                  sectionCode: article.section_code,
+                  bookName: article.book_name,
+                  chapterNum: article.chapter_num,
+                })
+              }
+              className={`flex min-h-[38px] items-center gap-1.5 px-3 py-1.5 rounded-lg border shrink-0 transition-all text-xs font-bold ${
+                isBookmarked(article.id)
+                  ? 'border-gold bg-gold/20 text-gold'
+                  : 'bg-nav border-line text-content-secondary hover:text-gold hover:border-gold/50'
+              }`}
             >
-              {copied ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
+              <Star className={`w-3.5 h-3.5 ${isBookmarked(article.id) ? 'fill-current' : ''}`} />
+              <span>{isBookmarked(article.id) ? 'محفوظ' : 'حفظ في المفضلة'}</span>
+            </button>
+
+            {article.section_code && (
+              <button
+                type="button"
+                onClick={() => setIsSectionExplorerOpen(true)}
+                className="flex min-h-[38px] items-center gap-1.5 px-3 py-1.5 rounded-lg bg-nav border border-gold/40 text-gold hover:bg-gold hover:text-brand-on shrink-0 transition-all text-xs font-bold"
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span>مقالات هذا القسم</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setIsLibraryOpen(true)}
+              className="flex min-h-[38px] items-center gap-1.5 px-3 py-1.5 rounded-lg bg-nav border border-line text-content-secondary hover:text-content hover:border-gold/40 shrink-0 transition-all text-xs font-bold"
+            >
+              <Star className={`w-3.5 h-3.5 text-gold ${bookmarks.length > 0 ? 'fill-current' : ''}`} />
+              <span>مكتبتي</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleCopyText}
+              className="flex min-h-[38px] items-center gap-1.5 px-3 py-1.5 rounded-lg bg-nav border border-line text-content-secondary hover:text-content shrink-0 transition-all text-xs font-bold"
+            >
+              {copiedText ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedText ? 'تم النسخ' : 'نسخ النص'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleCopyLink}
+              className="flex min-h-[38px] items-center gap-1.5 px-3 py-1.5 rounded-lg bg-nav border border-line text-content-secondary hover:text-content shrink-0 transition-all text-xs font-bold"
+            >
+              {copied ? <Check className="w-3.5 h-3.5 text-success" /> : <Link2 className="w-3.5 h-3.5" />}
               <span>{copied ? 'تم النسخ' : 'مشاركة'}</span>
             </button>
           </div>
@@ -393,6 +474,17 @@ export default function ArticleReaderPage() {
         isOpen={isSearchOpen}
         onClose={() => setIsSearchOpen(false)}
         onSelectArticle={(id) => router.push(`/bible/reader/${id}`)}
+      />
+
+      <BibleLibraryModal
+        isOpen={isLibraryOpen}
+        onClose={() => setIsLibraryOpen(false)}
+      />
+
+      <SectionExplorerModal
+        isOpen={isSectionExplorerOpen}
+        initialCode={article.section_code || null}
+        onClose={() => setIsSectionExplorerOpen(false)}
       />
 
       <SmartBottomNav profile={profile} onOpenProfile={(id) => setSelectedProfileId(id)} />
