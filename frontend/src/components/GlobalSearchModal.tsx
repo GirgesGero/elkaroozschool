@@ -88,19 +88,19 @@ export default function GlobalSearchModal({
             .or(`full_name.ilike.${q},username.ilike.${q}`)
             .limit(5),
           supabase
-            .from('study_groups')
-            .select('id, name, description')
-            .ilike('name', q)
+            .from('groups')
+            .select('id, name_ar, description')
+            .ilike('name_ar', q)
             .limit(3),
           supabase
             .from('books')
-            .select('id, title, author, category')
+            .select('id, title, author, category_id')
             .or(`title.ilike.${q},author.ilike.${q}`)
             .limit(4),
           supabase
             .from('feed_posts')
-            .select('id, content, created_at, group_id')
-            .ilike('content', q)
+            .select('id, content, content_text, created_at')
+            .or(`content.ilike.${q},content_text.ilike.${q}`)
             .limit(4),
         ]);
 
@@ -304,7 +304,7 @@ export default function GlobalSearchModal({
                       </div>
                       <div>
                         <span className="text-xs font-bold text-content block group-hover:text-gold">
-                          {g.name}
+                          {g.name_ar}
                         </span>
                         <span className="text-[10px] text-content-muted line-clamp-1">{g.description || 'فرقة دراسية'}</span>
                       </div>
@@ -338,7 +338,7 @@ export default function GlobalSearchModal({
                         <span className="text-xs font-bold text-content block group-hover:text-gold">
                           {b.title}
                         </span>
-                        <span className="text-[10px] text-content-muted">{b.author || b.category}</span>
+                        <span className="text-[10px] text-content-muted">{b.author || 'كتاب بالمكتبة'}</span>
                       </div>
                     </div>
                     <ArrowRight className="w-4 h-4 text-content-muted group-hover:text-gold transition-transform -rotate-180" />
@@ -357,12 +357,12 @@ export default function GlobalSearchModal({
                   <div
                     key={post.id}
                     onClick={() => {
-                      router.push(post.group_id ? `/groups/${post.group_id}` : '/');
+                      router.push('/');
                       onClose();
                     }}
                     className="p-3 rounded-2xl bg-canvas border border-line text-right cursor-pointer hover:border-gold/40 transition-colors"
                   >
-                    <p className="text-xs text-content line-clamp-2">{post.content}</p>
+                    <p className="text-xs text-content line-clamp-2">{post.content || post.content_text}</p>
                     <span className="text-[10px] text-content-muted mt-1 block">
                       {new Date(post.created_at).toLocaleDateString('ar-EG')}
                     </span>

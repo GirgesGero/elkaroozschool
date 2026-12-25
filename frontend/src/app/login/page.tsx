@@ -29,6 +29,17 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import ChurchBanner from '@/components/ChurchBanner';
+import EncyclopediaMindMap from '@/components/Bible/EncyclopediaMindMap';
+
+function isTransientAuthOutage(err: unknown): boolean {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
+  const status = typeof (err as { status?: unknown })?.status === 'number'
+    ? (err as { status: number }).status
+    : null;
+  if (status !== null && (status === 0 || status >= 500)) return true;
+  const msg = String((err as { message?: unknown })?.message ?? err ?? '');
+  return /failed to fetch|networkerror|network request failed|load failed|timeout|abort|502|503|504|service unavailable|project.*inactive|upstream/i.test(msg);
+}
 
 function LoginFormContent() {
   const router = useRouter();
@@ -52,7 +63,7 @@ function LoginFormContent() {
   // Track and tick cooldown countdown timer
   useEffect(() => {
     const syncState = () => {
-      const current = getLockoutState();
+      const current = getLockoutState(Date.now(), username.trim() || undefined);
       setLockout(current);
       return current;
     };
@@ -62,22 +73,23 @@ function LoginFormContent() {
 
     const interval = setInterval(syncState, 1000);
     return () => clearInterval(interval);
-  }, [lockout.isLocked]);
+  }, [lockout.isLocked, username]);
 
   const handleLogin = async (e?: React.FormEvent, customUser?: string, customPass?: string) => {
     if (e) e.preventDefault();
 
-    // Prevent attempt if temporarily locked out
-    const currentLock = getLockoutState();
+    const userToLogin = customUser || username;
+    const passToLogin = customPass || password;
+    const trimmedId = userToLogin.trim();
+
+    // Prevent attempt if temporarily locked out for this identifier
+    const currentLock = getLockoutState(Date.now(), trimmedId || undefined);
     if (currentLock.isLocked) {
       setError(`تم قفل تسجيل الدخول مؤقتاً لتكرار المحاولات الخاطئة. يرجى الانتظار ${currentLock.remainingSeconds} ثانية.`);
       return;
     }
 
-    const userToLogin = customUser || username;
-    const passToLogin = customPass || password;
-
-    if (!userToLogin.trim() || !passToLogin) {
+    if (!trimmedId || !passToLogin) {
       setError('يرجى إدخال اسم المستخدم وكلمة المرور');
       return;
     }
@@ -87,7 +99,7 @@ function LoginFormContent() {
 
     try {
       const supabase = createClient();
-      const identifier = userToLogin.trim();
+      const identifier = trimmedId;
 
       // Accept either a username or a real email address.
       let email = identifier.toLowerCase();
@@ -96,6 +108,12 @@ function LoginFormContent() {
           'username_to_email',
           { p_identifier: identifier }
         );
+
+        if (lookupError && isTransientAuthOutage(lookupError)) {
+          setError('تعذر الاتصال بخادم قاعدة البيانات حالياً. يرجى التحقق من الاتصال أو المحاولة بعد قليل.');
+          setLoading(false);
+          return;
+        }
 
         if (lookupError || !resolved) {
           const { state: newState } = recordFailedAttempt(identifier);
@@ -119,6 +137,11 @@ function LoginFormContent() {
       });
 
       if (authError) {
+        if (isTransientAuthOutage(authError)) {
+          setError('تعذر الاتصال بخادم قاعدة البيانات حالياً. يرجى التحقق من الاتصال أو المحاولة بعد قليل.');
+          setLoading(false);
+          return;
+        }
         const { state: newState } = recordFailedAttempt(identifier);
         setLockout(newState);
         if (newState.isLocked) {
@@ -133,8 +156,8 @@ function LoginFormContent() {
       }
 
       // Successful login -> clear lockout records
-      clearLockout();
-      setLockout(getLockoutState());
+      clearLockout(identifier);
+      setLockout(getLockoutState(Date.now(), identifier));
 
       if (data?.user) {
         router.push(redirectTo);
@@ -399,6 +422,11 @@ function LoginFormContent() {
           </div>
 
         </div>
+
+        {/* Interactive 11-Section Encyclopedia Mind Map for visitors at site start */}
+        <section className="mt-10 sm:mt-12">
+          <EncyclopediaMindMap variant="landing" />
+        </section>
       </main>
 
       {/* Footer */}

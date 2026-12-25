@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { fetchMyCapabilities } from '@/repositories/capabilities.repo';
 import SmartHeader from '@/components/SmartHeader';
 import SmartBottomNav from '@/components/SmartBottomNav';
 import GlobalSearchModal from '@/components/GlobalSearchModal';
@@ -84,6 +85,7 @@ export default function CurriculumPage() {
   const router = useRouter();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [selectedGroupId, setSelectedGroupId] = useState<number | null>(null);
+  const [canSwitchGroups, setCanSwitchGroups] = useState(false);
   const [selectedTermId, setSelectedTermId] = useState<string>('');
   const [terms, setTerms] = useState<TermItem[]>([]);
   const [days, setDays] = useState<CurriculumDay[]>([]);
@@ -119,8 +121,13 @@ export default function CurriculumPage() {
         if (cancelled) return;
         setProfile(nextProfile);
 
-        const canSwitchGroup = nextProfile.role_id === 'admin' || nextProfile.role_id === 'supervisor';
-        const effectiveGroupId = canSwitchGroup
+        const caps = await fetchMyCapabilities(supabase);
+        const switchAllowed =
+          nextProfile.role_id === 'admin' ||
+          nextProfile.role_id === 'supervisor' ||
+          caps.general_secretariat_permissions.includes('MANAGE_CURRICULUM');
+        if (!cancelled) setCanSwitchGroups(switchAllowed);
+        const effectiveGroupId = switchAllowed
           ? (selectedGroupId || nextProfile.group_id || 1)
           : (nextProfile.group_id || 1);
 
@@ -188,7 +195,7 @@ export default function CurriculumPage() {
     return () => { cancelled = true; };
   }, [router, reloadVersion, selectedGroupId]);
 
-  const canSwitchGroup = profile?.role_id === 'admin' || profile?.role_id === 'supervisor';
+  const canSwitchGroup = canSwitchGroups || profile?.role_id === 'admin' || profile?.role_id === 'supervisor';
   const activeGroupId = canSwitchGroup
     ? (selectedGroupId || profile?.group_id || 1)
     : (profile?.group_id || 1);

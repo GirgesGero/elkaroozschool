@@ -7,6 +7,7 @@ const __dirname = path.dirname(__filename);
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   eslint: {
     // ESLint runs on every build. It was previously disabled here, which meant
     // `next build` never linted at all and a broken lint setup would stay

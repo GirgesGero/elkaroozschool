@@ -2,18 +2,18 @@
  * Browser-side Bible Encyclopedia loader (zero external calls).
  *
  * The whole encyclopedia is a static dataset shipped inside
- * `frontend/public/storage/bible-dataset/v1`. This module reads it directly
+ * `frontend/public/storage/bible-dataset/v2`. This module reads it directly
  * from the browser using plain `fetch` + `DecompressionStream`, so:
  *
  *   - no PHP call          (the requirement: nothing outside `frontend`)
  *   - no Next.js Route Handler   (no server RAM, no cold start, no Vercel bill)
  *   - no Supabase round trip for reference content
  *
- * Dataset layout (verified against manifest.json / actual files):
+ * Dataset layout (v2.0.0 — 11 categories, 60 sub-sections, 47,890 HTML articles):
  *
  *   manifest.json                              small, always fetched first
- *   categories.json                            4 categories
- *   sections.json                              36 sections
+ *   categories.json                            11 categories
+ *   sections.json                              60 sub-sections
  *   indexes/article-map.json.gz                id -> { s: sectionId, c: chunkPath, p: offset }
  *   indexes/slug-map.json.gz                   slug -> id
  *   indexes/sections/<code>.json.gz            section -> article summaries
@@ -26,7 +26,9 @@
  * the single easiest way to get a silent null.
  */
 
-const BASE = '/storage/bible-dataset/v1';
+import { LEGACY_CATEGORY_ALIASES, LEGACY_SECTION_ALIASES } from '@/lib/bible/encyclopedia-sections';
+
+const BASE = '/storage/bible-dataset/v2';
 
 export interface BibleCategory {
   id: number;
@@ -204,9 +206,9 @@ class LRU<T> {
 /** 12 chunks x ~0.25 MB gz (~1 MB decompressed each) keeps peak memory modest. */
 const chunkCache = new LRU<{ articles: BibleArticle[] }>(12);
 const shardCache = new LRU<Record<string, number[]>>(6);
-// One slot per section (36 exist) plus slack: search hydrates titles from these
+// One slot per sub-section (60 in v2) plus slack: search hydrates titles from these
 // indexes, and evicting one mid-search would re-inflate it on the next page.
-const sectionIndexCache = new LRU<BibleSectionArticleSummary[]>(48);
+const sectionIndexCache = new LRU<BibleSectionArticleSummary[]>(72);
 
 const inflight = new Map<string, Promise<any>>();
 
@@ -364,7 +366,8 @@ export async function getSections(
   });
   if (!categoryCode) return enriched;
 
-  const cat = cats.find((c) => c.code === categoryCode);
+  const normalizedCode = LEGACY_CATEGORY_ALIASES[categoryCode] ?? categoryCode;
+  const cat = cats.find((c) => c.code === normalizedCode);
   if (!cat) return [];
   return enriched.filter((s) => s.category_id === cat.id);
 }
@@ -402,9 +405,10 @@ function isBinaryContent(content: string): boolean {
 
 /** Section -> article summaries. Small index files (~20 KB gz each). */
 async function getSectionItems(secCode: string): Promise<any[]> {
-  let items = sectionIndexCache.get(secCode);
+  const resolvedCode = LEGACY_SECTION_ALIASES[secCode] ?? secCode;
+  let items = sectionIndexCache.get(resolvedCode);
   if (!items) {
-    const path = `indexes/sections/${secCode}.json.gz`;
+    const path = `indexes/sections/${resolvedCode}.json.gz`;
     try {
       const data = await gz(path);
       const rawList = Array.isArray(data) ? data : [];
@@ -418,7 +422,7 @@ async function getSectionItems(secCode: string): Promise<any[]> {
     } catch {
       items = [];
     }
-    sectionIndexCache.set(secCode, items);
+    sectionIndexCache.set(resolvedCode, items);
   }
   return items;
 }
@@ -658,21 +662,21 @@ async function resolveArticleId(lookup: {
     const key = `${lookup.book}-${lookup.ch}`.toLowerCase();
     if (slugMap[key]) return slugMap[key];
 
-    // Accurate token-based matching across sec-holy-bible-complete
-    const holyItems = await getSectionItems('sec-holy-bible-complete');
-    const match = holyItems.find((it: any) => {
+    // Accurate token-based matching across canonical tashkeel Scripture (v2)
+    const tashkeelItems = await getSectionItems('sec-01-tashkeel');
+    const match = tashkeelItems.find((it: any) => {
       if (it.ch !== lookup.ch) return false;
       return matchesBookExactOrTokens(it.book || '', lookup.book!);
     });
     if (match?.id) return Number(match.id);
 
-    // Fallback 2: sec-01
-    const sec01Items = await getSectionItems('sec-01');
-    const match01 = sec01Items.find((it: any) => {
+    // Fallback: search-normalized Van Dyck text
+    const searchItems = await getSectionItems('sec-01-search');
+    const matchSearch = searchItems.find((it: any) => {
       if (it.ch !== lookup.ch) return false;
       return matchesBookExactOrTokens(it.book || '', lookup.book!);
     });
-    if (match01?.id) return Number(match01.id);
+    if (matchSearch?.id) return Number(matchSearch.id);
   }
   return null;
 }
@@ -1157,7 +1161,7 @@ export async function getStats(): Promise<BibleStats> {
     total_articles: manifest?.statistics?.article_count ?? 0,
     total_sections: secs.length,
     total_categories: cats.length,
-    dataset_version: manifest?.dataset_version ?? 'v1.0.0',
+    dataset_version: manifest?.dataset_version ?? 'v2.0.0',
     daily_verse: {
       text: 'كُلُّ الْكِتَابِ هُوَ مُوحىً بِهِ مِنَ اللهِ، وَنَافِعٌ لِلتَّعْلِيمِ وَالتَّوْبِيخِ، لِلتَّقْوِيمِ وَالتَّأْدِيبِ الَّذِي فِي الْبِرِّ',
       reference: '2 تيموثاوس 3: 16',

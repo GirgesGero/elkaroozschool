@@ -1,5 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
-import { createClient } from '@/lib/supabase/client';
+import { createClient, type TypedSupabaseClient } from '@/lib/supabase/client';
 import {
   normalizeTraineeProfileResponse,
   type TraineeFullProfileDTO,
@@ -29,23 +28,26 @@ export interface TraineeProfileFetchResult {
  */
 export async function createTraineeAccount(
   payload: CreateTraineePayload,
-  client: SupabaseClient = createClient()
+  client: TypedSupabaseClient = createClient()
 ): Promise<any> {
   const { data, error } = await client.rpc('create_trainee_profile', {
     p_username: payload.username,
     p_full_name: payload.fullName,
     p_group_id: payload.groupId,
     p_birth_date: payload.birthDate,
-    p_phone: payload.phone,
-    p_confession_father: payload.confessionFather,
-    p_church: payload.church,
-    p_address: payload.address,
+    p_phone: payload.phone ?? undefined,
+    p_confession_father: payload.confessionFather ?? undefined,
+    p_church: payload.church ?? undefined,
+    p_address: payload.address ?? undefined,
     p_password: payload.password,
   });
 
   if (error) throw error;
-  if (data && (data.success === false || data.status === 'ERROR')) {
-    throw new Error(data.message || 'تعذر إنشاء الحساب');
+  const result = (data && typeof data === 'object' && !Array.isArray(data) ? data : null) as
+    | { success?: boolean; status?: string; message?: string }
+    | null;
+  if (result && (result.success === false || result.status === 'ERROR')) {
+    throw new Error(result.message || 'تعذر إنشاء الحساب');
   }
   return data;
 }
@@ -56,15 +58,19 @@ export async function createTraineeAccount(
  */
 export async function fetchTraineeFullProfile(
   traineeId: string,
-  client: SupabaseClient = createClient()
+  client: TypedSupabaseClient = createClient()
 ): Promise<TraineeProfileFetchResult> {
   const { data, error } = await client.rpc('get_trainee_full_profile', {
     p_trainee_id: traineeId,
   });
 
-  if (!error && data && !data.error) {
+  const payload = (data && typeof data === 'object' && !Array.isArray(data) ? data : null) as
+    | Record<string, unknown>
+    | null;
+
+  if (!error && payload && !payload.error) {
     return {
-      profileData: normalizeTraineeProfileResponse(data),
+      profileData: normalizeTraineeProfileResponse(payload),
       fallbackUsed: false,
     };
   }
@@ -92,7 +98,7 @@ export async function fetchTraineeFullProfile(
 export async function updateTraineeProfile(
   traineeId: string,
   payload: UpdateTraineeProfileInputDTO,
-  client: SupabaseClient = createClient()
+  client: TypedSupabaseClient = createClient()
 ): Promise<void> {
   const { error } = await client
     .from('profiles')
@@ -110,7 +116,7 @@ export async function updateTraineeProfile(
 export async function setTraineeActiveStatus(
   traineeId: string,
   isActive: boolean,
-  client: SupabaseClient = createClient()
+  client: TypedSupabaseClient = createClient()
 ): Promise<void> {
   const { error } = await client
     .from('profiles')

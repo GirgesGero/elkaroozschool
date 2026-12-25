@@ -33,9 +33,10 @@ export default function PostComposer({ currentUser, onPostCreated }: PostCompose
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Check if current user can create posts (Staff or Admin)
+  // Check if current user can create posts (Staff, Supervisor, or Admin)
   const canPost =
     currentUser?.role_id === 'admin' ||
+    currentUser?.role_id === 'supervisor' ||
     currentUser?.role_id === 'servant' ||
     currentUser?.role_id === 'secretariat';
   if (!canPost || !currentUser) return null;
@@ -102,11 +103,12 @@ export default function PostComposer({ currentUser, onPostCreated }: PostCompose
     const supabase = createClient();
 
     try {
+      const trimmedContent = content.trim();
       const { error } = await supabase.from('feed_posts').insert({
         author_id: currentUser.id,
-        content: content.trim(),
-        group_id: effectiveTargetGroup,
-        images: images.length > 0 ? images : null,
+        content: trimmedContent,
+        content_text: trimmedContent,
+        images_metadata: images.length > 0 ? images : null,
       });
 
       if (error) throw error;

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { createClient } from '@/lib/supabase/client';
+import { phpApi } from '@/lib/api/php';
 import SmartHeader from '@/components/SmartHeader';
 import SmartBottomNav from '@/components/SmartBottomNav';
 import GlobalSearchModal from '@/components/GlobalSearchModal';
@@ -75,6 +76,7 @@ export default function GalleryPage() {
   const [newPhotoAlbumId, setNewPhotoAlbumId] = useState('');
   const [groupId, setGroupId] = useState<number>(1);
   const [uploading, setUploading] = useState(false);
+  const [uploadingFile, setUploadingFile] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   // Create Album Modal State (Staff)
@@ -255,6 +257,38 @@ export default function GalleryPage() {
       setNotice(`فشل إنشاء الألبوم: ${err instanceof Error ? err.message : 'خطأ غير معروف'}`);
     } finally {
       setCreatingAlbum(false);
+    }
+  };
+
+  const handleUploadImageFile = async (file: File | null) => {
+    if (!file || !profile) return;
+    setUploadingFile(true);
+    setNotice(null);
+    try {
+      const supabase = createClient();
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error('يرجى تسجيل الدخول أولاً.');
+      const targetGroupId = profile.group_id || groupId || 1;
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('folder_type', 'gallery');
+      formData.append('group_id', String(targetGroupId));
+      formData.append('album_id', newPhotoAlbumId || 'gallery');
+      const res = await phpApi<{ file_url: string; filename?: string }>('/storage/upload', {
+        formData,
+        session,
+      });
+      if (res?.file_url) {
+        setNewPhotoUrl(res.file_url);
+        if (!newPhotoTitle.trim() && res.filename) {
+          setNewPhotoTitle(res.filename.replace(/\.[^.]+$/, ''));
+        }
+        setNotice('تم رفع ملف الصورة بنجاح. اضغط "حفظ في المعرض" لإضافتها للألبوم.');
+      }
+    } catch (err) {
+      setNotice(`تعذر رفع ملف الصورة: ${err instanceof Error ? err.message : 'خطأ غير معروف'}`);
+    } finally {
+      setUploadingFile(false);
     }
   };
 
@@ -708,6 +742,33 @@ export default function GalleryPage() {
                     placeholder="مثال: حفل بداية العام الدراسي"
                     className="w-full bg-nav border border-line rounded-xl p-2.5 text-content"
                   />
+                </div>
+
+                <div>
+                  <label className="block text-content-secondary font-semibold mb-1">رفع صورة من الجهاز (أو أدخل رابطاً مباشراً أدناه)</label>
+                  <label className="cursor-pointer w-full inline-flex items-center justify-center gap-2 bg-canvas border border-dashed border-line hover:border-warning rounded-xl p-3 text-content-secondary font-semibold transition">
+                    {uploadingFile ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin text-warning" />
+                        <span>جاري رفع الصورة...</span>
+                      </>
+                    ) : (
+                      <>
+                        <ImageIcon className="w-4 h-4 text-warning" />
+                        <span>اختر صورة (JPG, PNG, WEBP, GIF)</span>
+                      </>
+                    )}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      disabled={uploadingFile}
+                      className="hidden"
+                      onChange={(e) => {
+                        void handleUploadImageFile(e.target.files?.[0] ?? null);
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
                 </div>
 
                 <div>

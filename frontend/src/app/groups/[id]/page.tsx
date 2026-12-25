@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
+import { fetchMyCapabilities } from '@/repositories/capabilities.repo';
 import { explainDbError } from '@/lib/errors/db';
 import { AttendanceService } from '@/lib/attendance/service';
 import SmartHeader from '@/components/SmartHeader';
@@ -75,6 +76,7 @@ export default function GroupDetailsPage({ params }: PageProps) {
   }, [groupId, router]);
 
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [isGroupSecMember, setIsGroupSecMember] = useState(false);
   const [activeTab, setActiveTab] = useState<'overview' | 'servants' | 'secretariat' | 'trainees' | 'attendance' | 'curriculum' | 'marathon' | 'reports'>('overview');
   const [loading, setLoading] = useState(true);
 
@@ -126,7 +128,7 @@ export default function GroupDetailsPage({ params }: PageProps) {
   const [updatingAttendance, setUpdatingAttendance] = useState(false);
 
   const isAdminOrSuper = profile?.role_id === 'admin';
-  const isGroupSecretariat = profile?.role_id === 'secretariat' && profile?.group_id === groupId;
+  const isGroupSecretariat = (profile?.role_id === 'secretariat' || isGroupSecMember) && profile?.group_id === groupId;
   const isGroupServant = profile?.role_id === 'servant' && profile?.group_id === groupId;
   const canMarkAttendance = isAdminOrSuper || isGroupSecretariat;
   const sessionRecordsReqRef = useRef(0);
@@ -202,8 +204,8 @@ export default function GroupDetailsPage({ params }: PageProps) {
       ]);
 
       if (sumData) setSummary(sumData);
-      if (servData) setServants(servData);
-      if (secData) setSecretariat(secData);
+      if (Array.isArray(servData)) setServants(servData);
+      if (Array.isArray(secData)) setSecretariat(secData);
       if (traineeList) setTrainees(traineeList as Profile[]);
 
       if (sessList && sessList.length > 0) {
@@ -243,6 +245,8 @@ export default function GroupDetailsPage({ params }: PageProps) {
         if (userProfile) {
           const prof = userProfile as Profile;
           setProfile(prof);
+          const caps = await fetchMyCapabilities(supabase);
+          setIsGroupSecMember(caps.is_group_secretariat);
 
           // Security check: If not Admin/Super and trying to access other group, enforce isolation
           if (prof.role_id !== 'admin' && prof.role_id !== 'supervisor' && prof.group_id !== groupId) {

@@ -40,6 +40,15 @@ class DataApiController
         'daily_verse_dispatch_state', 'audit_logs', 'backup_records', 'import_history'
     ];
 
+    // Tables that trainees may never mutate directly (staff/admin only)
+    private const STAFF_WRITE_TABLES = [
+        'lectures', 'curriculums', 'curriculum_days', 'curriculum_entries', 'curriculum_revisions',
+        'attendance_sessions', 'attendance_records', 'exams', 'exam_grades',
+        'marathons', 'marathon_sections', 'marathon_questions', 'marathon_answers',
+        'marathon_question_revisions', 'feed_posts', 'post_images', 'gallery_albums',
+        'gallery_items', 'books', 'researches', 'mp3_tracks', 'notifications', 'media_assets'
+    ];
+
     // Profile columns a user may self-update without privilege escalation
     private const SELF_EDITABLE_PROFILE_COLUMNS = [
         'full_name', 'phone', 'address', 'birth_date', 'confession_father', 'avatar_url', 'church'
@@ -98,6 +107,10 @@ class DataApiController
 
         if (in_array($table, ['audit_logs', 'backup_records', 'import_history'], true) && $role !== 'admin') {
             Response::error('غير مصرح لك بالاطلاع على هذا الجدول', 'FORBIDDEN', 403);
+            return;
+        }
+        if ($table === 'marathon_answers' && $role === 'trainee') {
+            Response::error('غير مصرح لك بالاطلاع على مفتاح الإجابات', 'FORBIDDEN', 403);
             return;
         }
 
@@ -177,6 +190,10 @@ class DataApiController
             Response::error('غير مصرح لك بالاطلاع على هذا السجل', 'FORBIDDEN', 403);
             return;
         }
+        if ($table === 'marathon_answers' && $role === 'trainee') {
+            Response::error('غير مصرح لك بالاطلاع على مفتاح الإجابات', 'FORBIDDEN', 403);
+            return;
+        }
 
         $where = ['id = :id'];
         $params = ['id' => $id];
@@ -234,6 +251,10 @@ class DataApiController
         }
         if ($table === 'profiles' && $role !== 'admin') {
             Response::error('إنشاء الحسابات يتم عبر بوابة الإدارة فقط', 'FORBIDDEN', 403);
+            return;
+        }
+        if ($role === 'trainee' && in_array($table, self::STAFF_WRITE_TABLES, true)) {
+            Response::error('غير مصرح للمتدرب بالإضافة في هذا الجدول', 'FORBIDDEN', 403);
             return;
         }
 
@@ -301,6 +322,13 @@ class DataApiController
                 return;
             }
             $rawInput = array_intersect_key($rawInput, array_flip(self::SELF_EDITABLE_PROFILE_COLUMNS));
+        } elseif ($role === 'trainee' && in_array($table, self::STAFF_WRITE_TABLES, true)) {
+            if ($table === 'notifications') {
+                $rawInput = array_intersect_key($rawInput, ['is_read' => true]);
+            } else {
+                Response::error('غير مصرح للمتدرب بتعديل هذا الجدول', 'FORBIDDEN', 403);
+                return;
+            }
         } elseif ($role !== 'admin') {
             unset($rawInput['role_id'], $rawInput['group_id'], $rawInput['is_active'], $rawInput['account_status'], $rawInput['deleted_at'], $rawInput['deleted_by']);
         }
@@ -364,6 +392,10 @@ class DataApiController
 
         if ((in_array($table, self::ADMIN_ONLY_WRITE_TABLES, true) || $table === 'profiles') && $role !== 'admin') {
             Response::error('هذا الجدول يتطلب صلاحيات مدير النظام للحذف', 'FORBIDDEN', 403);
+            return;
+        }
+        if ($role === 'trainee' && in_array($table, self::STAFF_WRITE_TABLES, true)) {
+            Response::error('غير مصرح للمتدرب بالحذف من هذا الجدول', 'FORBIDDEN', 403);
             return;
         }
 

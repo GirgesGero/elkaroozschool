@@ -72,12 +72,15 @@ function formatArticleProse(html: string, title?: string, slug?: string): string
     .replace(/<p class="verse-p">\s*Arabic Bible Search[\s\S]*?<\/p>/gi, '')
     .replace(/<p class="verse-p">\s*البحث في الإنجيل[\s\S]*?<\/p>/gi, '');
 
-  // 2. Remove legacy inline attributes that squeeze tables and text
-  cleaned = cleaned
-    .replace(/width=["']\d+%?["']/gi, '')
-    .replace(/height=["']\d+%?["']/gi, '')
-    .replace(/align=["'](right|left|center)["']/gi, '')
-    .replace(/style=["'][^"']*(float|width\s*:\s*\d+)[^"']*["']/gi, '');
+  // 2. Remove legacy inline attributes that squeeze tables and text (skip v2 semantic HTML)
+  const isV2SemanticHtml = /class=["'](?:doc-|bible-prose-p|rmw-section-title|verse-p|article-toc)/.test(cleaned);
+  if (!isV2SemanticHtml) {
+    cleaned = cleaned
+      .replace(/width=["']\d+%?["']/gi, '')
+      .replace(/height=["']\d+%?["']/gi, '')
+      .replace(/align=["'](right|left|center)["']/gi, '')
+      .replace(/style=["'][^"']*(float|width\s*:\s*\d+)[^"']*["']/gi, '');
+  }
 
   // 3. Reconstitute fragmented verse-p blocks without verse numbers into cohesive paragraphs
   cleaned = cleaned.replace(/(?:<p class="verse-p">(?!<span class=["']verse-num["']>)([\s\S]*?)<\/p>\s*)+/gi, (match) => {
@@ -236,7 +239,11 @@ export default function ArticleReaderPage() {
   const sanitizedHtml = useMemo(() => {
     if (!article) return '';
     const formatted = formatArticleProse(article.content || '', article.title, article.slug);
-    return typeof window !== 'undefined' ? DOMPurify.sanitize(formatted) : '';
+    return typeof window !== 'undefined'
+      ? DOMPurify.sanitize(formatted, {
+          ADD_ATTR: ['target', 'rel', 'loading', 'dir', 'colspan', 'rowspan'],
+        })
+      : '';
   }, [article]);
 
   if (loading) {

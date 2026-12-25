@@ -92,8 +92,9 @@ class StorageController {
             // else branch, so an album's images were never separated and
             // album_id was ignored on the write path.
             $ALLOWED_ALBUMS = ['general', 'gallery'];
-            $albumId = $_POST['album_id'] ?? $folderType;
-            if (!in_array($albumId, $ALLOWED_ALBUMS, true)) {
+            $albumId = (string)($_POST['album_id'] ?? $folderType);
+            $isValidUuid = preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $albumId) === 1;
+            if (!in_array($albumId, $ALLOWED_ALBUMS, true) && !$isValidUuid) {
                 Response::error('معرّف الألبوم غير صالح', 'INVALID_ALBUM_ID', 400);
             }
             $targetSubDir = "gallery/group_{$groupId}/{$albumId}";

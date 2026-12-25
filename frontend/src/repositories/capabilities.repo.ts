@@ -1,5 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
-import { createClient } from '@/lib/supabase/client';
+import { createClient, type TypedSupabaseClient } from '@/lib/supabase/client';
 import {
   EMPTY_CAPABILITIES,
   normalizeCapabilities,
@@ -12,7 +11,7 @@ import type { DelegatedPermission, UserRole } from '@/types/database';
  * Falls back safely to direct profile/permissions lookup if the RPC is unavailable.
  */
 export async function fetchMyCapabilities(
-  client: SupabaseClient = createClient()
+  client: TypedSupabaseClient = createClient()
 ): Promise<UserCapabilitiesDTO> {
   const { data, error } = await client.rpc('get_my_capabilities');
   if (!error && data) {
@@ -66,9 +65,12 @@ export async function fetchMyCapabilities(
     ? (genSecPerms || []).map((p: { permission_id: string }) => p.permission_id as DelegatedPermission)
     : [];
 
+  const groupSecImplicit: DelegatedPermission[] = groupSec
+    ? ['MANAGE_CURRICULUM', 'MANAGE_LECTURES', 'MANAGE_MARATHON']
+    : [];
   const effective = isAdmin
     ? (['GRADE_EXAMS', 'MANAGE_BOOKS', 'MANAGE_CURRICULUM', 'MANAGE_LECTURES', 'MANAGE_MARATHON'] as DelegatedPermission[])
-    : Array.from(new Set([...servantList, ...genSecList]));
+    : Array.from(new Set([...servantList, ...genSecList, ...groupSecImplicit]));
 
   return normalizeCapabilities({
     authenticated: true,

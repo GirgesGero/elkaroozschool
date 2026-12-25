@@ -3,44 +3,60 @@ import {
   getSections,
   getCategories,
   getArticle,
+  getSectionArticles,
   searchBible,
   clearBibleMemoryCache,
   decodeHtmlEntities,
 } from '@/lib/bible/browser-encyclopedia';
 
-describe('Bible Section & Resolution Tests', () => {
-  it('loads all categories and returns valid category codes', async () => {
+describe('Bible 11-Section & Resolution Tests (v2 dataset)', () => {
+  it('loads all 11 authoritative categories', async () => {
     const cats = await getCategories();
-    expect(cats.length).toBe(4);
+    expect(cats.length).toBe(11);
     const codes = cats.map((c) => c.code);
-    expect(codes).toContain('bible');
-    expect(codes).toContain('commentaries');
-    expect(codes).toContain('refs');
-    expect(codes).toContain('theology');
+    expect(codes).toEqual([
+      'scripture',
+      'commentaries',
+      'translations',
+      'manuscripts',
+      'theology-apologetics',
+      'atlas',
+      'characters',
+      'places-history',
+      'competitions-curricula',
+      'dictionaries',
+      'liturgy',
+    ]);
   });
 
-  it('loads sections filtered by category code', async () => {
-    const bibleSections = await getSections('bible');
-    expect(bibleSections.length).toBeGreaterThan(0);
-    expect(bibleSections.some((s) => s.code === 'sec-holy-bible-complete')).toBe(true);
+  it('loads sections filtered by category code and legacy alias', async () => {
+    const scriptureSections = await getSections('scripture');
+    expect(scriptureSections.length).toBe(3);
+    expect(scriptureSections.some((s) => s.code === 'sec-01-tashkeel')).toBe(true);
+
+    const legacyBible = await getSections('bible');
+    expect(legacyBible.length).toBe(3);
 
     const commentariesSections = await getSections('commentaries');
-    expect(commentariesSections.length).toBeGreaterThan(0);
-    expect(commentariesSections.some((s) => s.code === 'sec-02')).toBe(true);
+    expect(commentariesSections.length).toBe(5);
+    expect(commentariesSections.some((s) => s.code === 'sec-02-fikry')).toBe(true);
   });
 
-  it('loads all sections when no category code is passed', async () => {
+  it('loads all v2 sub-sections when no category code is passed', async () => {
     const allSections = await getSections();
-    expect(allSections.length).toBeGreaterThanOrEqual(36);
+    expect(allSections.length).toBe(60);
   });
 
   describe('resolveArticleId strict Biblical book resolution', () => {
-    it('accurately resolves Exodus chapter 2 without cross-matching', async () => {
+    it('accurately resolves Exodus chapter 2 with formatted verse HTML and diacritics', async () => {
       const art = await getArticle({ book: 'سفر الخروج', ch: 2 });
       expect(art).not.toBeNull();
-      expect(art?.id).toBe(47966);
-      expect(art?.book_name).toContain('الخروج');
-      expect(art?.chapter_num).toBe(2);
+      expect(art!.id).toBeGreaterThan(1);
+      expect(art!.book_name).toContain('الخروج');
+      expect(art!.chapter_num).toBe(2);
+      expect(art!.content).toContain('<p class="verse-p"><span class="verse-num">1</span>');
+      // Preserves Arabic diacritics (tashkeel) from Van Dyck tashkeel source
+      expect(/[\u064B-\u0652]/.test(art!.content)).toBe(true);
     });
 
     it('distinguishes Gospel of John from 1 John, 2 John, 3 John, and Revelation', async () => {
@@ -65,11 +81,11 @@ describe('Bible Section & Resolution Tests', () => {
       ];
       expect(new Set(ids).size).toBe(5);
 
-      expect(gospelJohn?.book_name).toBe('إنجيل يوحنا');
-      expect(firstJohn?.book_name).toBe('رسالة يوحنا الرسول الأولى');
-      expect(secondJohn?.book_name).toBe('رسالة يوحنا الرسول الثانية');
-      expect(thirdJohn?.book_name).toBe('رسالة يوحنا الرسول الثالثة');
-      expect(revelation?.book_name).toBe('سفر رؤيا يوحنا اللاهوتي');
+      expect(gospelJohn?.book_name).toContain('إنجيل يوحنا');
+      expect(firstJohn?.book_name).toContain('الأولى');
+      expect(secondJohn?.book_name).toContain('الثانية');
+      expect(thirdJohn?.book_name).toContain('الثالثة');
+      expect(revelation?.book_name).toContain('رؤيا');
     });
 
     it('resolves epistles with and without honorifics (Peter 1 & 2, Corinthians 1 & 2)', async () => {
@@ -87,31 +103,25 @@ describe('Bible Section & Resolution Tests', () => {
     });
   });
 
+  describe('Atlas maps and rich content formatting', () => {
+    it('renders extracted embedded atlas images inside /storage/bible-dataset/v2/images/', async () => {
+      const allSections = await getSections();
+      const atlasOt = allSections.find((s) => s.code === 'sec-06-ot');
+      expect(atlasOt).toBeDefined();
+      const page = await getSectionArticles(atlasOt!.id, 1, 5);
+      expect(page.items.length).toBeGreaterThan(0);
+      const mapArt = await getArticle({ id: page.items[0].id });
+      expect(mapArt).not.toBeNull();
+      expect(mapArt!.content).toContain('<img src="/storage/bible-dataset/v2/images/');
+    });
+  });
+
   describe('Section navigation contract', () => {
-    it('direct section code (sec-holy-bible-complete) resolves to a valid section', async () => {
-      const allSections = await getSections();
-      const match = allSections.find((s) => s.code === 'sec-holy-bible-complete');
-      expect(match).toBeDefined();
-      expect(match!.title).toBeTruthy();
-      expect(match!.category_id).toBeTruthy();
-    });
-
-    it('section code sec-02 resolves and has a parent category', async () => {
-      const allSections = await getSections();
-      const match = allSections.find((s) => s.code === 'sec-02');
-      expect(match).toBeDefined();
-
+    it('every category code returns filtered sections belonging to one category', async () => {
       const cats = await getCategories();
-      const parent = cats.find((c) => c.id === match!.category_id);
-      expect(parent).toBeDefined();
-      expect(parent!.code).toBe('commentaries');
-    });
-
-    it('category codes (bible, commentaries, refs, theology) each return filtered sections', async () => {
-      for (const catCode of ['bible', 'commentaries', 'refs', 'theology']) {
-        const secs = await getSections(catCode);
+      for (const cat of cats) {
+        const secs = await getSections(cat.code);
         expect(secs.length).toBeGreaterThan(0);
-        // All returned sections belong to the same category
         const catIds = new Set(secs.map((s) => s.category_id));
         expect(catIds.size).toBe(1);
       }
@@ -128,7 +138,7 @@ describe('Bible Section & Resolution Tests', () => {
       expect(secondSearch.results.length).toBeGreaterThan(0);
 
       const artAfterClear = await getArticle({ book: 'سفر الخروج', ch: 2 });
-      expect(artAfterClear?.id).toBe(47966);
+      expect(artAfterClear?.chapter_num).toBe(2);
     });
 
     it('decodes double- and deeply-escaped HTML entities and enriches getSections() with category_title', async () => {
@@ -137,9 +147,9 @@ describe('Bible Section & Resolution Tests', () => {
         decodeHtmlEntities('&amp;amp;amp;amp;amp;amp;amp;amp;amp;amp;amp;quot;اختبار&amp;amp;amp;amp;amp;amp;amp;amp;amp;amp;amp;quot;')
       ).toBe('"اختبار"');
       const secs = await getSections();
-      const sec04 = secs.find((s) => s.code === 'sec-04');
-      expect(sec04).toBeDefined();
-      expect(sec04?.category_title).toBe('المعاجم والأطلس والتاريخ');
+      const atlas = secs.find((s) => s.code === 'sec-06-ot');
+      expect(atlas).toBeDefined();
+      expect(atlas?.category_title).toBe('أطلس الكتاب المقدس');
     });
   });
 });

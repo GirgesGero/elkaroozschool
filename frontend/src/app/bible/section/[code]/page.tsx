@@ -9,7 +9,11 @@ import {
   type BibleSection,
   type BibleSectionArticleSummary 
 } from '@/lib/api/bible';
-import { ENCYCLOPEDIA_SECTIONS } from '@/lib/bible/encyclopedia-sections';
+import {
+  ENCYCLOPEDIA_SECTIONS,
+  LEGACY_CATEGORY_ALIASES,
+  LEGACY_SECTION_ALIASES,
+} from '@/lib/bible/encyclopedia-sections';
 import { ArrowRight, BookOpen, ChevronLeft, Loader2, Search, Grid, List, ChevronRight, FileText } from 'lucide-react';
 import SmartHeader from '@/components/SmartHeader';
 import SmartBottomNav from '@/components/SmartBottomNav';
@@ -115,8 +119,12 @@ function SectionBrowserContent() {
     try {
       const allSections = await getBibleSections();
       if (requestId !== sectionRequestRef.current) return;
+      const normalizedCode =
+        LEGACY_SECTION_ALIASES[categoryCode] ??
+        LEGACY_CATEGORY_ALIASES[categoryCode] ??
+        categoryCode;
       const directMatch = allSections.find(
-        (s) => s.code === categoryCode || String(s.id) === categoryCode
+        (s) => s.code === normalizedCode || String(s.id) === normalizedCode
       );
 
       let categorySections: BibleSection[] = [];
@@ -128,9 +136,9 @@ function SectionBrowserContent() {
         categorySections = await getBibleSections(parentCat?.code);
         initialSection = directMatch;
       } else {
-        categorySections = await getBibleSections(categoryCode);
+        categorySections = await getBibleSections(normalizedCode);
         if (categorySections.length === 0) {
-          const encGroup = ENCYCLOPEDIA_SECTIONS.find((g) => g.id === categoryCode);
+          const encGroup = ENCYCLOPEDIA_SECTIONS.find((g) => g.id === normalizedCode);
           if (encGroup) {
             categorySections = encGroup.sectionCodes
               .map((code) => allSections.find((s) => s.code === code))
@@ -282,7 +290,11 @@ function SectionBrowserContent() {
     );
   }
 
-  const encGroup = ENCYCLOPEDIA_SECTIONS.find((g) => g.id === categoryCode);
+  const normalizedCategoryCode =
+    LEGACY_CATEGORY_ALIASES[categoryCode] ??
+    LEGACY_SECTION_ALIASES[categoryCode] ??
+    categoryCode;
+  const encGroup = ENCYCLOPEDIA_SECTIONS.find((g) => g.id === normalizedCategoryCode);
   const rawCatTitle =
     encGroup?.title ||
     selectedSection?.category_title ||

@@ -63,7 +63,7 @@ export default function GroupDashboardCards({ onSelectGroup }: GroupDashboardCar
         groupIds.forEach((gId, idx) => {
           const { data, error } = responses[idx];
           if (data && !error) {
-            results[gId] = data as GroupSummary;
+            results[gId] = data as unknown as GroupSummary;
           } else {
             results[gId] = {
               group_id: gId,

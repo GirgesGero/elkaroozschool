@@ -72,6 +72,7 @@ export default function ServantProfileDrawer({
 
   useEffect(() => {
     if (!isOpen || !servantId) return;
+    const activeServantId = servantId;
     let cancelled = false;
 
     async function loadServant() {
@@ -81,7 +82,7 @@ export default function ServantProfileDrawer({
       const supabase = createClient();
 
       // 1. Fetch Profile
-      const { data: prof } = await supabase.from('profiles').select('*').eq('id', servantId).single();
+      const { data: prof } = await supabase.from('profiles').select('*').eq('id', activeServantId).single();
       if (cancelled) return;
 
       if (prof) {
@@ -95,7 +96,7 @@ export default function ServantProfileDrawer({
         const { data: perms } = await supabase
           .from('servant_permissions')
           .select('permission_id')
-          .eq('profile_id', servantId);
+          .eq('profile_id', activeServantId);
 
         if (cancelled) return;
         if (perms) {
@@ -106,7 +107,7 @@ export default function ServantProfileDrawer({
         const { data: sec } = await supabase
           .from('group_secretariat')
           .select('*')
-          .eq('profile_id', servantId)
+          .eq('profile_id', activeServantId)
           .eq('group_id', p.group_id)
           .eq('is_active', true)
           .maybeSingle();
@@ -154,11 +155,14 @@ export default function ServantProfileDrawer({
         const { data: saveResult, error: saveError } = await supabase.rpc('update_servant_profile_and_permissions', {
           p_profile_id: servantId,
           p_full_name: editFullName.trim(),
-          p_phone: editPhone.trim() || null,
+          p_phone: editPhone.trim(),
           p_group_id: targetGroup,
           p_permission_ids: permissions,
         });
-        if (saveError || !saveResult?.updated) throw saveError || new Error('لم يتم حفظ بيانات الخادم.');
+        const saveObj = (saveResult && typeof saveResult === 'object' && !Array.isArray(saveResult) ? saveResult : null) as
+          | { updated?: boolean }
+          | null;
+        if (saveError || !saveObj?.updated) throw saveError || new Error('لم يتم حفظ بيانات الخادم.');
 
         setServant((prev) => (prev ? { ...prev, full_name: editFullName.trim(), phone: editPhone.trim() || null, group_id: targetGroup as any } : null));
         setIsEditing(false);

@@ -31,7 +31,13 @@ class BibleDataService
 
     public function __construct(?string $version = null)
     {
-        $this->version = $version ?: (getenv('GOOGLE_DRIVE_DATASET_VERSION') ?: 'v1');
+        $configuredVersion = $version ?: (getenv('GOOGLE_DRIVE_DATASET_VERSION') ?: '');
+        if ($configuredVersion !== '') {
+            $this->version = $configuredVersion;
+        } else {
+            $v2Path = AppRoot::path('storage/bible-dataset/v2');
+            $this->version = is_dir($v2Path) ? 'v2' : 'v1';
+        }
         $this->datasetPath = AppRoot::path("storage/bible-dataset/{$this->version}");
         $this->cachePath = AppRoot::path("storage/cache/bible/{$this->version}");
         

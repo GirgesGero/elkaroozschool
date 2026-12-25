@@ -246,6 +246,70 @@ body.bible-theme-sepia {
   color: var(--accent);
 }
 
+/* Rich DOCX-to-HTML elements inside the EnhancedArticleView */
+.bible-article .doc-table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+  margin: 1.75rem 0;
+  border-radius: 14px;
+  border: 1px solid var(--border-card, var(--border));
+}
+
+.bible-article .doc-table {
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+}
+
+.bible-article .doc-figure {
+  margin: 2rem auto;
+  text-align: center;
+}
+
+.bible-article .doc-image {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+  border-radius: 16px;
+  border: 1px solid var(--border-card, var(--border));
+  box-shadow: var(--shadow-card-elevated, 0 8px 24px rgba(0, 0, 0, 0.2));
+}
+
+.bible-article .doc-align-center {
+  text-align: center !important;
+}
+
+.bible-article .doc-align-left {
+  text-align: left !important;
+  direction: ltr !important;
+}
+
+.bible-article .verse-p {
+  margin-bottom: 0.9rem;
+  line-height: var(--bible-line-height, 2.1);
+}
+
+.bible-article .verse-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  padding: 0 0.45rem;
+  margin-left: 0.45rem;
+  border-radius: 0.5rem;
+  background-color: rgba(197, 160, 89, 0.16);
+  color: var(--brand-gold-text, #c29938);
+  font-weight: 800;
+  font-size: 0.82em;
+}
+
+.bible-article .verse-p[dir='ltr'] .verse-num {
+  margin-left: 0;
+  margin-right: 0.45rem;
+}
+
 /* تحسين المقالات القصيرة */
 .related-articles {
   margin-top: 3rem;

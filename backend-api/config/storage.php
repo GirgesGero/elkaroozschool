@@ -37,6 +37,6 @@ return [
         'books'      => ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'],
         'research'   => ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'],
         'pdf'        => ['application/pdf'],
-        'general'    => ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf', 'audio/mpeg', 'audio/mp3', 'audio/wav'],
+        'general'    => ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf', 'audio/mpeg', 'audio/mp3', 'audio/wav', 'text/csv', 'text/plain', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
     ],
 ];

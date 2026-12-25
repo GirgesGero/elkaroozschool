@@ -119,12 +119,11 @@ class RpcApiController
                 case 'grant_system_admin':
                 case 'revoke_system_admin':
                 case 'admin_set_general_secretariat':
-                    $this->manageSystemRole($functionName, $params, $userRole);
+                    $this->manageSystemRole($functionName, $params, $userRole, $userId);
                     break;
 
                 default:
-                    // Generic fallback for unknown functions: returns empty data safely
-                    Response::success([], "RPC function {$functionName} executed");
+                    Response::error("الإجراء المطلوب غير مدعوم ({$functionName})", 'RPC_NOT_FOUND', 404);
                     break;
             }
         } catch (\Throwable $e) {
@@ -586,20 +585,65 @@ class RpcApiController
         Response::success(true);
     }
 
-    private function manageSystemRole(string $action, array $params, string $role): void
+    private function manageSystemRole(string $action, array $params, string $role, ?string $actorId = null): void
     {
         if ($role !== 'admin') {
             Response::error('مطلوب صلاحية مسؤول النظام', 'FORBIDDEN', 403);
+            return;
         }
-        $targetId = $params['p_user_id'] ?? ($params['user_id'] ?? null);
-        if (!$targetId) Response::error('معرف المستخدم مطلوب', 'VALIDATION_ERROR', 400);
+        $targetId = $params['p_target_profile_id'] ?? ($params['p_profile_id'] ?? ($params['p_user_id'] ?? ($params['user_id'] ?? null)));
+        if (!$targetId) {
+            Response::error('معرف المستخدم مطلوب', 'VALIDATION_ERROR', 400);
+            return;
+        }
 
         if ($action === 'grant_system_admin') {
             $this->db->execute("UPDATE profiles SET role_id = 'admin' WHERE id = ?", [$targetId]);
             $this->db->execute("UPDATE auth_users SET role = 'admin' WHERE id = ?", [$targetId]);
         } elseif ($action === 'revoke_system_admin') {
-            $this->db->execute("UPDATE profiles SET role_id = 'servant' WHERE id = ?", [$targetId]);
-            $this->db->execute("UPDATE auth_users SET role = 'servant' WHERE id = ?", [$targetId]);
+            $remainingAdmins = (int)($this->db->fetchOne(
+                "SELECT COUNT(*) as c FROM profiles WHERE role_id = 'admin' AND is_active = 1 AND deleted_at IS NULL AND id != ?",
+                [$targetId]
+            )['c'] ?? 0);
+            if ($remainingAdmins < 1) {
+                Response::error('لا يمكن سحب صلاحية آخر مدير نظام نشط في المنصة', 'LAST_ADMIN_PROTECTED', 409);
+                return;
+            }
+            $demoteRole = (string)($params['p_demote_to_role'] ?? 'servant');
+            if (!in_array($demoteRole, ['supervisor', 'servant', 'secretariat'], true)) {
+                $demoteRole = 'servant';
+            }
+            $this->db->execute("UPDATE profiles SET role_id = ? WHERE id = ?", [$demoteRole, $targetId]);
+            $this->db->execute("UPDATE auth_users SET role = ? WHERE id = ?", [$demoteRole, $targetId]);
+        } elseif ($action === 'admin_set_general_secretariat') {
+            $enabled = array_key_exists('p_enabled', $params) ? (bool)$params['p_enabled'] : true;
+            $permIds = is_array($params['p_permission_ids'] ?? null) ? $params['p_permission_ids'] : [];
+            $existing = $this->db->fetchOne(
+                "SELECT profile_id FROM general_secretariat_members WHERE profile_id = ? LIMIT 1",
+                [$targetId]
+            );
+            if ($existing) {
+                $this->db->execute(
+                    "UPDATE general_secretariat_members SET is_active = ? WHERE profile_id = ?",
+                    [$enabled ? 1 : 0, $targetId]
+                );
+            } elseif ($enabled) {
+                $this->db->execute(
+                    "INSERT INTO general_secretariat_members (profile_id, appointed_by, is_active) VALUES (?, ?, 1)",
+                    [$targetId, $actorId]
+                );
+            }
+            $this->db->execute("DELETE FROM general_secretariat_permissions WHERE profile_id = ?", [$targetId]);
+            if ($enabled) {
+                foreach ($permIds as $permId) {
+                    if (is_string($permId) && $permId !== '') {
+                        $this->db->execute(
+                            "INSERT INTO general_secretariat_permissions (id, profile_id, permission_id, granted_by) VALUES (?, ?, ?, ?)",
+                            [$this->generateUuid(), $targetId, $permId, $actorId]
+                        );
+                    }
+                }
+            }
         }
         Response::success(true);
     }

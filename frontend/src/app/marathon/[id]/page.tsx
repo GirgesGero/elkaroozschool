@@ -111,16 +111,17 @@ export default function MarathonPlayerPage() {
               p_trainee_id: user.id,
             });
 
-            if (state) {
-              setIsCompleted(state.is_completed || false);
+            if (state && typeof state === 'object' && !Array.isArray(state)) {
+              const stateObj = state as { is_completed?: boolean; answers?: Array<{ question_id: string; is_reopened?: boolean; selected_answer_id?: string }> };
+              setIsCompleted(Boolean(stateObj.is_completed));
               const ansMap = new Map();
-              if (state.answers) {
-                state.answers.forEach((a: any) => ansMap.set(a.question_id, a));
+              if (Array.isArray(stateObj.answers)) {
+                stateObj.answers.forEach((a) => ansMap.set(a.question_id, a));
               }
               setAnswersMap(ansMap);
 
               // Set current question index to next unanswered question
-              if (!state.is_completed) {
+              if (!stateObj.is_completed) {
                 const firstUnanswered = mappedQ.findIndex((q) => !ansMap.has(q.id) || ansMap.get(q.id).is_reopened);
                 if (firstUnanswered !== -1) {
                   setCurrentQIndex(firstUnanswered);
@@ -177,8 +178,11 @@ export default function MarathonPlayerPage() {
       setSelectedOptionId(null);
 
       // Check if marathon completed
+      const submitRes = (res && typeof res === 'object' && !Array.isArray(res) ? res : null) as
+        | { is_completed?: boolean }
+        | null;
       const allAnswered = questions.length > 0 && questions.every((q) => nextAnswers.has(q.id) && !nextAnswers.get(q.id)?.is_reopened);
-      if (res?.is_completed || allAnswered) {
+      if (submitRes?.is_completed || allAnswered) {
         setIsCompleted(true);
       } else {
         // Look for the next unanswered question starting after current index

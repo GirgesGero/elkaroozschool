@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { X, ChevronLeft } from 'lucide-react';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
+import { canAccessPath } from '@/lib/auth/routeAccess';
 import {
   PRIMARY_NAV,
   SECONDARY_NAV,
@@ -17,6 +18,7 @@ interface NavDrawerProps {
   open: boolean;
   onClose: () => void;
   canAdmin: boolean;
+  userRole?: string | null;
   onOpenProfile?: () => void;
 }
 
@@ -28,6 +30,7 @@ export default function NavDrawer({
   open,
   onClose,
   canAdmin,
+  userRole,
   onOpenProfile,
 }: NavDrawerProps) {
   const pathname = usePathname();
@@ -166,7 +169,7 @@ export default function NavDrawer({
           {PRIMARY_NAV.map(renderRow)}
 
           <SectionLabel>المزيد</SectionLabel>
-          {SECONDARY_NAV.filter((s) => !PRIMARY_NAV.some((p) => p.href === s.href)).map(renderRow)}
+          {SECONDARY_NAV.filter((s) => !PRIMARY_NAV.some((p) => p.href === s.href) && (!userRole || canAccessPath(userRole, s.href))).map(renderRow)}
 
           {canAdmin && (
             <>

@@ -336,6 +336,33 @@ check('the packaged AtomicRestoreService calls the real restore, not a refusal',
       && str_contains($restoreSvcBody, 'DatabaseRestoreService')
       && !str_contains($restoreSvcBody, 'restore_sql_endpoint'));
 
+// Stage 1-5 checks inside packaged archive (parity with scripts/package_zip.py)
+$zipCheck3 = new ZipArchive();
+if ($zipCheck3->open($outFile) === true) {
+    $jwtMw = (string) $zipCheck3->getFromName('src/Middleware/JwtAuthMiddleware.php');
+    $extractorSrc = (string) $zipCheck3->getFromName('src/Services/ArchiveExtractor.php');
+    $storageCtrlSrc = (string) $zipCheck3->getFromName('src/Controllers/StorageController.php');
+    $importCtrlSrc = (string) $zipCheck3->getFromName('src/Controllers/ImportController.php');
+    $packagedRestore = (string) $zipCheck3->getFromName('src/Services/AtomicRestoreService.php');
+    $zipCheck3->close();
+
+    check('Stage 1 GET /backup/download/{uuid} route is packaged in index.php',
+          str_contains($indexBody, '#^/backup/download/'));
+    check('Stage 1 general_secretariat_permissions loading is packaged in JwtAuthMiddleware.php',
+          str_contains($jwtMw, 'general_secretariat_permissions'));
+    check('Stage 4 isSafeArchiveMember guard is packaged in ArchiveExtractor.php',
+          str_contains($extractorSrc, 'isSafeArchiveMember'));
+    check('Stage 5 upload role & permission hardening is packaged in StorageController.php',
+          str_contains($storageCtrlSrc, 'PERMISSION_REQUIRED')
+          && str_contains($storageCtrlSrc, "'mp3' => 'MANAGE_LECTURES'"));
+    $incomingParts = explode('private function incomingFiles', $packagedRestore, 2);
+    $incomingFn = isset($incomingParts[1]) ? explode('private function rollback', $incomingParts[1], 2)[0] : '';
+    check('Stage 5 AtomicRestoreService incomingFiles uses $f->isLink() without undefined $item',
+          str_contains($incomingFn, '$f->isLink()') && !str_contains($incomingFn, '$item->'));
+    check('Stage 5 ImportController passes raw array_values($batch) without double json_encode',
+          str_contains($importCtrlSrc, 'array_values($batch)') && !str_contains($importCtrlSrc, 'json_encode($batch'));
+}
+
 // The guard must deny PHP, and the grant for index.php must come after it.
 $guard = (string) file_get_contents($rootTemplate);
 $denyPos  = strpos($guard, '<FilesMatch "\.php$">');

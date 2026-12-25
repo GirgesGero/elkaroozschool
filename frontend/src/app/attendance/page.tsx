@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
+import { fetchMyCapabilities } from '@/repositories/capabilities.repo';
 import { explainDbError } from '@/lib/errors/db';
 import { AttendanceService } from '@/lib/attendance/service';
 import SmartHeader from '@/components/SmartHeader';
@@ -56,6 +57,7 @@ interface TraineeAttendanceRow {
 export default function AttendancePage() {
   const router = useRouter();
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [isGroupSecMember, setIsGroupSecMember] = useState(false);
   const [selectedGroupId, setSelectedGroupId] = useState<number>(1);
   const [sessions, setSessions] = useState<AttendanceSession[]>([]);
   const [selectedSessionId, setSelectedSessionId] = useState<string>('');
@@ -153,7 +155,7 @@ export default function AttendancePage() {
         if (reqId !== sessionLoadSeqRef.current) return;
 
         if (sessList && sessList.length > 0) {
-          setSessions(sessList);
+          setSessions(sessList as AttendanceSession[]);
           setSelectedSessionId(sessList[0].id);
           await loadSessionTrainees(sessList[0].id, targetGroupId, reqId);
         } else {
@@ -192,6 +194,8 @@ export default function AttendancePage() {
         if (userProfile) {
           const prof = userProfile as Profile;
           setProfile(prof);
+          const caps = await fetchMyCapabilities(supabase);
+          setIsGroupSecMember(caps.is_group_secretariat);
           const defaultGroup = prof.group_id || 1;
           setSelectedGroupId(defaultGroup);
 
@@ -236,7 +240,7 @@ export default function AttendancePage() {
   const currentSession = sessions.find((s) => s.id === selectedSessionId);
   const isSessionLocked = currentSession?.status === 'LOCKED';
   const isAuthorized = Boolean(
-    profile && (isAdminOrSuper || (profile.role_id === 'secretariat' && profile.group_id === selectedGroupId))
+    profile && (isAdminOrSuper || ((profile.role_id === 'secretariat' || isGroupSecMember) && profile.group_id === selectedGroupId))
   );
   const isWindowOpen = Boolean(currentSession && AttendanceService.isWithinWindow(currentSession));
   const canRecordSession = isAuthorized && !isSessionLocked && isWindowOpen;

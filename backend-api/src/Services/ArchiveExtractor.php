@@ -46,13 +46,13 @@ final class ArchiveExtractor {
      * than this to be usable for filling a disk -- it needs to be repetitive, which is
      * what the ratio cap below catches.
      */
-    public const MAX_TOTAL_BYTES = 1024 * 1024 * 1024; // 1 GiB
+    public const MAX_TOTAL_BYTES = 4 * 1024 * 1024 * 1024; // 4 GiB
 
     /** Largest single member, in bytes. Guards one enormous blob inside an otherwise small archive. */
-    public const MAX_ENTRY_BYTES = 256 * 1024 * 1024; // 256 MiB
+    public const MAX_ENTRY_BYTES = 512 * 1024 * 1024; // 512 MiB
 
-    /** Largest number of members. A real backup is tens of files. */
-    public const MAX_ENTRIES = 5000;
+    /** Largest number of members. Sized to cover school operational assets while blocking entry-count bombs. */
+    public const MAX_ENTRIES = 25000;
 
     /**
      * Highest tolerated compression ratio: uncompressed / compressed.

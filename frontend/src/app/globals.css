@@ -797,6 +797,137 @@
     border: 1px solid rgba(197, 160, 89, 0.25);
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
   }
+
+  /* v2 Rich DOCX-to-HTML Semantic Formatting Classes (theme-adaptive) */
+  .doc-heading {
+    margin-top: 2.25rem;
+    margin-bottom: 1rem;
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: var(--brand-gold-text);
+    line-height: 1.45;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border-card);
+    scroll-margin-top: 5rem;
+  }
+
+  .doc-align-center {
+    text-align: center !important;
+  }
+
+  .doc-align-left {
+    text-align: left !important;
+    direction: ltr !important;
+  }
+
+  .doc-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    margin: 1.5rem 0;
+    border-radius: 14px;
+    border: 1px solid var(--border-card);
+    background-color: var(--bg-card);
+  }
+
+  .doc-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95em;
+  }
+
+  .doc-table th,
+  .doc-table td {
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--border-subtle);
+    vertical-align: top;
+    text-align: right;
+  }
+
+  .doc-table th {
+    background-color: var(--bg-nav);
+    color: var(--brand-gold-text);
+    font-weight: 700;
+  }
+
+  .doc-figure {
+    margin: 1.75rem auto;
+    text-align: center;
+  }
+
+  .doc-image {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+    border-radius: 16px;
+    border: 1px solid var(--border-card);
+    box-shadow: var(--shadow-card-elevated);
+  }
+
+  .doc-list {
+    margin: 1rem 0 1.5rem;
+    padding-right: 1.75rem;
+    line-height: 2;
+  }
+
+  ul.doc-list {
+    list-style-type: disc;
+  }
+
+  ol.doc-list {
+    list-style-type: decimal;
+  }
+
+  .doc-list li {
+    margin-bottom: 0.5rem;
+  }
+
+  .doc-highlight {
+    background-color: var(--selection-bg);
+    color: var(--selection-text);
+    padding: 0.05rem 0.25rem;
+    border-radius: 4px;
+  }
+
+  .doc-color-red {
+    color: #b42318;
+  }
+  .theme-dark .doc-color-red,
+  .theme-luxury .doc-color-red {
+    color: #f87171;
+  }
+
+  .doc-color-blue {
+    color: #1d4ed8;
+  }
+  .theme-dark .doc-color-blue,
+  .theme-luxury .doc-color-blue {
+    color: #60a5fa;
+  }
+
+  .doc-color-green {
+    color: #15803d;
+  }
+  .theme-dark .doc-color-green,
+  .theme-luxury .doc-color-green {
+    color: #4ade80;
+  }
+
+  .doc-color-gold {
+    color: var(--brand-gold-text);
+  }
+
+  .doc-color-purple {
+    color: #7e22ce;
+  }
+  .theme-dark .doc-color-purple,
+  .theme-luxury .doc-color-purple {
+    color: #c084fc;
+  }
+
+  .doc-color-muted {
+    color: var(--text-muted);
+  }
 }
 
 @layer utilities {

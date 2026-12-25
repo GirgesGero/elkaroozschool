@@ -187,6 +187,7 @@ export default function SmartBottomNav({
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         canAdmin={!!isAdminOrSuper}
+        userRole={profile?.role_id}
         onOpenProfile={() => profile && onOpenProfile(profile.id, profile.role_id)}
       />
     </>

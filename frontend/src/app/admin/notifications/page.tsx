@@ -39,7 +39,7 @@ interface DailyVerseItem {
   reference: string;
   display_order: number;
   is_sent: boolean;
-  last_sent_date?: string;
+  last_sent_date?: string | null;
 }
 
 export default function AdminNotificationsPage() {
@@ -171,14 +171,18 @@ export default function AdminNotificationsPage() {
       });
       if (error) throw error;
 
-      if (data?.success) {
+      const result = (data && typeof data === 'object' && !Array.isArray(data) ? data : null) as
+        | { success?: boolean; reference?: string; recipients_count?: number; message?: string }
+        | null;
+
+      if (result?.success) {
         setStatusMsg({
           type: 'success',
-          text: `تم توزيع آية اليوم (${data.reference}) بنجاح على ${data.recipients_count} مستخدم!`
+          text: `تم توزيع آية اليوم (${result.reference ?? ''}) بنجاح على ${result.recipients_count ?? 0} مستخدم!`
         });
         void fetchData();
       } else {
-        setStatusMsg({ type: 'error', text: data?.message || 'تعذر إرسال الآية' });
+        setStatusMsg({ type: 'error', text: result?.message || 'تعذر إرسال الآية' });
       }
     } catch (err) {
       setStatusMsg({ type: 'error', text: explainDbError(err) });
@@ -194,9 +198,13 @@ export default function AdminNotificationsPage() {
       const { data, error } = await supabase.rpc('trigger_birthday_notifications');
       if (error) throw error;
 
+      const result = (data && typeof data === 'object' && !Array.isArray(data) ? data : null) as
+        | { total_notifications?: number }
+        | null;
+
       setStatusMsg({
         type: 'success',
-        text: `تم فحص أعياد الميلاد وإرسال ${data?.total_notifications ?? 0} إشعار بنجاح!`
+        text: `تم فحص أعياد الميلاد وإرسال ${result?.total_notifications ?? 0} إشعار بنجاح!`
       });
     } catch (err) {
       setStatusMsg({ type: 'error', text: explainDbError(err) });

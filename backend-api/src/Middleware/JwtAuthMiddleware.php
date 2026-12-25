@@ -57,6 +57,16 @@ class JwtAuthMiddleware {
                     if ($profileResolver !== null) {
                         // Explicit seam for deterministic authorization tests.
                         $profile = $profileResolver($userId);
+                    } elseif (getenv('ENABLE_SELF_HOSTED_DB_API') === 'true') {
+                        $mysql = \App\Database\MySQL::getInstance();
+                        $row = $mysql->fetchOne(
+                            'SELECT id, role_id, group_id, is_active, deleted_at FROM profiles WHERE id = ? LIMIT 1',
+                            [$userId]
+                        );
+                        if ($row) {
+                            $row['is_active'] = ((int)($row['is_active'] ?? 0) === 1) || ($row['is_active'] === true);
+                        }
+                        $profile = $row ?: null;
                     } else {
                         $profileRes = (new \App\Services\SupabaseClient())->query(
                             'profiles?id=eq.' . rawurlencode($userId) . '&select=id,role_id,group_id,is_active,deleted_at'
@@ -88,6 +98,34 @@ class JwtAuthMiddleware {
                         $rawServantPerms = $profile['servant_permissions'] ?? [];
                         if (is_array($rawServantPerms)) {
                             $servantPermissions = array_values(array_filter(array_map('strval', $rawServantPerms)));
+                        }
+                    } elseif (getenv('ENABLE_SELF_HOSTED_DB_API') === 'true' && $profile['role_id'] !== 'admin' && $profile['role_id'] !== 'trainee') {
+                        $mysql = \App\Database\MySQL::getInstance();
+                        $memberRow = $mysql->fetchOne(
+                            'SELECT profile_id FROM general_secretariat_members WHERE profile_id = ? AND is_active = 1 LIMIT 1',
+                            [$userId]
+                        );
+                        if ($memberRow) {
+                            $permRows = $mysql->fetchAll(
+                                'SELECT permission_id FROM general_secretariat_permissions WHERE profile_id = ?',
+                                [$userId]
+                            );
+                            foreach ($permRows as $permRow) {
+                                if (!empty($permRow['permission_id'])) {
+                                    $generalSecretariatPermissions[] = (string) $permRow['permission_id'];
+                                }
+                            }
+                        }
+                        if (in_array($profile['role_id'], ['supervisor', 'servant', 'secretariat'], true)) {
+                            $srvPermRows = $mysql->fetchAll(
+                                'SELECT permission_id FROM servant_permissions WHERE profile_id = ?',
+                                [$userId]
+                            );
+                            foreach ($srvPermRows as $permRow) {
+                                if (!empty($permRow['permission_id'])) {
+                                    $servantPermissions[] = (string) $permRow['permission_id'];
+                                }
+                            }
                         }
                     } elseif ($profile['role_id'] !== 'admin' && $profile['role_id'] !== 'trainee') {
                         $supabaseClient = new \App\Services\SupabaseClient();
@@ -232,7 +270,11 @@ class JwtAuthMiddleware {
         $expectedUrl = rtrim((string)($config['url'] ?? ''), '/');
         if ($expectedUrl !== '' && isset($claims['iss']) && trim((string)$claims['iss']) !== '') {
             $iss = rtrim((string)$claims['iss'], '/');
-            if ($iss !== $expectedUrl . '/auth/v1') {
+            $selfHostedIss = rtrim((string)(getenv('APP_URL') ?: ''), '/');
+            $validSelfHostedIss = getenv('ENABLE_SELF_HOSTED_DB_API') === 'true'
+                && $selfHostedIss !== ''
+                && $iss === $selfHostedIss;
+            if ($iss !== $expectedUrl . '/auth/v1' && !$validSelfHostedIss) {
                 throw new \UnexpectedValueException('Invalid JWT issuer claim');
             }
         }

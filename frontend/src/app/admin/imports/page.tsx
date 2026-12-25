@@ -74,6 +74,46 @@ function parseCsvLine(line: string): string[] {
   return result;
 }
 
+const GROUP_ID_TO_NAME: Record<number, string> = {
+  1: 'الفرقة الأولى',
+  2: 'الفرقة الثانية',
+  3: 'الفرقة الثالثة',
+};
+
+const ALLOWED_GROUP_NAMES = new Set(Object.values(GROUP_ID_TO_NAME));
+
+function normalizeCsvHeader(rawHeader: string): string {
+  const key = rawHeader.replace(/^["']|["']$/g, '').trim().toLowerCase();
+  switch (key) {
+    case 'username':
+      return 'username';
+    case 'full_name':
+    case 'fullname':
+      return 'full_name';
+    case 'phone':
+      return 'phone';
+    case 'father_name':
+    case 'fathername':
+    case 'confession_father':
+      return 'father_name';
+    case 'group_name':
+    case 'groupname':
+      return 'group_name';
+    case 'group_id':
+    case 'groupid':
+      return 'group_id';
+    case 'birth_date':
+    case 'birthdate':
+      return 'birth_date';
+    case 'address':
+      return 'address';
+    case 'password':
+      return 'password';
+    default:
+      return key;
+  }
+}
+
 export default function AdminImportsPage() {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
@@ -144,6 +184,61 @@ export default function AdminImportsPage() {
     void fetchData();
   }, [fetchData]);
 
+  const normalizeAndValidateRows = (headers: string[], rawDataRows: string[][]) => {
+    const normalizedHeaders = headers.map(normalizeCsvHeader);
+    const rows: any[] = [];
+    const errors: { row: number; error: string }[] = [];
+
+    for (let i = 0; i < rawDataRows.length; i++) {
+      const values = rawDataRows[i];
+      const rowObj: any = {};
+      normalizedHeaders.forEach((h, idx) => {
+        if (h) rowObj[h] = (values[idx] ?? '').trim();
+      });
+
+      const rawGroupName = String(rowObj.group_name ?? '').trim();
+      const rawGroupId = String(rowObj.group_id ?? '').trim();
+      if (rawGroupName) {
+        if (!ALLOWED_GROUP_NAMES.has(rawGroupName)) {
+          errors.push({
+            row: i + 1,
+            error: 'الفرقة الدراسية غير صالحة؛ استخدم الفرقة الأولى أو الثانية أو الثالثة أو 1/2/3',
+          });
+        } else {
+          rowObj.group_name = rawGroupName;
+        }
+      } else if (rawGroupId) {
+        const numericGroup = Number(rawGroupId);
+        if (!Number.isInteger(numericGroup) || !GROUP_ID_TO_NAME[numericGroup]) {
+          errors.push({
+            row: i + 1,
+            error: 'الفرقة الدراسية غير صالحة؛ استخدم الفرقة الأولى أو الثانية أو الثالثة أو 1/2/3',
+          });
+        } else {
+          rowObj.group_name = GROUP_ID_TO_NAME[numericGroup];
+        }
+      }
+
+      // Validation
+      if (!rowObj.username || rowObj.username.length < 3) {
+        errors.push({ row: i + 1, error: 'اسم المستخدم غير صالح أو مفقود (3 أحرف على الأقل)' });
+      }
+      if (!rowObj.full_name) {
+        errors.push({ row: i + 1, error: 'الاسم بالكامل مطلوب' });
+      }
+
+      rows.push(rowObj);
+    }
+
+    setParsedRows(rows);
+    setPreviewStats({
+      total: rows.length,
+      newCount: rows.length,
+      updatedCount: 0,
+      errors,
+    });
+  };
+
   const handleParseCsv = (content: string) => {
     setCsvText(content);
     setStatusMsg(null);
@@ -159,43 +254,55 @@ export default function AdminImportsPage() {
         return;
       }
 
-      const headers = parseCsvLine(lines[0]).map((h) => h.replace(/^["']|["']$/g, '').trim());
-      const rows: any[] = [];
-      const errors: { row: number; error: string }[] = [];
-
-      for (let i = 1; i < lines.length; i++) {
-        const values = parseCsvLine(lines[i]);
-        const rowObj: any = {};
-        headers.forEach((h, idx) => {
-          rowObj[h] = values[idx] ?? '';
-        });
-
-        // Validation
-        if (!rowObj.username || rowObj.username.length < 3) {
-          errors.push({ row: i, error: 'اسم المستخدم غير صالح أو مفقود (3 أحرف على الأقل)' });
-        }
-        if (!rowObj.full_name) {
-          errors.push({ row: i, error: 'الاسم بالكامل مطلوب' });
-        }
-
-        rows.push(rowObj);
-      }
-
-      setParsedRows(rows);
-      setPreviewStats({
-        total: rows.length,
-        newCount: rows.length,
-        updatedCount: 0,
-        errors
-      });
+      const headers = parseCsvLine(lines[0]);
+      const dataRows = lines.slice(1).map((line) => parseCsvLine(line));
+      normalizeAndValidateRows(headers, dataRows);
     } catch (err: any) {
       setStatusMsg({ type: 'error', text: 'فشل معالجة صيغة CSV: ' + err.message });
     }
   };
 
-  const handleCsvFileUpload = (file: File | null) => {
+  const handleCsvFileUpload = async (file: File | null) => {
     if (!file) return;
     setFilename(file.name);
+    setStatusMsg(null);
+    if (file.name.toLowerCase().endsWith('.xlsx')) {
+      try {
+        const ExcelJS = (await import('exceljs')).default;
+        const workbook = new ExcelJS.Workbook();
+        await workbook.xlsx.load(await file.arrayBuffer());
+        const sheet = workbook.worksheets[0];
+        if (!sheet || sheet.rowCount < 2) {
+          setParsedRows([]);
+          setPreviewStats(null);
+          setStatusMsg({ type: 'error', text: 'ملف Excel فارغ أو لا يحتوي على صفوف بيانات.' });
+          return;
+        }
+        const matrix: string[][] = [];
+        sheet.eachRow({ includeEmpty: false }, (row) => {
+          const vals = Array.isArray(row.values) ? row.values.slice(1) : [];
+          matrix.push(
+            vals.map((cell) => {
+              if (cell == null) return '';
+              if (cell instanceof Date) return cell.toISOString().split('T')[0];
+              if (typeof cell === 'object' && 'text' in cell) return String((cell as { text?: unknown }).text ?? '');
+              return String(cell).trim();
+            })
+          );
+        });
+        if (matrix.length < 2) {
+          setParsedRows([]);
+          setPreviewStats(null);
+          return;
+        }
+        setCsvText(matrix.map((r) => r.map(csvEscape).join(',')).join('\n'));
+        normalizeAndValidateRows(matrix[0], matrix.slice(1));
+      } catch (err: any) {
+        setStatusMsg({ type: 'error', text: 'تعذر قراءة ملف Excel: ' + (err?.message || 'خطأ غير معروف') });
+      }
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = (ev) => {
       const text = typeof ev.target?.result === 'string' ? ev.target.result : '';
@@ -230,12 +337,22 @@ export default function AdminImportsPage() {
 
       if (error) throw error;
 
-      if (data?.success) {
+      const result = (data && typeof data === 'object' && !Array.isArray(data) ? data : null) as
+        | {
+            success?: boolean;
+            total_rows?: number;
+            new_accounts?: number;
+            updated_accounts?: number;
+            errors?: { row: number; error: string }[];
+          }
+        | null;
+
+      if (result?.success) {
         setStatusMsg({
           type: 'success',
           text: isDryRun
-            ? `تمت المعاينة بنجاح: ${data.total_rows} سجل جاهز للاستيراد`
-            : `تم استيراد ${data.new_accounts} حساب جديد وتحديث ${data.updated_accounts} حساب بنجاح!`
+            ? `تمت المعاينة بنجاح: ${result.total_rows ?? parsedRows.length} سجل جاهز للاستيراد`
+            : `تم استيراد ${result.new_accounts ?? 0} حساب جديد وتحديث ${result.updated_accounts ?? 0} حساب بنجاح!`
         });
         if (!isDryRun) {
           setParsedRows([]);
@@ -247,8 +364,8 @@ export default function AdminImportsPage() {
             prev
               ? {
                   ...prev,
-                  newCount: data.new_accounts ?? prev.newCount,
-                  updatedCount: data.updated_accounts ?? 0,
+                  newCount: result.new_accounts ?? prev.newCount,
+                  updatedCount: result.updated_accounts ?? 0,
                 }
               : null
           );
@@ -259,8 +376,9 @@ export default function AdminImportsPage() {
           type: 'error',
           text: 'فشل الاستيراد لوجود أخطاء في التحقق (All-or-Nothing)'
         });
-        if (data?.errors && data.errors.length > 0) {
-          setPreviewStats((prev) => prev ? { ...prev, errors: data.errors } : null);
+        if (result?.errors && result.errors.length > 0) {
+          const rpcErrors = result.errors;
+          setPreviewStats((prev) => prev ? { ...prev, errors: rpcErrors } : null);
         }
       }
     } catch (err: any) {
@@ -281,8 +399,9 @@ export default function AdminImportsPage() {
     try {
       const { data, error } = await supabase
         .from('profiles')
-        .select('username, full_name, role_id, phone, father_name, birth_date, is_active')
+        .select('username, full_name, role_id, group_id, phone, confession_father, birth_date, address, is_active')
         .eq('role_id', 'trainee')
+        .is('deleted_at', null)
         .order('full_name');
 
       if (error) throw error;
@@ -300,20 +419,24 @@ export default function AdminImportsPage() {
         const workbook = new ExcelJS.Workbook();
         const worksheet = workbook.addWorksheet('المتدربون');
         worksheet.columns = [
-          { header: 'اسم المستخدم', key: 'username', width: 20 },
-          { header: 'الاسم بالكامل', key: 'full_name', width: 30 },
-          { header: 'رقم الهاتف', key: 'phone', width: 18 },
-          { header: 'اسم الأب / المرشد', key: 'father_name', width: 25 },
-          { header: 'تاريخ الميلاد', key: 'birth_date', width: 15 },
-          { header: 'الحالة', key: 'status', width: 12 },
+          { header: 'username', key: 'username', width: 20 },
+          { header: 'full_name', key: 'full_name', width: 30 },
+          { header: 'phone', key: 'phone', width: 18 },
+          { header: 'father_name', key: 'father_name', width: 25 },
+          { header: 'group_name', key: 'group_name', width: 18 },
+          { header: 'birth_date', key: 'birth_date', width: 15 },
+          { header: 'address', key: 'address', width: 30 },
+          { header: 'status', key: 'status', width: 12 },
         ];
         data.forEach((p) => {
           worksheet.addRow({
             username: p.username,
             full_name: p.full_name,
             phone: p.phone || '',
-            father_name: p.father_name || '',
+            father_name: p.confession_father || '',
+            group_name: GROUP_ID_TO_NAME[p.group_id ?? 1] || 'الفرقة الأولى',
             birth_date: p.birth_date || '',
+            address: p.address || '',
             status: p.is_active ? 'نشط' : 'موقوف',
           });
         });
@@ -321,15 +444,17 @@ export default function AdminImportsPage() {
         exportBlob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
         exportFilename = `trainees_export_${Date.now()}.xlsx`;
       } else {
-        const headers = ['username', 'full_name', 'phone', 'father_name', 'birth_date', 'status'];
+        const headers = ['username', 'full_name', 'phone', 'father_name', 'group_name', 'birth_date', 'address', 'status'];
         const csvRows = [headers.map(csvEscape).join(',')];
         data.forEach((p) => {
           csvRows.push([
             p.username,
             p.full_name,
             p.phone || '',
-            p.father_name || '',
+            p.confession_father || '',
+            GROUP_ID_TO_NAME[p.group_id ?? 1] || 'الفرقة الأولى',
             p.birth_date || '',
+            p.address || '',
             p.is_active ? 'نشط' : 'موقوف'
           ].map(csvEscape).join(','));
         });
@@ -348,20 +473,20 @@ export default function AdminImportsPage() {
       setTimeout(() => URL.revokeObjectURL(url), 0);
 
       // Save a copy to Google Drive / Storage in the background if session exists
+      let cloudBackupSucceeded = false;
       try {
         const { data: sessionData } = await supabase.auth.getSession();
         if (sessionData?.session) {
           const formData = new FormData();
           formData.append('file', exportBlob, exportFilename);
           formData.append('folder_type', 'general');
-          formData.append('group_id', '0');
+          formData.append('group_id', '1');
           formData.append('resource_type', 'GENERAL');
           await phpApi('/storage/upload', { formData, session: sessionData.session });
+          cloudBackupSucceeded = true;
         }
       } catch (cloudErr) {
         console.warn('Google Drive backup copy skipped/failed:', cloudErr);
-        setStatusMsg({ type: 'error', text: 'تم تنزيل الملف، لكن فشل حفظ النسخة على التخزين البعيد.' });
-        return;
       }
 
       // Audit export
@@ -370,9 +495,14 @@ export default function AdminImportsPage() {
         p_entity_type: 'profiles',
         p_entity_id: 'export_all',
         p_status: 'SUCCESS',
-        p_details: { rows_count: data.length, format }
+        p_details: { rows_count: data.length, format, cloud_backup: cloudBackupSucceeded }
       });
-      setStatusMsg({ type: 'success', text: `تم تصدير وحفظ كشف المتدربين بنجاح (${format.toUpperCase()})` });
+      setStatusMsg({
+        type: 'success',
+        text: cloudBackupSucceeded
+          ? `تم تصدير وحفظ كشف المتدربين بنجاح (${format.toUpperCase()})`
+          : 'تم تنزيل الملف على جهازك بنجاح (تعذر حفظ نسخة أرشيفية على الخادم البعيد).',
+      });
     } catch (err: unknown) {
       setStatusMsg({ type: 'error', text: explainDbError(err) });
     } finally {
@@ -532,13 +662,13 @@ export default function AdminImportsPage() {
             <div className="flex items-center gap-3 flex-wrap">
               <label className="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-nav border border-line hover:border-success text-xs font-bold text-content transition">
                 <Upload className="w-3.5 h-3.5 text-success" />
-                <span>اختيار ملف CSV من الجهاز</span>
+                <span>اختيار ملف CSV أو Excel</span>
                 <input
                   type="file"
-                  accept=".csv,text/csv"
+                  accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                   className="hidden"
                   onChange={(e) => {
-                    handleCsvFileUpload(e.target.files?.[0] ?? null);
+                    void handleCsvFileUpload(e.target.files?.[0] ?? null);
                     e.target.value = '';
                   }}
                 />

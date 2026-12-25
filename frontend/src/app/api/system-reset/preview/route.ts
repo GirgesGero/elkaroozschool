@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 function backendUrl(path: string): string {
   const configured = process.env.PHP_API_URL || process.env.NEXT_PUBLIC_PHP_API_URL;
@@ -12,6 +12,23 @@ function backendUrl(path: string): string {
 }
 
 export async function POST(request: NextRequest) {
+  const origin = request.headers.get('origin');
+  const expectedHost = request.headers.get('x-forwarded-host') || request.headers.get('host');
+  if (origin && expectedHost) {
+    try {
+      if (new URL(origin).host !== expectedHost) {
+        return NextResponse.json(
+          { status: 'error', code: 'CSRF_ORIGIN_MISMATCH', message: 'مصدر الطلب غير موثوق.' },
+          { status: 403 }
+        );
+      }
+    } catch {
+      return NextResponse.json(
+        { status: 'error', code: 'CSRF_ORIGIN_INVALID', message: 'ترويسة المصدر غير صالحة.' },
+        { status: 403 }
+      );
+    }
+  }
   const authorization = request.headers.get('authorization') || '';
   if (!/^Bearer\s+\S+$/i.test(authorization)) {
     return NextResponse.json({ status: 'error', code: 'UNAUTHORIZED', message: 'المصادقة مطلوبة: التوكن غير موجود' }, { status: 401 });

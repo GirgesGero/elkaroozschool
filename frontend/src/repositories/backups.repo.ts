@@ -1,5 +1,5 @@
-import type { Session, SupabaseClient } from '@supabase/supabase-js';
-import { createClient } from '@/lib/supabase/client';
+import type { Session } from '@supabase/supabase-js';
+import { createClient, type TypedSupabaseClient } from '@/lib/supabase/client';
 import { normalizeBackupRecord, type BackupRecordDTO } from '@/contracts/backups.contract';
 import type { Profile } from '@/types/database';
 
@@ -16,7 +16,7 @@ export interface AdminBackupsContextResult {
  * Loads the current admin profile, active session, and non-deleted backup metadata records.
  */
 export async function fetchAdminBackupsContext(
-  client: SupabaseClient = createClient()
+  client: TypedSupabaseClient = createClient()
 ): Promise<AdminBackupsContextResult> {
   const {
     data: { user },
@@ -74,7 +74,7 @@ export async function fetchAdminBackupsContext(
  */
 export async function getFreshAuthSession(
   fallback: Session | null = null,
-  client: SupabaseClient = createClient()
+  client: TypedSupabaseClient = createClient()
 ): Promise<Session | null> {
   const {
     data: { session },

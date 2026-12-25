@@ -7,6 +7,7 @@ use App\Middleware\JwtAuthMiddleware;
 use App\Middleware\RbacMiddleware;
 use App\Services\ZipEncryptionService;
 use App\Services\AuditLogService;
+use App\Services\ArchiveExtractor;
 use App\Services\SupabaseClient;
 use App\Services\BackupArchiveInspector;
 use App\Services\DatabaseExportService;
@@ -25,9 +26,9 @@ class BackupController {
      * uncompressed size and exhaust disk during extraction.
      */
     private const MAX_ARCHIVE_BYTES      = 2048 * 1024 * 1024;  // 2 GB compressed
-    private const MAX_EXPANDED_BYTES     = 8 * 1024 * 1024 * 1024; // 8 GB uncompressed
-    private const MAX_ENTRY_COUNT        = 500000;
-    private const MAX_RATIO              = 200;   // uncompressed:compressed
+    private const MAX_EXPANDED_BYTES     = ArchiveExtractor::MAX_TOTAL_BYTES;
+    private const MAX_ENTRY_COUNT        = ArchiveExtractor::MAX_ENTRIES;
+    private const MAX_RATIO              = ArchiveExtractor::MAX_COMPRESSION_RATIO;   // uncompressed:compressed
 
     public function create(): void {
         $user = JwtAuthMiddleware::authenticate();
@@ -107,6 +108,12 @@ class BackupController {
                 if (copy($item->getPathname(), $dest)) {
                     $copied++;
                     $copiedBytes += $item->getSize();
+                    if ($copied > self::MAX_ENTRY_COUNT) {
+                        throw new \RuntimeException('عدد الملفات التشغيلية يتجاوز الحد الأقصى المسموح للأرشيف القابل للاستعادة (' . self::MAX_ENTRY_COUNT . ').');
+                    }
+                    if ($copiedBytes > self::MAX_EXPANDED_BYTES) {
+                        throw new \RuntimeException('حجم الملفات التشغيلية يتجاوز الحد الأقصى المسموح للأرشيف القابل للاستعادة.');
+                    }
                 }
             }
 

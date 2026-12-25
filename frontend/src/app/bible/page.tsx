@@ -10,6 +10,7 @@ import SmartBottomNav from '@/components/SmartBottomNav';
 import GlobalSearchModal from '@/components/GlobalSearchModal';
 import UnifiedProfileModal from '@/components/UnifiedProfileModal';
 import TenSectionSelector from '@/components/Bible/TenSectionSelector';
+import EncyclopediaMindMap from '@/components/Bible/EncyclopediaMindMap';
 import BibleSearchModal from '@/components/Bible/BibleSearchModal';
 import BibleReadingToolbar from '@/components/Bible/BibleReadingToolbar';
 import ChurchBanner from '@/components/ChurchBanner';
@@ -346,7 +347,7 @@ function BiblePageContent() {
   };
 
   const handleSelectCategory = (categoryCode: string) => {
-    if (categoryCode === 'bible') {
+    if (categoryCode === 'bible' || categoryCode === 'scripture') {
       // Switch to Bible verse reader mode
       setViewMode('reader');
     } else {
@@ -419,6 +420,7 @@ function BiblePageContent() {
   }, []);
 
   // 2. Load Chapter Verses with Word Breakdown (Supports both live DB & offline static dataset)
+  // Note: `books` is checked inside effect; `viewMode === 'reader'` guards hub mode.
   useEffect(() => {
     if (viewMode !== 'reader' || !selectedBookId || !selectedChapter || books.length === 0) return;
 
@@ -449,7 +451,7 @@ function BiblePageContent() {
           if (cancelled || reqId !== chapterReqSeqRef.current) return;
 
           if (!error && vList && Array.isArray(vList) && vList.length > 0) {
-            rpcVerses = vList as BibleVerse[];
+            rpcVerses = vList as unknown as BibleVerse[];
           }
         } catch {
           // Fallback to static encyclopedia below
@@ -546,7 +548,7 @@ function BiblePageContent() {
       });
 
       if (!error && details) {
-        setWordDetails((details as WordDetailData) || null);
+        setWordDetails((details as unknown as WordDetailData) || null);
       } else {
         setWordDetails(null);
       }
@@ -828,16 +830,25 @@ function BiblePageContent() {
             {encyclopedia.loading ? (
               <div className="text-center py-24">
                 <Loader2 className="w-12 h-12 text-gold animate-spin mx-auto mb-4" />
-                <p className="text-content-muted text-sm">جاري تحميل شجرة الموسوعة الكنسية...</p>
+                <p className="text-content-muted text-sm">جاري تحميل الخريطة الذهنية وشجرة الموسوعة...</p>
               </div>
             ) : (
-              <TenSectionSelector
-                categories={encyclopedia.categories}
-                onSelectCategory={handleSelectCategory}
-                stats={encyclopedia.stats}
-                onOpenReader={() => setViewMode('reader')}
-                onOpenSearch={() => setEncyclopedia((prev) => ({ ...prev, searchOpen: true }))}
-              />
+              <>
+                <EncyclopediaMindMap
+                  categories={encyclopedia.categories}
+                  stats={encyclopedia.stats}
+                  variant="full"
+                  onOpenReader={() => setViewMode('reader')}
+                  onOpenSearch={() => setEncyclopedia((prev) => ({ ...prev, searchOpen: true }))}
+                />
+                <TenSectionSelector
+                  categories={encyclopedia.categories}
+                  onSelectCategory={handleSelectCategory}
+                  stats={encyclopedia.stats}
+                  onOpenReader={() => setViewMode('reader')}
+                  onOpenSearch={() => setEncyclopedia((prev) => ({ ...prev, searchOpen: true }))}
+                />
+              </>
             )}
           </div>
         )}

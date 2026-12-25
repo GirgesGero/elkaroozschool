@@ -181,7 +181,7 @@ describe('service worker registration', () => {
     const { handlers } = loadWorker();
     expect(handlers.has('fetch')).toBe(true);
 
-    const cross = await runFetch('https://evil.example.com/storage/bible-dataset/v1/x.gz');
+    const cross = await runFetch('https://evil.example.com/storage/bible-dataset/v2/x.gz');
     expect(cross.intercepted).toBe(false); // cross-origin must never be cached
 
     const appPage = await runFetch('https://same-origin.example/attendance');
@@ -191,17 +191,17 @@ describe('service worker registration', () => {
     expect(apiCall.intercepted).toBe(false);
 
     const dataset = await runFetch(
-      'https://same-origin.example/storage/bible-dataset/v1/manifest.json'
+      'https://same-origin.example/storage/bible-dataset/v2/manifest.json'
     );
     expect(dataset.intercepted).toBe(true); // the one path that IS cached
   });
 
   it('serves the dataset cache-first, so repeat reads cost no Vercel bandwidth', async () => {
-    const url = 'https://same-origin.example/storage/bible-dataset/v1/manifest.json';
+    const url = 'https://same-origin.example/storage/bible-dataset/v2/manifest.json';
 
     const cold = await runFetch(url);
     expect(cold.servedFrom).toBe('network');
-    expect(cold.cacheName).toBe('elkarooz-bible-v1');
+    expect(cold.cacheName).toBe('elkarooz-bible-v2');
     expect(cold.cached).toBe(true);
 
     // The reader has it now, so the second read never leaves the device.
@@ -213,7 +213,7 @@ describe('service worker registration', () => {
   it('never caches an error or opaque response', async () => {
     // A failed request written into the cache becomes a permanent miss: the
     // reader would be stuck with a broken file until the whole cache is cleared.
-    const url = 'https://same-origin.example/storage/bible-dataset/v1/missing.gz';
+    const url = 'https://same-origin.example/storage/bible-dataset/v2/missing.gz';
 
     const failed = await runFetch(url, { network: { status: 404, type: 'basic' } });
     expect(failed.servedFrom).toBe('network');

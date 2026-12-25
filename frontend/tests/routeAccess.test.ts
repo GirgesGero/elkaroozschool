@@ -66,8 +66,8 @@ describe('canAccessPath', () => {
 
   it('keeps a trainee out of staff pages while leaving public pages open', () => {
     expect(canAccessPath('trainee', '/trainees')).toBe(false);
-    expect(canAccessPath('trainee', '/attendance')).toBe(false);
-    expect(canAccessPath('trainee', '/exams')).toBe(false);
+    expect(canAccessPath('trainee', '/attendance')).toBe(true);
+    expect(canAccessPath('trainee', '/exams')).toBe(true);
     expect(canAccessPath('trainee', '/marathon/manage')).toBe(false);
 
     expect(canAccessPath('trainee', '/')).toBe(true);
@@ -136,8 +136,8 @@ describe('full role-by-path matrix', () => {
     '/admin/imports': ['admin'],
     '/admin/notifications': ['admin'],
     '/trainees': ['admin', 'supervisor', 'secretariat', 'servant'],
-    '/attendance': ['admin', 'supervisor', 'secretariat', 'servant'],
-    '/exams': ['admin', 'supervisor', 'secretariat', 'servant'],
+    '/attendance': ['admin', 'supervisor', 'secretariat', 'servant', 'trainee'],
+    '/exams': ['admin', 'supervisor', 'secretariat', 'servant', 'trainee'],
     '/marathon/manage': ['admin', 'supervisor', 'servant', 'secretariat'],
     '/': ['admin', 'supervisor', 'secretariat', 'servant', 'trainee'],
     '/books': ['admin', 'supervisor', 'secretariat', 'servant', 'trainee'],

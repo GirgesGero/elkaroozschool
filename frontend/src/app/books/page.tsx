@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { createClient } from '@/lib/supabase/client';
+import { fetchMyCapabilities } from '@/repositories/capabilities.repo';
+import { canManageDomain } from '@/contracts/capabilities.contract';
 import SmartHeader from '@/components/SmartHeader';
 import SmartBottomNav from '@/components/SmartBottomNav';
 import GlobalSearchModal from '@/components/GlobalSearchModal';
@@ -121,12 +123,9 @@ export default function BooksAndResearchPage() {
           const prof = userProfile as Profile;
           setProfile(prof);
 
-          // Resolve management through the supported permission ID; RLS scopes writes.
-          let hasMgmt = prof.role_id === 'admin';
-          if (!hasMgmt) {
-            const { data: perm } = await supabase.rpc('has_servant_permission', { perm_id: 'MANAGE_BOOKS' });
-            hasMgmt = Boolean(perm);
-          }
+          // Resolve management through unified capabilities (supports General Secretariat).
+          const caps = await fetchMyCapabilities(supabase);
+          const hasMgmt = canManageDomain(caps, 'MANAGE_BOOKS', prof.group_id);
           setCanManage(hasMgmt);
 
           // Fetch categories
@@ -254,14 +253,20 @@ export default function BooksAndResearchPage() {
     setSavingItem(true);
     const supabase = createClient();
 
-    const table = activeTab === 'researches' ? 'researches' : 'books';
-    const { error } = await supabase.from(table).insert({
-      title: newTitle.trim(),
-      author: newAuthor.trim() || null,
-      category_id: newCategoryId || null,
-      cover_url: newCoverUrl.trim() || null,
-      file_url: newFileUrl.trim(),
-    });
+    const { error } = activeTab === 'researches'
+      ? await supabase.from('researches').insert({
+          title: newTitle.trim(),
+          author: newAuthor.trim() || null,
+          category_id: newCategoryId || null,
+          file_url: newFileUrl.trim(),
+        })
+      : await supabase.from('books').insert({
+          title: newTitle.trim(),
+          author: newAuthor.trim() || null,
+          category_id: newCategoryId || null,
+          cover_url: newCoverUrl.trim() || null,
+          file_url: newFileUrl.trim(),
+        });
 
     if (!error) {
       setShowAddModal(false);

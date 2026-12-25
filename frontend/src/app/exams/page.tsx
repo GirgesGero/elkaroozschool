@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { fetchMyCapabilities } from '@/repositories/capabilities.repo';
+import { canManageDomain } from '@/contracts/capabilities.contract';
 import SmartHeader from '@/components/SmartHeader';
 import SmartBottomNav from '@/components/SmartBottomNav';
 import GlobalSearchModal from '@/components/GlobalSearchModal';
@@ -43,6 +45,7 @@ export default function ExamsPage() {
   const [traineeGrades, setTraineeGrades] = useState<TraineeGradeRow[]>([]);
   const [personalGrade, setPersonalGrade] = useState<any>(null);
   const [canGrade, setCanGrade] = useState(false);
+  const [canSwitchGroups, setCanSwitchGroups] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -75,19 +78,18 @@ export default function ExamsPage() {
           if (cancelled) return;
           setProfile(prof);
 
-          // Check the database-resolved permission; RLS enforces the user's group scope.
-          let hasGradePerm = prof.role_id === 'admin';
-          if (!hasGradePerm) {
-            const { data: perm } = await supabase.rpc('has_servant_permission', { perm_id: 'GRADE_EXAMS' });
-            hasGradePerm = Boolean(perm);
-          }
-          if (cancelled) return;
-          setCanGrade(hasGradePerm);
-
-          const canSwitchGroup = prof.role_id === 'admin' || prof.role_id === 'supervisor';
-          const effectiveGroupId = canSwitchGroup
+          // Check authoritative capabilities (including General Secretariat cross-group delegation).
+          const caps = await fetchMyCapabilities(supabase);
+          const hasCrossGroupGrade =
+            caps.is_system_admin || caps.general_secretariat_permissions.includes('GRADE_EXAMS');
+          const switchAllowed = prof.role_id === 'admin' || prof.role_id === 'supervisor' || hasCrossGroupGrade;
+          const effectiveGroupId = switchAllowed
             ? (selectedGroupId || prof.group_id || 1)
             : (prof.group_id || 1);
+          const hasGradePerm = canManageDomain(caps, 'GRADE_EXAMS', effectiveGroupId);
+          if (cancelled) return;
+          setCanSwitchGroups(switchAllowed);
+          setCanGrade(hasGradePerm);
 
           // Fetch Exam for the selected/user's group
           const { data: activeExam } = await supabase
@@ -179,7 +181,7 @@ export default function ExamsPage() {
     };
   }, [router, selectedGroupId]);
 
-  const canSwitchGroup = profile?.role_id === 'admin' || profile?.role_id === 'supervisor';
+  const canSwitchGroup = canSwitchGroups || profile?.role_id === 'admin' || profile?.role_id === 'supervisor';
   const activeGroupId = canSwitchGroup
     ? (selectedGroupId || exam?.group_id || profile?.group_id || 1)
     : (exam?.group_id || profile?.group_id || 1);

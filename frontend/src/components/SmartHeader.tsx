@@ -10,6 +10,7 @@ import { useAppTheme, type AppTheme } from '@/context/ThemeContext';
 import NotificationCenter from '@/components/NotificationCenter';
 import { useScrollChrome } from '@/hooks/useScrollChrome';
 import NavDrawer from '@/components/NavDrawer';
+import { canAccessPath } from '@/lib/auth/routeAccess';
 import {
   PRIMARY_NAV,
   SECONDARY_NAV,
@@ -338,7 +339,7 @@ export default function SmartHeader({ profile, onOpenSearch, onOpenProfile }: Sm
                       أقسام المدرسة
                     </div>
                     <div className="space-y-1 py-1">
-                      {SECONDARY_NAV.map((item) => {
+                      {SECONDARY_NAV.filter((item) => canAccessPath(profile.role_id, item.href)).map((item) => {
                         const active = navIsActive(item, pathname);
                         const Icon = item.icon;
                         return (
@@ -453,6 +454,7 @@ export default function SmartHeader({ profile, onOpenSearch, onOpenProfile }: Sm
           open={drawerOpen}
           onClose={() => setDrawerOpen(false)}
           canAdmin={!!isAdminOrSuper}
+          userRole={profile.role_id}
           onOpenProfile={() => onOpenProfile(profile.id, profile.role_id)}
         />
       )}

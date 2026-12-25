@@ -30,6 +30,9 @@ jobs:
       - name: TypeScript typecheck
         run: npm run typecheck
 
+      - name: Run ESLint
+        run: npm run lint
+
       - name: Verify anti-fake-success & gateway boundaries
         run: npm run verify:no-fake-success
 
@@ -58,6 +61,21 @@ jobs:
 
       - name: Lint all first-party PHP files
         run: find backend-api/public backend-api/config backend-api/src -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Run PHP security & contract verification tests
+        run: |
+          for test in \
+            backend-api/tests/verify_auth_admin_delete.php \
+            backend-api/tests/verify_google_drive_delete_status.php \
+            backend-api/tests/verify_reset_access_gate.php \
+            backend-api/tests/verify_reset_request_barrier.php \
+            backend-api/tests/verify_reset_write_freeze_contract.php \
+            backend-api/tests/verify_system_reset_contract.php \
+            backend-api/tests/verify_system_reset_storage.php \
+            backend-api/tests/verify_system_role_management_contract.php; do
+            echo "Running $test"
+            php "$test"
+          done
 
       - name: Verify PHP deployment ZIP packaging
         run: |

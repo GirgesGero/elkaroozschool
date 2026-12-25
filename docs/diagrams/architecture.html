@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EL KAROOZ SCHOOL — مخططات المعمارية</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:'Cairo','JetBrains Mono',sans-serif;
+    background:#020617;min-height:100vh;padding:2.5rem 2rem;color:#f8fafc;
+  }
+  .wrap{max-width:1360px;margin:0 auto}
+  .hdr{margin-bottom:2.5rem;border-bottom:1px solid #1e293b;padding-bottom:1.5rem}
+  .hrow{display:flex;align-items:center;gap:.85rem;margin-bottom:.5rem}
+  .dot{width:11px;height:11px;border-radius:50%;background:#c29938;animation:pulse 2.4s infinite;flex:0 0 auto}
+  @keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(194,153,56,.55)}50%{opacity:.55;box-shadow:0 0 0 7px rgba(194,153,56,0)}}
+  h1{font-size:1.6rem;font-weight:900;letter-spacing:-.02em}
+  .sub{color:#94a3b8;font-size:.9rem;padding-right:1.95rem;line-height:1.85}
+  .sub code{font-family:'JetBrains Mono',monospace;color:#c29938;font-size:.82rem;direction:ltr;display:inline-block}
+  section{margin-bottom:3.25rem}
+  .sec-h{display:flex;align-items:baseline;gap:.75rem;margin-bottom:.4rem;flex-wrap:wrap}
+  .sec-h h2{font-size:1.18rem;font-weight:700;color:#f8fafc}
+  .sec-h .tag{font-family:'JetBrains Mono',monospace;font-size:.66rem;color:#020617;background:#c29938;padding:.14rem .5rem;border-radius:999px;font-weight:700;letter-spacing:.04em}
+  .sec-note{color:#64748b;font-size:.82rem;margin-bottom:1.1rem;line-height:1.8}
+  .frame{background:rgba(15,23,42,.45);border:1px solid #1e293b;border-radius:1rem;padding:1.25rem;overflow-x:auto}
+  svg{width:100%;min-width:1080px;display:block;font-family:'JetBrains Mono',monospace}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:1rem;margin-top:1.25rem}
+  .card{background:rgba(15,23,42,.5);border:1px solid #1e293b;border-radius:.75rem;padding:1.15rem 1.25rem}
+  .ch{display:flex;align-items:center;gap:.55rem;margin-bottom:.7rem}
+  .cd{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+  .c-cyan{background:#22d3ee}.c-emerald{background:#34d399}.c-violet{background:#a78bfa}
+  .c-amber{background:#fbbf24}.c-rose{background:#fb7185}.c-slate{background:#94a3b8}
+  .card h3{font-size:.86rem;font-weight:700;color:#e2e8f0}
+  .card ul{list-style:none}
+  .card li{color:#94a3b8;font-size:.76rem;line-height:1.95;padding-right:.05rem}
+  .card li b{color:#cbd5e1;font-weight:600}
+  .card li .m{font-family:'JetBrains Mono',monospace;color:#c29938;font-size:.72rem;direction:ltr;display:inline-block}
+  table.legend{width:100%;border-collapse:collapse;margin-top:1.25rem;font-size:.76rem}
+  table.legend th{text-align:right;color:#c29938;font-weight:700;padding:.5rem .6rem;border-bottom:1px solid #1e293b;font-size:.72rem}
+  table.legend td{color:#94a3b8;padding:.45rem .6rem;border-bottom:1px solid rgba(30,41,59,.55);vertical-align:top;line-height:1.7}
+  table.legend td:first-child{font-family:'JetBrains Mono',monospace;direction:ltr;text-align:left;color:#cbd5e1;white-space:nowrap}
+  .foot{text-align:center;color:#475569;font-size:.72rem;margin-top:2rem;border-top:1px solid #1e293b;padding-top:1.25rem;line-height:1.9}
+  .foot b{color:#c29938}
+</style>
+</head>
+<body><div class="wrap">
+
+<div class="hdr">
+  <div class="hrow"><div class="dot"></div><h1>EL KAROOZ SCHOOL — Architecture Atlas</h1></div>
+  <p class="sub">
+    مدرسة الكاروز للكتاب المقدس · الإصدار <code>1.0.1</code> · الفرع <code>main @ 9698c62</code><br>
+    كل رقم في هذه المخططات مقيس من الكود المصدري ومن البيئة الحية (Supabase MCP + Vercel API) في 2026-11-14، وليس منقولاً من الوثائق.
+  </p>
+</div>
+
+<section>
+  <div class="sec-h"><h2>1 — مخطط السياق والطبقات الفعلية</h2><span class="tag">VERIFIED TOPOLOGY</span></div>
+  <p class="sec-note">ثلاث طبقات تشغيلية + مسار ثانٍ (Self-hosted) موجود في الكود لكنه مُعطَّل بمتغيّر بيئة. الأرقام من الكود والبيئة الحية.</p>
+  <div class="frame">
+  <svg viewBox="0 0 1280 700" role="img" aria-label="System context diagram">
+    <defs>
+      <marker id="a" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#64748b"/></marker>
+      <marker id="ac" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#22d3ee"/></marker>
+      <marker id="ag" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#fb7185"/></marker>
+      <marker id="av" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#a78bfa"/></marker>
+      <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width=".5"/></pattern>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#grid)"/>
+
+    <!-- USER -->
+    <rect x="20" y="300" width="118" height="66" rx="6" fill="rgba(30,41,59,.55)" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="79" y="326" fill="#fff" font-size="11.5" font-weight="600" text-anchor="middle">Users</text>
+    <text x="79" y="342" fill="#94a3b8" font-size="8.5" text-anchor="middle">Web / PWA / Mobile</text>
+    <text x="79" y="355" fill="#64748b" font-size="7.5" text-anchor="middle">5 roles</text>
+
+    <!-- VERCEL REGION -->
+    <rect x="172" y="52" width="330" height="600" rx="12" fill="rgba(251,191,36,.04)" stroke="#fbbf24" stroke-width="1" stroke-dasharray="8,4"/>
+    <text x="186" y="72" fill="#fbbf24" font-size="9.5" font-weight="600">VERCEL · iad1 · prj_BZk8CeAlL6wyZLyK64NzwlkkviEu</text>
+
+    <!-- FRONTEND -->
+    <rect x="192" y="86" width="290" height="238" rx="8" fill="rgba(8,51,68,.42)" stroke="#22d3ee" stroke-width="1.5"/>
+    <text x="337" y="108" fill="#fff" font-size="12" font-weight="700" text-anchor="middle">Next.js 14.2.35 Frontend</text>
+    <text x="337" y="124" fill="#94a3b8" font-size="8.5" text-anchor="middle">App Router · React 18.3.1 · TS 5.7.3</text>
+    <line x1="208" y1="134" x2="466" y2="134" stroke="#164e63" stroke-width="1"/>
+    <text x="208" y="152" fill="#22d3ee" font-size="8.5">27 page.tsx</text>
+    <text x="208" y="168" fill="#94a3b8" font-size="8">‌/ / bible / marathon / groups / exams …</text>
+    <text x="208" y="187" fill="#22d3ee" font-size="8.5">3 route.ts</text>
+    <text x="208" y="203" fill="#94a3b8" font-size="8">/api/health · /api/system-reset/{preview,execute}</text>
+    <text x="208" y="222" fill="#22d3ee" font-size="8.5">middleware.ts</text>
+    <text x="208" y="238" fill="#94a3b8" font-size="8">RBAC server-side gate (routeAccess.ts)</text>
+    <text x="208" y="257" fill="#22d3ee" font-size="8.5">101 ts/tsx/css files · 33,182 LOC</text>
+    <text x="208" y="273" fill="#94a3b8" font-size="8">PWA: sw.js + manifest.json</text>
+    <text x="208" y="292" fill="#64748b" font-size="7.5">globals.css → 4 themes × 5 accents</text>
+    <text x="208" y="309" fill="#64748b" font-size="7.5">localStorage: elkarooz-theme / elkarooz-accent</text>
+
+    <!-- DATASET -->
+    <rect x="192" y="346" width="290" height="106" rx="8" fill="rgba(8,51,68,.26)" stroke="#22d3ee" stroke-width="1" stroke-dasharray="4,4"/>
+    <text x="337" y="366" fill="#fff" font-size="10.5" font-weight="600" text-anchor="middle">Static Bible Dataset (CDN)</text>
+    <text x="337" y="382" fill="#94a3b8" font-size="8" text-anchor="middle">public/storage/bible-dataset/v1</text>
+    <text x="337" y="397" fill="#22d3ee" font-size="8" text-anchor="middle">36 sections · 40 chunked .json.gz</text>
+    <text x="337" y="412" fill="#94a3b8" font-size="8" text-anchor="middle">284 MB on disk · 578 files in git</text>
+    <text x="337" y="427" fill="#64748b" font-size="7.5" text-anchor="middle">immutable cache headers in next.config.mjs</text>
+    <text x="337" y="442" fill="#64748b" font-size="7.5" text-anchor="middle">checksums.sha256 · manifest.json</text>
+
+    <!-- GITHUB -->
+    <rect x="192" y="480" width="290" height="72" rx="8" fill="rgba(30,41,59,.5)" stroke="#94a3b8" stroke-width="1.2"/>
+    <text x="337" y="502" fill="#fff" font-size="10.5" font-weight="600" text-anchor="middle">GitHub · GirgesGero/elkaroozschool</text>
+    <text x="337" y="518" fill="#94a3b8" font-size="8" text-anchor="middle">main → auto-deploy (git integration)</text>
+    <text x="337" y="534" fill="#fb7185" font-size="8" text-anchor="middle">HEAD 9698c62 → deploy ERROR</text>
+    <text x="337" y="547" fill="#64748b" font-size="7.5" text-anchor="middle">last READY: a3356a9</text>
+
+    <!-- SUPABASE REGION -->
+    <rect x="540" y="52" width="330" height="600" rx="12" fill="rgba(76,29,149,.05)" stroke="#a78bfa" stroke-width="1" stroke-dasharray="8,4"/>
+    <text x="554" y="72" fill="#a78bfa" font-size="9.5" font-weight="600">SUPABASE · kgqgnqjkrghvktymbimz</text>
+
+    <!-- AUTH -->
+    <rect x="560" y="86" width="290" height="90" rx="8" fill="rgba(136,19,55,.4)" stroke="#fb7185" stroke-width="1.5"/>
+    <text x="705" y="108" fill="#fff" font-size="11.5" font-weight="700" text-anchor="middle">Supabase Auth (GoTrue)</text>
+    <text x="705" y="125" fill="#94a3b8" font-size="8.5" text-anchor="middle">JWT · HS256 · aud=authenticated</text>
+    <text x="705" y="141" fill="#94a3b8" font-size="8.5" text-anchor="middle">app_metadata.role = authorization source</text>
+    <text x="705" y="157" fill="#64748b" font-size="7.5" text-anchor="middle">login-lockout.ts · username-keyed backoff</text>
+    <text x="705" y="169" fill="#64748b" font-size="7.5" text-anchor="middle">active profiles: 50 (39 trainee / 5 servant …)</text>
+
+    <!-- POSTGRES -->
+    <rect x="560" y="196" width="290" height="200" rx="8" fill="rgba(76,29,149,.4)" stroke="#a78bfa" stroke-width="1.5"/>
+    <text x="705" y="218" fill="#fff" font-size="11.5" font-weight="700" text-anchor="middle">PostgreSQL 15 + PostgREST</text>
+    <text x="705" y="235" fill="#94a3b8" font-size="8.5" text-anchor="middle">64 tables · RLS ON 64/64</text>
+    <text x="705" y="251" fill="#94a3b8" font-size="8.5" text-anchor="middle">112 policies · 131 foreign keys</text>
+    <text x="705" y="267" fill="#94a3b8" font-size="8.5" text-anchor="middle">121 functions (79 SECURITY DEFINER)</text>
+    <text x="705" y="283" fill="#94a3b8" font-size="8.5" text-anchor="middle">56 triggers</text>
+    <text x="705" y="302" fill="#a78bfa" font-size="8" text-anchor="middle">bible_* (12) · marathon_* (7) · system_reset_* (6)</text>
+    <text x="705" y="320" fill="#a78bfa" font-size="8" text-anchor="middle">curriculum_* (4) · attendance_* (2) · social (5)</text>
+    <text x="705" y="345" fill="#fb7185" font-size="8" text-anchor="middle">⚠ 7 system_reset_* tables have NO RLS policy</text>
+    <text x="705" y="361" fill="#64748b" font-size="7.5" text-anchor="middle">(RLS enabled, deny-all by default — intentional gate)</text>
+    <text x="705" y="382" fill="#94a3b8" font-size="7.5" text-anchor="middle">84 applied migrations · 3 duplicate names</text>
+
+    <!-- STORAGE -->
+    <rect x="560" y="416" width="290" height="72" rx="8" fill="rgba(76,29,149,.22)" stroke="#a78bfa" stroke-width="1" stroke-dasharray="4,4"/>
+    <text x="705" y="438" fill="#fff" font-size="10.5" font-weight="600" text-anchor="middle">Supabase Storage</text>
+    <text x="705" y="456" fill="#fb7185" font-size="9" text-anchor="middle">0 buckets (unused)</text>
+    <text x="705" y="472" fill="#64748b" font-size="7.5" text-anchor="middle">media lives in Google Drive / Hostinger local</text>
+
+    <!-- REALTIME -->
+    <rect x="560" y="508" width="290" height="54" rx="8" fill="rgba(76,29,149,.22)" stroke="#a78bfa" stroke-width="1" stroke-dasharray="4,4"/>
+    <text x="705" y="529" fill="#fff" font-size="10" font-weight="600" text-anchor="middle">Realtime</text>
+    <text x="705" y="546" fill="#94a3b8" font-size="8" text-anchor="middle">1 consumer: NotificationCenter postgres_changes</text>
+
+    <!-- HOSTINGER REGION -->
+    <rect x="908" y="52" width="352" height="600" rx="12" fill="rgba(6,78,59,.06)" stroke="#34d399" stroke-width="1" stroke-dasharray="8,4"/>
+    <text x="922" y="72" fill="#34d399" font-size="9.5" font-weight="600">HOSTINGER · PHP 8.2+ · elkaroozschool.is-best.net</text>
+
+    <!-- PHP API -->
+    <rect x="928" y="86" width="312" height="212" rx="8" fill="rgba(6,78,59,.4)" stroke="#34d399" stroke-width="1.5"/>
+    <text x="1084" y="108" fill="#fff" font-size="11.5" font-weight="700" text-anchor="middle">PHP Gateway (backend-api)</text>
+    <text x="1084" y="125" fill="#94a3b8" font-size="8.5" text-anchor="middle">public/index.php · 328 lines · 59 PHP files · 11,413 LOC</text>
+    <line x1="944" y1="134" x2="1224" y2="134" stroke="#065f46" stroke-width="1"/>
+    <text x="944" y="151" fill="#34d399" font-size="8.5">31 route expressions = 28 literal + 3 regex</text>
+    <text x="944" y="167" fill="#94a3b8" font-size="8">auth(5)·backup(4)·restore(2)·import(2)·export(1)</text>
+    <text x="944" y="183" fill="#94a3b8" font-size="8">storage(3)·bible(7)·system-reset(2)·health(2)</text>
+    <text x="944" y="203" fill="#fb7185" font-size="8">5 auth routes + /data + /rpc gated behind</text>
+    <text x="944" y="218" fill="#fb7185" font-size="8">ENABLE_SELF_HOSTED_DB_API=true</text>
+    <text x="944" y="238" fill="#94a3b8" font-size="8">12 controllers · 19 services</text>
+    <text x="944" y="254" fill="#94a3b8" font-size="8">JwtAuth + RateLimit middleware</text>
+    <text x="944" y="274" fill="#64748b" font-size="7.5">AtomicRestore · ZipEncryption (AES-256)</text>
+    <text x="944" y="288" fill="#64748b" font-size="7.5">ExcelParser · ArchiveExtractor · SpreadsheetWriter</text>
+
+    <!-- SELF HOSTED PATH -->
+    <rect x="928" y="316" width="312" height="122" rx="8" fill="rgba(6,78,59,.2)" stroke="#34d399" stroke-width="1" stroke-dasharray="4,4"/>
+    <text x="1084" y="336" fill="#fff" font-size="10.5" font-weight="600" text-anchor="middle">Self-Hosted Path (built, dormant)</text>
+    <text x="1084" y="353" fill="#94a3b8" font-size="8" text-anchor="middle">MySQL.php + MySQLAuthService.php</text>
+    <text x="1084" y="369" fill="#94a3b8" font-size="8" text-anchor="middle">DataApiController (PostgREST-like)</text>
+    <text x="1084" y="385" fill="#94a3b8" font-size="8" text-anchor="middle">database-mysql/ → 66-table schema (876 KB)</text>
+    <text x="1084" y="404" fill="#fbbf24" font-size="8" text-anchor="middle">activated only by NEXT_PUBLIC_DATABASE_DRIVER</text>
+    <text x="1084" y="420" fill="#fbbf24" font-size="8" text-anchor="middle">or NEXT_PUBLIC_SUPABASE_URL=self_hosted</text>
+    <text x="1084" y="433" fill="#64748b" font-size="7.5" text-anchor="middle">not set anywhere in repo .env files</text>
+
+    <!-- GOOGLE -->
+    <rect x="928" y="456" width="312" height="106" rx="8" fill="rgba(120,53,15,.3)" stroke="#fbbf24" stroke-width="1.5"/>
+    <text x="1084" y="478" fill="#fff" font-size="10.5" font-weight="700" text-anchor="middle">Google Drive API</text>
+    <text x="1084" y="495" fill="#94a3b8" font-size="8" text-anchor="middle">OAuth2 Service Account (RS256)</text>
+    <text x="1084" y="511" fill="#94a3b8" font-size="8" text-anchor="middle">uploadFileResumable (chunked streaming)</text>
+    <text x="1084" y="527" fill="#94a3b8" font-size="8" text-anchor="middle">fallback → storage_provider=HOSTINGER_LOCAL</text>
+    <text x="1084" y="545" fill="#64748b" font-size="7.5" text-anchor="middle">media_assets holds only metadata + drive_file_id</text>
+
+    <!-- MYSQL -->
+    <rect x="928" y="578" width="312" height="56" rx="8" fill="rgba(30,41,59,.5)" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4,4"/>
+    <text x="1084" y="598" fill="#fff" font-size="10" font-weight="600" text-anchor="middle">MySQL 8.0 / MariaDB 10.5</text>
+    <text x="1084" y="615" fill="#94a3b8" font-size="8" text-anchor="middle">schema exists · no live instance · 0% traffic</text>
+
+    <!-- ============ ARROWS ============ -->
+    <!-- user -> vercel -->
+    <line x1="138" y1="333" x2="188" y2="205" stroke="#22d3ee" stroke-width="1.5" marker-end="url(#ac)"/>
+    <text x="146" y="268" fill="#94a3b8" font-size="8" transform="rotate(-56 146 268)">HTTPS</text>
+
+    <!-- frontend -> supabase postgrest -->
+    <path d="M 482 200 L 540 288" fill="none" stroke="#a78bfa" stroke-width="1.5" marker-end="url(#av)"/>
+    <text x="492" y="238" fill="#a78bfa" font-size="8">PostgREST + RLS</text>
+    <text x="492" y="252" fill="#64748b" font-size="7.5">direct from browser</text>
+
+    <!-- frontend -> auth -->
+    <path d="M 482 130 L 540 128" fill="none" stroke="#fb7185" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#ag)"/>
+    <text x="490" y="122" fill="#fb7185" font-size="8">Auth/JWT</text>
+
+    <!-- frontend -> php -->
+    <path d="M 482 300 L 928 190" fill="none" stroke="#34d399" stroke-width="1.5" marker-end="url(#a)"/>
+    <text x="700" y="252" fill="#34d399" font-size="8">phpApi() · NEXT_PUBLIC_PHP_API_URL · Bearer</text>
+
+    <!-- php -> supabase -->
+    <path d="M 928 280 L 852 300" fill="none" stroke="#34d399" stroke-width="1.4" marker-end="url(#a)"/>
+    <text x="856" y="316" fill="#94a3b8" font-size="7.5">service_role REST/RPC</text>
+
+    <!-- php -> drive -->
+    <line x1="1084" y1="298" x2="1084" y2="452" stroke="#fbbf24" stroke-width="1.5" marker-end="url(#a)"/>
+    <text x="1092" y="380" fill="#94a3b8" font-size="8">OAuth2</text>
+
+    <!-- php -> mysql -->
+    <line x1="1084" y1="438" x2="1084" y2="574" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4,4" marker-end="url(#a)"/>
+
+    <!-- github -> vercel -->
+    <path d="M 300 480 L 300 328" fill="none" stroke="#fb7185" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#ag)"/>
+    <text x="308" y="404" fill="#fb7185" font-size="7.5">deploy</text>
+
+    <!-- LEGEND -->
+    <text x="20" y="430" fill="#fff" font-size="10" font-weight="600">Legend</text>
+    <rect x="20" y="442" width="16" height="10" rx="2" fill="rgba(8,51,68,.4)" stroke="#22d3ee" stroke-width="1"/><text x="42" y="450" fill="#94a3b8" font-size="8">Frontend</text>
+    <rect x="20" y="458" width="16" height="10" rx="2" fill="rgba(6,78,59,.4)" stroke="#34d399" stroke-width="1"/><text x="42" y="466" fill="#94a3b8" font-size="8">Backend</text>
+    <rect x="20" y="474" width="16" height="10" rx="2" fill="rgba(76,29,149,.4)" stroke="#a78bfa" stroke-width="1"/><text x="42" y="482" fill="#94a3b8" font-size="8">Database</text>
+    <rect x="20" y="490" width="16" height="10" rx="2" fill="rgba(120,53,15,.3)" stroke="#fbbf24" stroke-width="1"/><text x="42" y="498" fill="#94a3b8" font-size="8">Cloud Svc</text>
+    <rect x="20" y="506" width="16" height="10" rx="2" fill="rgba(136,19,55,.4)" stroke="#fb7185" stroke-width="1"/><text x="42" y="514" fill="#94a3b8" font-size="8">Security</text>
+    <line x1="20" y1="530" x2="36" y2="530" stroke="#fb7185" stroke-width="1.2" stroke-dasharray="3,3"/><text x="42" y="533" fill="#94a3b8" font-size="8">Auth flow</text>
+    <rect x="20" y="542" width="16" height="10" rx="2" fill="none" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,3"/><text x="42" y="550" fill="#94a3b8" font-size="8">Dormant</text>
+  </svg>
+  </div>
+</section>

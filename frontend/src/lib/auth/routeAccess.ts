@@ -24,8 +24,8 @@ const ROLE_RULES: { prefix: string; roles: AppRole[] }[] = [
   { prefix: '/admin', roles: ['admin'] },
   { prefix: '/trainees', roles: ['admin', 'supervisor', 'secretariat', 'servant'] },
   { prefix: '/marathon/manage', roles: ['admin', 'supervisor', 'servant', 'secretariat'] },
-  { prefix: '/attendance', roles: ['admin', 'supervisor', 'secretariat', 'servant'] },
-  { prefix: '/exams', roles: ['admin', 'supervisor', 'secretariat', 'servant'] },
+  { prefix: '/attendance', roles: ['admin', 'supervisor', 'secretariat', 'servant', 'trainee'] },
+  { prefix: '/exams', roles: ['admin', 'supervisor', 'secretariat', 'servant', 'trainee'] },
 ];
 
 /** Only the single system administrator has system-wide authority. */

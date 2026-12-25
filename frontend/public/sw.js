@@ -18,7 +18,7 @@
 // matcher, so a new authenticated route cannot accidentally fall into the
 // dataset cache.
 const CACHE_NAME = 'elkarooz-shell-v2';
-const DATASET_CACHE = 'elkarooz-bible-v1';
+const DATASET_CACHE = 'elkarooz-bible-v2';
 const DATASET_PREFIX = '/storage/bible-dataset/';
 
 const STATIC_ASSETS = [

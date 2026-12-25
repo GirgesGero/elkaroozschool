@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
+import { fetchMyCapabilities } from '@/repositories/capabilities.repo';
+import { canManageDomain } from '@/contracts/capabilities.contract';
 import SmartHeader from '@/components/SmartHeader';
 import SmartBottomNav from '@/components/SmartBottomNav';
 import GlobalSearchModal from '@/components/GlobalSearchModal';
@@ -133,22 +135,22 @@ export default function MarathonManagePage() {
           const prof = userProfile as Profile;
           setProfile(prof);
 
-          const permissionResult = prof.role_id === 'admin'
-            ? { data: true, error: null }
-            : await supabase.rpc('has_servant_permission', { perm_id: 'MANAGE_MARATHON' });
-          if (permissionResult.error) throw permissionResult.error;
-          const canManage = prof.role_id === 'admin' || Boolean(permissionResult.data);
+          const caps = await fetchMyCapabilities(supabase);
+          const hasCrossGroupMarathon =
+            caps.is_system_admin || caps.general_secretariat_permissions.includes('MANAGE_MARATHON');
+          const canManage =
+            hasCrossGroupMarathon || canManageDomain(caps, 'MANAGE_MARATHON', prof.group_id);
           if (!canManage) {
             router.replace('/marathon');
             return;
           }
 
-          // Fetch marathons (scoped to group if user is assigned to one, otherwise all)
+          // Fetch marathons (scoped to group unless user holds cross-group authority)
           let mQuery = supabase
             .from('marathons')
             .select('*, marathon_questions(count)')
             .is('deleted_at', null);
-          if (prof.group_id) {
+          if (!hasCrossGroupMarathon && prof.group_id) {
             mQuery = mQuery.eq('group_id', prof.group_id);
           }
           const { data: mList, error: marathonError } = await mQuery
@@ -196,7 +198,7 @@ export default function MarathonManagePage() {
     ] = await Promise.all([
       supabase
         .from('marathon_sections')
-        .select('id,marathon_id,title,description,order_index,status')
+        .select('id,marathon_id,title,order_index,status')
         .eq('marathon_id', targetId)
         .eq('status', 'PUBLISHED')
         .order('order_index', { ascending: true })
@@ -320,7 +322,7 @@ export default function MarathonManagePage() {
     try {
       const { error: qErr } = await supabase.rpc('create_marathon_question', {
         p_marathon_id: selectedMarathonId,
-        p_section_id: newQSectionId || null,
+        p_section_id: newQSectionId,
         p_question_text: newQText.trim(),
         p_options: optionsPayload,
       });

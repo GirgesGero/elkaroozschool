@@ -1,5 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
-import { createClient } from '@/lib/supabase/client';
+import { createClient, type TypedSupabaseClient } from '@/lib/supabase/client';
 import {
   normalizeFeedComment,
   normalizeFeedPost,
@@ -20,7 +19,7 @@ export interface FeedSessionPayload {
  * enriching each post with its comments and caller reaction state.
  */
 export async function fetchFeedSessionData(
-  client: SupabaseClient = createClient(),
+  client: TypedSupabaseClient = createClient(),
   limit = 25
 ): Promise<FeedSessionPayload> {
   const {
@@ -61,9 +60,9 @@ export async function fetchFeedSessionData(
       : { data: [] };
 
   const reactionMap = new Map<string, ReactionType>(
-    (myReactions || []).map((r: { target_id: string; reaction_type: ReactionType }) => [
+    (myReactions || []).map((r) => [
       r.target_id,
-      r.reaction_type,
+      r.reaction_type as ReactionType,
     ])
   );
 
@@ -82,21 +81,25 @@ export async function fetchFeedSessionData(
 export async function togglePostReaction(
   postId: string,
   reactionType: ReactionType,
-  client: SupabaseClient = createClient()
+  client: TypedSupabaseClient = createClient()
 ): Promise<ToggleReactionResultDTO> {
   const { data, error } = await client.rpc('toggle_post_reaction', {
     p_post_id: postId,
     p_reaction_type: reactionType,
   });
 
-  if (error || data?.success === false) {
-    throw error || new Error(data?.message || 'Toggle reaction failed');
+  const payload = (data && typeof data === 'object' && !Array.isArray(data) ? data : null) as
+    | { success?: boolean; message?: string; action?: 'ADDED' | 'REMOVED' | 'UPDATED'; reaction_type?: ReactionType | null }
+    | null;
+
+  if (error || payload?.success === false) {
+    throw error || new Error(payload?.message || 'Toggle reaction failed');
   }
 
   return {
     success: true,
-    action: data?.action,
-    reaction_type: data?.reaction_type ?? null,
+    action: payload?.action,
+    reaction_type: payload?.reaction_type ?? null,
   };
 }
 
@@ -107,7 +110,7 @@ export async function createPostComment(
   postId: string,
   authorId: string,
   commentText: string,
-  client: SupabaseClient = createClient()
+  client: TypedSupabaseClient = createClient()
 ): Promise<FeedCommentDTO> {
   const trimmed = commentText.trim();
   const { data, error } = await client
@@ -133,14 +136,18 @@ export async function createPostComment(
  */
 export async function softDeleteComment(
   commentId: string,
-  client: SupabaseClient = createClient()
+  client: TypedSupabaseClient = createClient()
 ): Promise<void> {
   const { data, error } = await client.rpc('soft_delete_comment', {
     p_comment_id: commentId,
   });
 
-  if (error || data?.success === false) {
-    throw error || new Error(data?.message || 'Comment soft-delete failed');
+  const payload = (data && typeof data === 'object' && !Array.isArray(data) ? data : null) as
+    | { success?: boolean; message?: string }
+    | null;
+
+  if (error || payload?.success === false) {
+    throw error || new Error(payload?.message || 'Comment soft-delete failed');
   }
 }
 
@@ -149,13 +156,17 @@ export async function softDeleteComment(
  */
 export async function softDeletePost(
   postId: string,
-  client: SupabaseClient = createClient()
+  client: TypedSupabaseClient = createClient()
 ): Promise<void> {
   const { data, error } = await client.rpc('soft_delete_post', {
     p_post_id: postId,
   });
 
-  if (error || data?.success === false) {
-    throw error || new Error(data?.message || 'Post soft-delete failed');
+  const payload = (data && typeof data === 'object' && !Array.isArray(data) ? data : null) as
+    | { success?: boolean; message?: string }
+    | null;
+
+  if (error || payload?.success === false) {
+    throw error || new Error(payload?.message || 'Post soft-delete failed');
   }
 }

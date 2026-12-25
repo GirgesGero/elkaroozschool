@@ -11,6 +11,7 @@ import GlobalSearchModal from '@/components/GlobalSearchModal';
 import FeedPostCard from '@/components/FeedPostCard';
 import PostComposer from '@/components/PostComposer';
 import UnifiedProfileModal from '@/components/UnifiedProfileModal';
+import EncyclopediaMindMap from '@/components/Bible/EncyclopediaMindMap';
 import {
   BookOpen,
   Flame,
@@ -99,7 +100,10 @@ export default function FeedPage() {
       />
 
       {/* Main Responsive Grid Layout */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 pb-28 md:pb-12">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 pb-28 md:pb-12 space-y-5">
+        {/* Interactive 11-Section Encyclopedia Mind Map at site start */}
+        <EncyclopediaMindMap variant="home" />
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* RIGHT SIDEBAR (Desktop Only) */}
           <aside className="hidden lg:block lg:col-span-3 space-y-4 sticky top-20 h-fit">

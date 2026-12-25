@@ -115,7 +115,7 @@ export default function UnifiedProfileModal({
         if (cancelled) return;
 
         if (pData) {
-          setProfile(pData);
+          setProfile(pData as Profile);
           setAvatarUrlInput(pData.avatar_url || '');
           setEditFormData({
             full_name: pData.full_name || '',
