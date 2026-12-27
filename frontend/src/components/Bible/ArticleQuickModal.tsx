@@ -456,10 +456,10 @@ function ArticleQuickModalInner({
                 </button>
               </div>
 
-              {/* Controls Strip: Mobile Row 2 (horizontal scroll, zero clip) / Desktop Row 1 */}
-              <div className="order-3 flex w-full min-w-0 flex-nowrap items-center justify-between gap-1.5 overflow-x-auto no-scrollbar sm:order-2 sm:w-auto sm:flex-1 sm:flex-wrap sm:gap-2 sm:overflow-visible">
+              {/* Controls Strip: wraps cleanly on 360px-390px mobile so all font & color swatches stay visible */}
+              <div className="order-3 flex w-full min-w-0 flex-wrap items-center justify-between gap-1.5 sm:order-2 sm:w-auto sm:flex-1 sm:gap-2">
                 {/* Right Group (RTL start): Always-Visible Typography & Color Controls */}
-                <div className="flex shrink-0 flex-nowrap items-center gap-1.5 sm:min-w-0 sm:flex-wrap sm:gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
                 {/* Font Size Stepper + Line Height */}
                 <div
                   aria-label="التحكم في حجم الخط"
