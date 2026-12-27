@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -412,7 +413,7 @@ function ArticleQuickModalInner({
     scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  return (
+  const modalContent = (
     <>
       <div
         ref={containerRef}
@@ -436,7 +437,7 @@ function ArticleQuickModalInner({
           </div>
 
           {/* SLIM SINGLE-ROW TOP BAR (maximizes reading screen space) */}
-          <div className="shrink-0 border-b border-line bg-nav/95 px-2.5 py-1.5 backdrop-blur-md sm:px-4">
+          <div className="relative z-30 shrink-0 border-b border-line bg-nav/95 px-2.5 py-1.5 backdrop-blur-md sm:px-4">
             <div className="flex items-center justify-between gap-1.5 sm:gap-2">
               {/* RTL Start: Font Size + Display Settings Popover Trigger */}
               <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
@@ -733,7 +734,7 @@ function ArticleQuickModalInner({
             ref={scrollRef}
             onScroll={handleScroll}
             data-reading-theme={preferences.readingTheme}
-            className={`bible-modal-theme-${preferences.readingTheme} flex-1 min-h-0 overflow-y-auto px-4 py-5 transition-colors duration-quick sm:px-8 sm:py-7 lg:px-14`}
+            className={`relative z-0 bible-modal-theme-${preferences.readingTheme} flex-1 min-h-0 overflow-y-auto px-4 py-5 transition-colors duration-quick sm:px-8 sm:py-7 lg:px-14`}
           >
             {loading ? (
               <div className="flex h-full min-h-[280px] flex-col items-center justify-center gap-3 text-center">
@@ -816,7 +817,7 @@ function ArticleQuickModalInner({
           </div>
 
           {/* PINNED BOTTOM-EDGE SMART NAVIGATION BAR */}
-          <div className="relative shrink-0 border-t-2 border-gold/30 bg-nav/95 px-2.5 py-1.5 pb-safe backdrop-blur-md sm:px-5 sm:py-2">
+          <div className="relative z-20 shrink-0 border-t-2 border-gold/30 bg-nav/95 px-2.5 py-1.5 pb-safe backdrop-blur-md sm:px-5 sm:py-2">
             {/* Upward Smart Section & Series Jump Drawer */}
             {smartNavOpen && (
               <div
@@ -1049,6 +1050,8 @@ function ArticleQuickModalInner({
       />
     </>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : null;
 }
 
 export default function ArticleQuickModal(props: ArticleQuickModalProps) {

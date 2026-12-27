@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ExternalLink, Minus, Plus, RotateCcw, X } from 'lucide-react';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 
@@ -34,7 +35,7 @@ export default function ArticleImageLightboxModal({
   const resetZoom = () => setZoom(1);
   const toggleDoubleZoom = () => setZoom((z) => (z > 1.1 ? 1 : 2));
 
-  return (
+  const lightboxContent = (
     <div
       ref={containerRef}
       role="dialog"
@@ -132,4 +133,6 @@ export default function ArticleImageLightboxModal({
       )}
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(lightboxContent, document.body) : null;
 }

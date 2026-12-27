@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import {
   BookOpen,
@@ -255,7 +256,7 @@ export default function SectionExplorerModal({
     void loadArticles(selectedSection.id, page);
   };
 
-  return (
+  const modalContent = (
     <>
       <div
         ref={containerRef}
@@ -264,7 +265,7 @@ export default function SectionExplorerModal({
         aria-label={`استكشاف قسم ${categoryTitle}`}
         dir="rtl"
         onClick={onClose}
-        className="bible-backdrop-animate fixed inset-0 z-50 flex items-center justify-center bg-canvas/85 p-1.5 backdrop-blur-md sm:p-3"
+        className="bible-backdrop-animate fixed inset-0 z-[55] flex items-center justify-center bg-canvas/85 p-1.5 backdrop-blur-md sm:p-3"
       >
         <div
           onClick={(e) => e.stopPropagation()}
@@ -563,4 +564,6 @@ export default function SectionExplorerModal({
       />
     </>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : null;
 }
