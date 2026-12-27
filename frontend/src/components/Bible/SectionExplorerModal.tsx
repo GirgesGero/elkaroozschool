@@ -281,7 +281,7 @@ export default function SectionExplorerModal({
               </span>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="truncate text-base font-black text-content sm:text-lg">
+                  <h2 className="truncate font-editorial text-xl font-bold leading-snug text-content sm:text-2xl">
                     {categoryTitle}
                   </h2>
                   {totalCategoryDocs > 0 && (

@@ -306,7 +306,7 @@ export default function TraineeProfileDrawer({
                     </div>
                     <div>
                       <div className="flex items-center gap-2.5 flex-wrap">
-                        <h3 className="text-xl font-black text-content tracking-tight">{prof.full_name}</h3>
+                        <h3 className="text-xl font-extrabold leading-snug text-content">{prof.full_name}</h3>
                         <span
                           className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
                             prof.is_active

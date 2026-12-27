@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;600;700&family=Tajawal:wght@400;500;700;800&display=swap');
-
 /* تحسينات Typography والـ UX لمقالات موسوعة الكتاب المقدس */
 
 :root {
@@ -11,6 +9,7 @@
   --bible-font-size-2xl: 36px;
   --bible-line-height: 2.2;
   --bible-font-family: var(--font-cairo), 'Tajawal', system-ui, sans-serif;
+  --bible-heading-font: var(--font-editorial), 'Amiri', 'Noto Naskh Arabic', serif;
 }
 
 /* سمات القراءة للصفحة الكاملة */
@@ -106,6 +105,9 @@ body.bible-theme-paper {
 
 /* أسطح القراءة المعزولة داخل نافذة القراءة العريضة */
 .bible-modal-theme-default {
+  --gold: var(--brand-gold-text);
+  --accent: var(--brand-primary);
+  --line: var(--border-card);
   background-color: var(--bg-canvas);
   color: var(--text-primary);
 }
@@ -296,30 +298,41 @@ body.bible-theme-paper {
   font-weight: 500;
 }
 
-/* العناوين الفرعية */
-.bible-article h2,
-.bible-article-body h2 {
-  font-family: var(--bible-font-family);
-  font-size: calc(var(--bible-font-size, 20px) * 1.45) !important;
+/* عنوان المقال الرئيسي — معزول عن تنسيق العناوين الفرعية داخل المتن */
+.bible-article-title {
+  font-family: var(--bible-heading-font, var(--font-editorial));
   font-weight: 700;
-  color: var(--gold, var(--accent, #c29938));
-  margin-top: 3.5rem;
-  margin-bottom: 1.5rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 2px solid var(--line, var(--border));
-  scroll-margin-top: 5rem; /* للتمرير السلس من TOC */
-  line-height: 1.35;
+  line-height: 1.45;
+  letter-spacing: 0;
+  color: var(--text-primary);
 }
 
-.bible-article h3,
+/* العناوين الفرعية داخل متن المقال */
+.bible-article .article-content h2,
+.bible-article-body h2 {
+  font-family: var(--bible-heading-font, var(--bible-font-family));
+  font-size: calc(var(--bible-font-size, 20px) * 1.35) !important;
+  font-weight: 700;
+  color: var(--brand-gold-text, var(--gold));
+  margin-top: 3rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--line, var(--border));
+  scroll-margin-top: 5rem; /* للتمرير السلس من TOC */
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+.bible-article .article-content h3,
 .bible-article-body h3 {
-  font-family: var(--bible-font-family);
-  font-size: calc(var(--bible-font-size, 20px) * 1.25) !important;
-  font-weight: 600;
-  color: var(--gold, var(--accent, #c29938));
-  margin-top: 2.25rem;
-  margin-bottom: 1rem;
-  line-height: 1.4;
+  font-family: var(--bible-heading-font, var(--bible-font-family));
+  font-size: calc(var(--bible-font-size, 20px) * 1.2) !important;
+  font-weight: 700;
+  color: var(--brand-gold-text, var(--gold));
+  margin-top: 2rem;
+  margin-bottom: 0.9rem;
+  line-height: 1.5;
+  letter-spacing: 0;
 }
 
 /* TOC - جدول المحتويات */

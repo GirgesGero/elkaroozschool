@@ -90,7 +90,7 @@ export function buildArchivalCardHtml(title?: string, slug?: string, reason?: st
   <div class="inline-flex items-center justify-center w-14 h-14 mb-4 rounded-2xl bg-amber-500/10 text-amber-500 text-3xl shadow-inner">
     📜
   </div>
-  <h3 class="text-xl font-bold text-amber-200 mb-2">${safeTitle}</h3>
+  <h3 class="text-xl font-bold text-gold mb-2">${safeTitle}</h3>
   <p class="text-content-secondary leading-relaxed text-sm md:text-base max-w-lg mx-auto mb-4">
     ${safeReason}
   </p>
@@ -180,7 +180,7 @@ export function formatArticleProse(html: string, title?: string, slug?: string):
     return paragraphs
       .map((p) => {
         if (p.length <= 40 && (p.startsWith('✦') || p.endsWith(':'))) {
-          return `<h3 class="text-lg md:text-xl font-bold text-amber-300 mt-6 mb-3">${p}</h3>`;
+          return `<h3 class="doc-heading text-lg md:text-xl font-bold text-gold mt-6 mb-3">${p}</h3>`;
         }
         return `<p class="bible-prose-p mb-4 text-justify leading-loose">${p}</p>`;
       })

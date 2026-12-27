@@ -382,7 +382,7 @@ export default function SettingsPage() {
                     </div>
 
                     <div className="text-center sm:text-start">
-                      <h3 className="font-black text-xl leading-tight text-content">
+                      <h3 className="font-extrabold text-xl leading-snug text-content">
                         {profile.full_name}
                       </h3>
                       {profile.username && (

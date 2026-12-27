@@ -190,14 +190,14 @@ export default function FeedPage() {
 
           {/* CENTER FEED STREAM */}
           <section className="lg:col-span-6 space-y-4 w-full max-w-3xl lg:max-w-4xl mx-auto">
-            <div className="p-4 rounded-3xl bg-gradient-to-r from-[#0B1B3D]/80 via-canvas/80 to-brand/50 border border-gold/30 shadow-xl flex items-center justify-between gap-3">
+            <div className="p-4 rounded-3xl bg-gradient-to-l from-gold/10 via-card to-nav border border-gold/30 shadow-xl flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-2xl bg-gold/20 border border-gold/40 text-gold flex items-center justify-center shrink-0">
                   <Sparkles className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-content leading-snug">{quickVerse.text}</p>
-                  <span className="text-[10px] text-gold font-black mt-0.5 block">{quickVerse.reference}</span>
+                  <p className="font-editorial text-base font-bold text-content leading-relaxed">{quickVerse.text}</p>
+                  <span className="text-[11px] text-gold font-bold mt-0.5 block">{quickVerse.reference}</span>
                 </div>
               </div>
             </div>
@@ -209,7 +209,7 @@ export default function FeedPage() {
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <h2 className="text-sm font-black text-content">
+                    <h2 className="text-base sm:text-lg font-extrabold leading-snug text-content">
                       أهلاً بك، {profile.full_name.split(' ')[0]}
                     </h2>
                     <span className="rounded-full border border-gold/30 bg-gold/10 px-2.5 py-0.5 text-[11px] font-bold text-gold">

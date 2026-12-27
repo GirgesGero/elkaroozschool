@@ -48,7 +48,7 @@ export default function ChurchBanner({ className = '', size = 'md' }: ChurchBann
             />
           </div>
           <div className="text-center">
-            <span className="block text-[10px] sm:text-xs font-black text-gold tracking-tight leading-tight">
+            <span className="block text-[10px] sm:text-xs font-bold text-gold leading-snug">
               البابا تواضروس
               <span className="hidden sm:inline"> الثاني</span>
             </span>
@@ -69,11 +69,11 @@ export default function ChurchBanner({ className = '', size = 'md' }: ChurchBann
           <h2
             className={`${
               isLg
-                ? 'text-sm sm:text-xl md:text-2xl lg:text-3xl'
+                ? 'text-base sm:text-2xl md:text-3xl lg:text-4xl'
                 : isSm
-                ? 'text-xs sm:text-sm md:text-base'
-                : 'text-xs sm:text-lg md:text-2xl'
-            } font-black tracking-tight text-content leading-snug font-serif max-w-full`}
+                ? 'text-xs sm:text-base md:text-lg'
+                : 'text-sm sm:text-xl md:text-2xl lg:text-[1.75rem]'
+            } font-editorial font-bold text-content leading-[1.45] max-w-full`}
             title="مطرانية شبرا الخيمة وتوابعها"
           >
             مطرانية شبرا الخيمة وتوابعها
@@ -88,7 +88,7 @@ export default function ChurchBanner({ className = '', size = 'md' }: ChurchBann
                   : isSm
                   ? 'text-[11px] sm:text-xs md:text-sm sm:whitespace-nowrap'
                   : 'text-[11px] sm:text-sm md:text-lg sm:whitespace-nowrap'
-              } font-black text-gold tracking-wide text-center leading-tight`}
+              } font-editorial font-bold text-gold text-center leading-snug`}
             >
               كنيسة مارمرقس الرسول
             </h3>
@@ -118,7 +118,7 @@ export default function ChurchBanner({ className = '', size = 'md' }: ChurchBann
             />
           </div>
           <div className="text-center">
-            <span className="block text-[10px] sm:text-xs font-black text-gold tracking-tight leading-tight">
+            <span className="block text-[10px] sm:text-xs font-bold text-gold leading-snug">
               الأنبا مرقس
             </span>
             <span className="hidden md:block text-[9px] text-content-muted font-medium mt-0.5">

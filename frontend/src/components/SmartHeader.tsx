@@ -149,12 +149,12 @@ export default function SmartHeader({ profile, onOpenSearch, onOpenProfile }: Sm
             </div>
             <div className="min-w-0 text-right">
               <span
-                className="block truncate text-sm font-extrabold leading-tight transition-colors"
+                className="block truncate text-[15px] font-extrabold leading-snug transition-colors"
                 style={{ color: 'var(--text-primary)' }}
               >
                 مدرسة الكاروز
               </span>
-              <span className="-mt-0.5 hidden sm:block text-[11px]" style={{ color: 'var(--text-muted)' }}>
+              <span className="mt-0.5 hidden sm:block text-[11px] leading-snug" style={{ color: 'var(--text-muted)' }}>
                 كنيسة مارمرقس بالمنشية
               </span>
             </div>

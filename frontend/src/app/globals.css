@@ -42,6 +42,7 @@
 
 :root {
   --font-cairo: 'Cairo', 'Tajawal', 'Segoe UI', system-ui, sans-serif;
+  --font-editorial: 'Amiri', 'Noto Naskh Arabic', var(--font-cairo), serif;
   --duration-smooth: 260ms;
   --bar-height: 68px;
 }
@@ -435,6 +436,12 @@
     line-height: 1.9;
   }
 
+  /* Keep Arabic cursive ligatures intact on every heading level */
+  h1, h2, h3, h4 {
+    letter-spacing: 0;
+    text-wrap: balance;
+  }
+
   ::selection {
     background-color: var(--selection-bg);
     color: var(--selection-text);
@@ -667,24 +674,26 @@
   }
 
   .app-section-title {
-    font-size: 1.1875rem;
-    font-weight: 700;
-    line-height: 1.5;
+    font-size: 1.25rem;
+    font-weight: 800;
+    line-height: 1.45;
+    letter-spacing: 0;
     color: var(--text-primary);
   }
 
   .app-label {
     font-size: 0.8125rem;
     font-weight: 600;
-    line-height: 1.4;
+    line-height: 1.45;
+    letter-spacing: 0;
     color: var(--text-secondary);
   }
 
   .app-meta {
     font-size: 0.75rem;
     font-weight: 500;
-    line-height: 1.4;
-    letter-spacing: 0.04em;
+    line-height: 1.5;
+    letter-spacing: 0;
     color: var(--text-muted);
   }
 
@@ -773,12 +782,17 @@
   .bible-article-body .rmw-section-title {
     margin-top: 2.25rem !important;
     margin-bottom: 1.25rem !important;
-    font-size: 1.35rem !important;
-    font-weight: 800 !important;
+    font-family: var(--bible-heading-font, var(--font-editorial)) !important;
+    font-size: calc(var(--bible-font-size, 20px) * 1.32) !important;
+    font-weight: 700 !important;
+    line-height: 1.5 !important;
+    letter-spacing: 0 !important;
     color: var(--brand-gold-text) !important;
     display: flex !important;
     align-items: center !important;
     gap: 0.5rem !important;
+    padding-bottom: 0.45rem !important;
+    border-bottom: 1px solid var(--border-card) !important;
   }
 
   .bible-article-body .prayer-rubric {
@@ -802,10 +816,12 @@
   .doc-heading {
     margin-top: 2.25rem;
     margin-bottom: 1rem;
-    font-size: 1.4rem;
-    font-weight: 800;
+    font-family: var(--bible-heading-font, var(--font-editorial));
+    font-size: calc(var(--bible-font-size, 20px) * 1.32);
+    font-weight: 700;
     color: var(--brand-gold-text);
-    line-height: 1.45;
+    line-height: 1.5;
+    letter-spacing: 0;
     padding-bottom: 0.5rem;
     border-bottom: 1px solid var(--border-card);
     scroll-margin-top: 5rem;

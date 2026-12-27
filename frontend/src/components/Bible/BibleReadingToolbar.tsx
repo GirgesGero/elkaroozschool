@@ -122,7 +122,7 @@ export default function BibleReadingToolbar({ className = '' }: Props) {
                 <Type className="h-4 w-4" aria-hidden="true" />
               </span>
               <div>
-                <h4 className="text-sm font-bold leading-tight text-content">تخصيص قراءة الموسوعة</h4>
+                <h4 className="text-sm font-bold leading-snug text-content">تخصيص قراءة الموسوعة</h4>
                 <p className="text-[10px] text-content-muted">تحكم فوري بحجم ونوع الخط وألوان القراءة</p>
               </div>
             </div>

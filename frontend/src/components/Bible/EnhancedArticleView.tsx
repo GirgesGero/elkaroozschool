@@ -163,10 +163,7 @@ export default function EnhancedArticleView({
             </div>
 
             <h1
-              className="text-2xl sm:text-3xl md:text-4xl font-black text-content leading-tight"
-              style={{
-                fontFamily: 'var(--bible-font-family)',
-              }}
+              className="bible-article-title font-editorial text-2xl sm:text-3xl md:text-4xl font-bold text-content leading-[1.45]"
               itemProp="headline"
             >
               {title}
@@ -176,14 +173,13 @@ export default function EnhancedArticleView({
           {/* المحتوى المعالج */}
           <div
             onClick={handleContentClick}
-            className="article-content"
+            className="article-content bible-article-body"
             itemProp="articleBody"
             dangerouslySetInnerHTML={{ __html: preparedHtml }}
           />
 
           {/* معلومات Schema.org */}
           <meta itemProp="inLanguage" content="ar" />
-          <meta itemProp="datePublished" content={new Date().toISOString()} />
         </article>
       </div>
 

@@ -73,7 +73,7 @@ export default function Presentation() {
             <span>برعاية وإشراف الآباء الأفاضل كهنة الكنيسة</span>
           </div>
 
-          <p className="text-base sm:text-xl md:text-2xl font-serif font-black text-content leading-relaxed">
+          <p className="text-lg sm:text-2xl md:text-[1.75rem] font-editorial font-bold text-content leading-relaxed">
             «كُلُّ الْكِتَابِ هُوَ مُوحىً بِهِ مِنَ اللهِ، وَنَافِعٌ لِلتَّعْلِيمِ وَالتَّوْبِيخِ، لِلتَّقْوِيمِ وَالتَّأْدِيبِ الَّذِي فِي الْبِرِّ»
           </p>
           <p className="text-xs font-bold text-gold">— الرسالة الثانية إلى تيموثاوس 3: 16</p>

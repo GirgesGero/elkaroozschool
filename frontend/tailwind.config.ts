@@ -60,15 +60,17 @@ const config: Config = {
         // <body>, so the Arabic face the app imports never rendered.
         sans: ["var(--font-cairo)", "Tajawal", "system-ui", "sans-serif"],
         cairo: ["var(--font-cairo)", "Tajawal", "sans-serif"],
+        serif: ["var(--font-editorial)", "Amiri", "Noto Naskh Arabic", "var(--font-cairo)", "serif"],
+        editorial: ["var(--font-editorial)", "Amiri", "Noto Naskh Arabic", "var(--font-cairo)", "serif"],
       },
       fontSize: {
-        // Arabic needs more leading than Latin: deep descenders (ج، ح، خ) and
-        // stacked marks collide at 1.5.
-        statement: ["2.125rem", { lineHeight: "1.35", letterSpacing: "-0.02em" }],
-        title: ["1.625rem", { lineHeight: "1.4", letterSpacing: "-0.01em" }],
-        section: ["1.1875rem", { lineHeight: "1.5" }],
-        label: ["0.8125rem", { lineHeight: "1.4", fontWeight: "600" }],
-        meta: ["0.75rem", { lineHeight: "1.4", letterSpacing: "0.04em" }],
+        // Zero letter-spacing preserves Arabic cursive letter joining;
+        // taller leading prevents stacked marks and descenders from clipping.
+        statement: ["2.125rem", { lineHeight: "1.45", letterSpacing: "0" }],
+        title: ["1.625rem", { lineHeight: "1.45", letterSpacing: "0" }],
+        section: ["1.25rem", { lineHeight: "1.5", letterSpacing: "0" }],
+        label: ["0.8125rem", { lineHeight: "1.45", fontWeight: "600" }],
+        meta: ["0.75rem", { lineHeight: "1.5", letterSpacing: "0" }],
       },
       borderRadius: {
         // Cards are rectangles. The old UI gave nearly everything 9999px,

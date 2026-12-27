@@ -307,7 +307,7 @@ export default function EncyclopediaMindMap({
                 <span className="rounded-md bg-canvas px-1.5 py-0.5 font-mono text-[10px] font-black text-gold">
                   {group.number}
                 </span>
-                <span className="truncate font-cairo text-xs font-extrabold text-content transition-colors group-hover:text-gold sm:text-[13px]">
+                <span className="truncate font-cairo text-xs font-bold leading-snug text-content transition-colors group-hover:text-gold sm:text-[13px]">
                   {group.title}
                 </span>
               </span>
@@ -357,7 +357,7 @@ export default function EncyclopediaMindMap({
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base font-black text-content sm:text-lg">
+              <h2 className="font-editorial text-xl font-bold leading-snug text-content sm:text-2xl">
                 الخريطة الذهنية للموسوعة
               </h2>
               <span className="rounded-full border border-gold/35 bg-gold/15 px-2.5 py-0.5 text-[11px] font-black text-gold">
@@ -517,7 +517,7 @@ export default function EncyclopediaMindMap({
                   <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-gold/45 bg-gold/15 text-gold shadow-inner">
                     <Sparkles className="h-5 w-5" aria-hidden="true" />
                   </span>
-                  <h3 className="text-sm font-black leading-snug text-content">
+                  <h3 className="font-editorial text-base font-bold leading-snug text-content">
                     موسوعة
                     <br />
                     مدرسة الكاروز
@@ -625,7 +625,7 @@ export default function EncyclopediaMindMap({
                     <span className="rounded-lg bg-canvas px-2 py-0.5 font-mono text-xs font-black text-gold">
                       {activeGroup.number}
                     </span>
-                    <h3 className="text-base font-black text-content sm:text-lg">
+                    <h3 className="text-lg font-extrabold leading-snug text-content sm:text-xl">
                       {activeGroup.title}
                     </h3>
                     <span className="rounded-full border border-gold/30 bg-gold/10 px-2.5 py-0.5 text-[11px] font-bold text-gold">

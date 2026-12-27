@@ -284,7 +284,7 @@ function LoginFormContent() {
           {/* Right Side in RTL: Hero & Recent One-Click Accounts (col-span-7) */}
           <div className="lg:col-span-7 flex flex-col gap-6 text-right order-2 lg:order-1">
             <div className="space-y-3">
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-tight">
+              <h1 className="font-editorial text-3xl sm:text-4xl lg:text-5xl font-bold leading-[1.45]">
                 مرحباً بك في <br />
                 <span className="text-brand dark:text-brand">مدرسة الكاروز</span>
               </h1>
@@ -299,7 +299,7 @@ function LoginFormContent() {
             <div className="app-card-elevated p-6 sm:p-8 space-y-6">
               
               <div className="space-y-1">
-                <h2 className="text-2xl font-bold tracking-tight">تسجيل الدخول</h2>
+                <h2 className="text-2xl font-extrabold leading-snug">تسجيل الدخول</h2>
                 <p className="text-xs opacity-75">أدخل بيانات حسابك للمتابعة إلى المنظومة</p>
               </div>
 

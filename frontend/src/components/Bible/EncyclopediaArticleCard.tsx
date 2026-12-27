@@ -65,7 +65,7 @@ export default function EncyclopediaArticleCard({
 
           <div className="min-w-0 flex-1 space-y-0.5">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="truncate font-cairo text-sm font-extrabold leading-snug text-content transition-colors group-hover:text-gold sm:text-[15px]">
+              <h3 className="truncate font-cairo text-sm font-bold leading-relaxed text-content transition-colors group-hover:text-gold sm:text-[15px]">
                 {parsed.mainTitle}
               </h3>
               {parsed.partLabel && (
@@ -210,7 +210,7 @@ export default function EncyclopediaArticleCard({
         </div>
 
         {/* Crisp Cairo Title */}
-        <h3 className="line-clamp-2 font-cairo text-base font-extrabold leading-relaxed text-content transition-colors group-hover:text-gold sm:text-[17px]">
+        <h3 className="line-clamp-2 font-cairo text-[15px] font-bold leading-relaxed text-content transition-colors group-hover:text-gold sm:text-base">
           {parsed.mainTitle}
         </h3>
       </div>

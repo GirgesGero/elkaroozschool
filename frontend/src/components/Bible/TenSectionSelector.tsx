@@ -108,7 +108,7 @@ export default function TenSectionSelector({
 
             {stats?.daily_verse ? (
               <div>
-                <p className="text-xl font-black leading-relaxed text-content sm:text-2xl">
+                <p className="font-editorial text-2xl font-bold leading-relaxed text-content sm:text-[1.75rem]">
                   «{stats.daily_verse.text}»
                 </p>
                 <p className="mt-1.5 text-xs font-bold text-gold">— {dailyRef}</p>
@@ -226,7 +226,7 @@ export default function TenSectionSelector({
                         <span className="rounded-md bg-canvas px-1.5 py-0.5 font-mono text-[11px] font-black text-gold">
                           {group.number}
                         </span>
-                        <span className="text-base font-black tracking-tight text-content sm:text-lg">
+                        <span className="text-base font-extrabold leading-snug text-content sm:text-lg">
                           {group.title}
                         </span>
                         <span className="rounded-full border border-gold/30 bg-gold/10 px-2.5 py-0.5 text-[10px] font-bold text-gold">
@@ -279,7 +279,7 @@ export default function TenSectionSelector({
                                   >
                                     {section.icon || '📜'}
                                   </span>
-                                  <h3 className="line-clamp-2 text-sm font-extrabold leading-snug text-content transition-colors group-hover:text-gold">
+                                  <h3 className="line-clamp-2 text-sm font-bold leading-relaxed text-content transition-colors group-hover:text-gold">
                                     {section.title}
                                   </h3>
                                 </div>

@@ -545,7 +545,10 @@ function SectionBrowserContent() {
               onClick={() => {
                 const nextP = currentPage - 1;
                 setCurrentPage(nextP);
-                if (selectedSection) loadSectionArticles(selectedSection.id, nextP);
+                if (selectedSection) {
+                  loadedKeyRef.current = `${selectedSection.id}:${nextP}`;
+                  loadSectionArticles(selectedSection.id, nextP);
+                }
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
               className="px-4 py-2 rounded-xl bg-nav border border-line text-xs text-content-secondary hover:text-content disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5"
@@ -573,7 +576,10 @@ function SectionBrowserContent() {
                     disabled={loadingArticles}
                     onClick={() => {
                       setCurrentPage(p);
-                      if (selectedSection) loadSectionArticles(selectedSection.id, p);
+                      if (selectedSection) {
+                        loadedKeyRef.current = `${selectedSection.id}:${p}`;
+                        loadSectionArticles(selectedSection.id, p);
+                      }
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
                     className={`min-h-[38px] min-w-[38px] rounded-xl px-2.5 text-xs font-bold transition-colors ${
@@ -593,7 +599,10 @@ function SectionBrowserContent() {
               onClick={() => {
                 const nextP = currentPage + 1;
                 setCurrentPage(nextP);
-                if (selectedSection) loadSectionArticles(selectedSection.id, nextP);
+                if (selectedSection) {
+                  loadedKeyRef.current = `${selectedSection.id}:${nextP}`;
+                  loadSectionArticles(selectedSection.id, nextP);
+                }
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
               className="px-4 py-2 rounded-xl bg-nav border border-line text-xs text-content-secondary hover:text-content disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5"

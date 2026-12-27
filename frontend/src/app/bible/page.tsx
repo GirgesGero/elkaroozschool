@@ -754,13 +754,23 @@ function BiblePageContent() {
         ...rawResults.filter((r) => !(r.section_id === 1 || r.section_id === 2 || Boolean(r.book_name && r.chapter_num))),
       ].slice(0, 25);
 
+      const normalizeBookMatch = (raw: string) =>
+        raw
+          .replace(/^(سفر|إنجيل|انجيل)\s+/, '')
+          .replace(/\s+و(?:تتمه|تتمة|رساله|رسالة)\s+.*$/, '')
+          .replace(/[إأآا]/g, 'ا')
+          .replace(/[ىي]/g, 'ي')
+          .replace(/ة/g, 'ه')
+          .replace(/باروك/g, 'باروخ')
+          .trim();
+
       const mapped = prioritized.map((r: any) => {
-        const cleanedBookName = (r.book_name || '').replace(/^(سفر|إنجيل|انجيل)\s+/, '').trim();
+        const cleanedBookName = normalizeBookMatch(r.book_name || '');
         const foundBook = cleanedBookName
           ? books.find(
               (b) =>
                 b.name_ar === r.book_name ||
-                b.name_ar.replace(/^(سفر|إنجيل|انجيل)\s+/, '').trim() === cleanedBookName
+                normalizeBookMatch(b.name_ar) === cleanedBookName
             )
           : undefined;
         return {
@@ -848,7 +858,7 @@ function BiblePageContent() {
         {/* Top Header & Navigation Mode Switcher */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-3xl bg-nav/95 border-2 border-gold/40 shadow-xl backdrop-blur-xl">
           <div className="space-y-1">
-            <h1 className="text-xl sm:text-2xl font-black text-content flex items-center gap-2.5">
+            <h1 className="font-editorial text-2xl sm:text-3xl font-bold leading-snug text-content flex items-center gap-2.5">
               <BookOpen className="w-6 h-6 text-gold" />
               <span>موسوعة الكتاب المقدس والعلوم الكنسية</span>
             </h1>
@@ -950,7 +960,7 @@ function BiblePageContent() {
               <BookOpen className="w-4 h-4" />
               <span>مستودع نصوص وتفاسير موقع الأنبا تكلا هيمانوت المعتمد</span>
             </div>
-            <h1 className="text-xl font-bold text-content">الكتاب المقدس والشروحات الآبائية</h1>
+            <h2 className="font-editorial text-xl sm:text-2xl font-bold leading-snug text-content">الكتاب المقدس والشروحات الآبائية</h2>
             <p className="text-xs text-content-muted mt-1">
               انقر على أي كلمة لعرض معناها وقاموسها، أو انقر على رقم الآية لعرض تفاسير الآباء كاملة.
             </p>

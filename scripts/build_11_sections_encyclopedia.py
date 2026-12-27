@@ -365,7 +365,12 @@ def derive_metadata(sec_code: str, raw_title: str, trail: str, file_rel: str) ->
         else:
             title = f"{parent} — الجزء {raw_t}"
     else:
-        title = RE_LEADING_NUM.sub("", raw_t).strip() or raw_t
+        stripped = RE_LEADING_NUM.sub("", raw_t).strip()
+        if stripped and stripped.isdigit() and len(parts) >= 2:
+            parent = RE_LEADING_NUM.sub("", parts[-2]).strip() or parts[-2].strip()
+            title = f"{parent} — {raw_t}"
+        else:
+            title = stripped or raw_t
 
     return title, subtitle, book_name, chapter_num, total_chapters
 

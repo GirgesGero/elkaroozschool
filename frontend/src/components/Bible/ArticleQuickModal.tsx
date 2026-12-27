@@ -18,6 +18,7 @@ import {
   List,
   Loader2,
   Search,
+  SlidersHorizontal,
   Star,
   Type,
   X,
@@ -73,6 +74,7 @@ function ArticleQuickModalInner({
   const reqSeqRef = useRef(0);
   const sectionReqSeqRef = useRef(0);
   const tocRef = useRef<HTMLDivElement>(null);
+  const settingsRef = useRef<HTMLDivElement>(null);
 
   const [currentId, setCurrentId] = useState<number | null>(articleId);
   const [article, setArticle] = useState<BibleArticle | null>(null);
@@ -80,6 +82,7 @@ function ArticleQuickModalInner({
   const [error, setError] = useState<string | null>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [tocOpen, setTocOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [copiedText, setCopiedText] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [lightbox, setLightbox] = useState<{ src: string | null; alt?: string }>({ src: null });
@@ -110,6 +113,7 @@ function ArticleQuickModalInner({
       setError(null);
       setLoading(false);
       setTocOpen(false);
+      setSettingsOpen(false);
       setSmartNavOpen(false);
       setSmartNavQuery('');
       setLightbox({ src: null });
@@ -127,6 +131,7 @@ function ArticleQuickModalInner({
     setLoading(true);
     setError(null);
     setTocOpen(false);
+    setSettingsOpen(false);
     setSmartNavOpen(false);
     setScrollProgress(0);
 
@@ -186,7 +191,7 @@ function ArticleQuickModalInner({
 
     const seq = ++sectionReqSeqRef.current;
     setLoadingSectionItems(true);
-    getBibleSectionArticles(secId, 1, 5000)
+    getBibleSectionArticles(secId, 1, 20000)
       .then((res) => {
         if (seq !== sectionReqSeqRef.current) return;
         const items = res.items || [];
@@ -207,15 +212,19 @@ function ArticleQuickModalInner({
   }, [open, article?.section_id]);
 
   useEffect(() => {
-    if (!tocOpen) return;
+    if (!tocOpen && !settingsOpen) return;
     const handleOutside = (e: MouseEvent) => {
-      if (tocRef.current && !tocRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (tocOpen && tocRef.current && !tocRef.current.contains(target)) {
         setTocOpen(false);
+      }
+      if (settingsOpen && settingsRef.current && !settingsRef.current.contains(target)) {
+        setSettingsOpen(false);
       }
     };
     document.addEventListener('mousedown', handleOutside);
     return () => document.removeEventListener('mousedown', handleOutside);
-  }, [tocOpen]);
+  }, [tocOpen, settingsOpen]);
 
   const prepared = useMemo(() => {
     if (!article) return null;
@@ -392,15 +401,11 @@ function ArticleQuickModalInner({
 
   const navigateAdjacent = (targetId: number) => {
     setSmartNavOpen(false);
+    setSettingsOpen(false);
+    setTocOpen(false);
     setSmartNavQuery('');
     setCurrentId(targetId);
     onNavigateArticle?.(targetId);
-  };
-
-  const cycleLineHeight = () => {
-    const idx = LINE_HEIGHT_CYCLE.indexOf(preferences.lineHeight);
-    const next = LINE_HEIGHT_CYCLE[(idx + 1) % LINE_HEIGHT_CYCLE.length];
-    setLineHeight(next);
   };
 
   const scrollToTop = () => {
@@ -430,40 +435,15 @@ function ArticleQuickModalInner({
             />
           </div>
 
-          {/* PINNED TOP CONTROL BAR: Single DOM Close Button, 2-Row Mobile Layout & Always-Visible Controls */}
-          <div className="shrink-0 border-b border-line bg-nav/95 px-2.5 py-2 backdrop-blur-md sm:px-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              {/* Mobile Row 1 Start: Lightweight status badge (no duplicate article title) */}
-              <div className="order-1 flex min-w-0 flex-1 items-center gap-1.5 sm:hidden">
-                <BookOpen className="h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
-                <span className="truncate text-[11px] font-bold text-content-secondary">
-                  {article?.section_title || (article ? `#${article.id}` : 'معاينة المقال')}
-                </span>
-              </div>
-
-              {/* Left Group (RTL end) — holds utilities + SINGLE Prominent X Close Button */}
-              <div className="order-2 flex shrink-0 items-center gap-1.5 sm:order-3">
-                {/* Prominent Clear X Close Button (single DOM instance across all viewports) */}
-                <button
-                  type="button"
-                  onClick={onClose}
-                  aria-label={backLabel}
-                  title="إغلاق (Esc)"
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-2xl border-2 border-danger/45 bg-danger/15 px-3 font-cairo text-xs font-black text-danger shadow-sm transition-colors hover:border-danger hover:bg-danger hover:text-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger sm:px-3.5"
-                >
-                  <X className="h-5 w-5 stroke-[2.6]" aria-hidden="true" />
-                  <span className="sr-only sm:not-sr-only">إغلاق</span>
-                </button>
-              </div>
-
-              {/* Controls Strip: wraps cleanly on 360px-390px mobile so all font & color swatches stay visible */}
-              <div className="order-3 flex w-full min-w-0 flex-wrap items-center justify-between gap-1.5 sm:order-2 sm:w-auto sm:flex-1 sm:gap-2">
-                {/* Right Group (RTL start): Always-Visible Typography & Color Controls */}
-                <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
-                {/* Font Size Stepper + Line Height */}
+          {/* SLIM SINGLE-ROW TOP BAR (maximizes reading screen space) */}
+          <div className="shrink-0 border-b border-line bg-nav/95 px-2.5 py-1.5 backdrop-blur-md sm:px-4">
+            <div className="flex items-center justify-between gap-1.5 sm:gap-2">
+              {/* RTL Start: Font Size + Display Settings Popover Trigger */}
+              <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+                {/* Compact Font Size Stepper */}
                 <div
                   aria-label="التحكم في حجم الخط"
-                  className="inline-flex items-center gap-0.5 rounded-xl border border-line bg-canvas p-0.5"
+                  className="inline-flex h-9 items-center gap-0.5 rounded-xl border border-line bg-canvas p-0.5"
                 >
                   <button
                     type="button"
@@ -471,12 +451,12 @@ function ArticleQuickModalInner({
                     disabled={preferences.fontSize <= 14}
                     aria-label="تصغير الخط"
                     title="تصغير الخط"
-                    className="flex h-9 min-w-[34px] items-center justify-center rounded-lg text-xs font-black text-content-secondary transition-colors hover:bg-card-hover hover:text-gold disabled:opacity-40"
+                    className="flex h-8 min-w-[30px] items-center justify-center rounded-lg text-[11px] font-black text-content-secondary transition-colors hover:bg-card-hover hover:text-gold disabled:opacity-40"
                   >
                     A-
                   </button>
-                  <span className="min-w-[38px] text-center font-mono text-[11px] font-bold text-gold">
-                    {preferences.fontSize}px
+                  <span className="min-w-[30px] text-center font-mono text-[11px] font-bold text-gold">
+                    {preferences.fontSize}
                   </span>
                   <button
                     type="button"
@@ -484,104 +464,210 @@ function ArticleQuickModalInner({
                     disabled={preferences.fontSize >= 34}
                     aria-label="تكبير الخط"
                     title="تكبير الخط"
-                    className="flex h-9 min-w-[34px] items-center justify-center rounded-lg text-xs font-black text-content-secondary transition-colors hover:bg-card-hover hover:text-gold disabled:opacity-40"
+                    className="flex h-8 min-w-[30px] items-center justify-center rounded-lg text-[11px] font-black text-content-secondary transition-colors hover:bg-card-hover hover:text-gold disabled:opacity-40"
                   >
                     A+
                   </button>
+                </div>
+
+                {/* Consolidated Settings Popover (Fonts, Colors, Line Height, Copy/Link/Full Page) */}
+                <div ref={settingsRef} className="relative">
                   <button
                     type="button"
-                    onClick={cycleLineHeight}
-                    aria-label="تبديل تباعد الأسطر"
-                    title={`تباعد الأسطر: ${preferences.lineHeight}`}
-                    className="hidden h-9 items-center rounded-lg border-r border-line px-2 text-[10px] font-bold text-content-muted transition-colors hover:text-gold sm:inline-flex"
+                    aria-label="إعدادات الخط واللون والخيارات"
+                    aria-expanded={settingsOpen}
+                    onClick={() => {
+                      setSettingsOpen((v) => !v);
+                      setTocOpen(false);
+                      setSmartNavOpen(false);
+                    }}
+                    className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition-colors ${
+                      settingsOpen
+                        ? 'border-gold bg-gold text-brand-on shadow-sm'
+                        : 'border-line bg-canvas text-content-secondary hover:border-gold/60 hover:text-gold'
+                    }`}
                   >
-                    ↕ {preferences.lineHeight}
+                    <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="whitespace-nowrap">الخط واللون</span>
                   </button>
-                </div>
 
-                {/* Font Family Pills (Always Visible) */}
-                <div
-                  role="group"
-                  aria-label="اختيار نوع الخط"
-                  className="inline-flex items-center gap-0.5 rounded-xl border border-line bg-canvas p-0.5"
-                >
-                  <Type
-                    className="mx-1 hidden h-3.5 w-3.5 text-gold sm:inline-block"
-                    aria-hidden="true"
-                  />
-                  {FONT_KEYS.map((fontId) => {
-                    const meta = FONT_FAMILY_MAP[fontId];
-                    const active = preferences.fontFamily === fontId;
-                    return (
-                      <button
-                        key={fontId}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => setFontFamily(fontId)}
-                        title={meta.name}
-                        className={`min-h-[34px] rounded-lg px-2 text-[11px] font-bold transition-colors ${
-                          active
-                            ? 'bg-gold text-brand-on shadow-sm'
-                            : 'text-content-secondary hover:bg-card-hover hover:text-content'
-                        }`}
-                      >
-                        {meta.shortName}
-                      </button>
-                    );
-                  })}
-                </div>
+                  {settingsOpen && (
+                    <div
+                      data-testid="article-display-popover"
+                      className="bible-drawer-animate fixed inset-x-3 top-14 z-40 space-y-3.5 rounded-2xl border border-gold/40 bg-nav p-3.5 shadow-overlay sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80"
+                    >
+                      {/* Font Family */}
+                      <div className="space-y-1.5">
+                        <span className="flex items-center gap-1.5 text-[11px] font-bold text-content-muted">
+                          <Type className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
+                          <span>نوع الخط</span>
+                        </span>
+                        <div
+                          role="group"
+                          aria-label="اختيار نوع الخط"
+                          className="grid grid-cols-4 gap-1"
+                        >
+                          {FONT_KEYS.map((fontId) => {
+                            const meta = FONT_FAMILY_MAP[fontId];
+                            const active = preferences.fontFamily === fontId;
+                            return (
+                              <button
+                                key={fontId}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() => setFontFamily(fontId)}
+                                title={meta.name}
+                                className={`min-h-[36px] rounded-xl border text-[11px] font-bold transition-colors ${
+                                  active
+                                    ? 'border-gold bg-gold text-brand-on shadow-sm'
+                                    : 'border-line bg-canvas text-content-secondary hover:border-gold/50 hover:text-content'
+                                }`}
+                              >
+                                {meta.shortName}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
 
-                {/* Reading Surface Color Swatches (Always Visible) */}
-                <div
-                  role="group"
-                  aria-label="اختيار لون القراءة"
-                  className="inline-flex items-center gap-1 rounded-xl border border-line bg-canvas px-1.5 py-1"
-                >
-                  {BIBLE_READING_THEME_OPTIONS.map((theme) => {
-                    const active = preferences.readingTheme === theme.id;
-                    return (
-                      <button
-                        key={theme.id}
-                        type="button"
-                        aria-label={theme.label}
-                        aria-pressed={active}
-                        title={`لون القراءة: ${theme.label}`}
-                        onClick={() => setReadingTheme(theme.id)}
-                        className={`flex h-7 w-7 items-center justify-center rounded-full border-2 transition-transform hover:scale-110 ${
-                          theme.swatchClass
-                        } ${active ? 'scale-110 ring-2 ring-gold ring-offset-1 ring-offset-canvas' : 'opacity-85 hover:opacity-100'}`}
-                      >
-                        <span className="sr-only">{theme.label}</span>
-                      </button>
-                    );
-                  })}
+                      {/* Reading Color Themes */}
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="font-bold text-content-muted">لون القراءة</span>
+                          <span className="font-bold text-gold">
+                            {BIBLE_READING_THEME_OPTIONS.find((t) => t.id === preferences.readingTheme)?.label}
+                          </span>
+                        </div>
+                        <div
+                          role="group"
+                          aria-label="اختيار لون القراءة"
+                          className="flex items-center justify-between gap-2 rounded-xl border border-line bg-canvas px-3 py-2"
+                        >
+                          {BIBLE_READING_THEME_OPTIONS.map((theme) => {
+                            const active = preferences.readingTheme === theme.id;
+                            return (
+                              <button
+                                key={theme.id}
+                                type="button"
+                                aria-label={theme.label}
+                                aria-pressed={active}
+                                title={`لون القراءة: ${theme.label}`}
+                                onClick={() => setReadingTheme(theme.id)}
+                                className={`flex h-8 w-8 items-center justify-center rounded-full border-2 transition-transform hover:scale-110 ${
+                                  theme.swatchClass
+                                } ${active ? 'scale-110 ring-2 ring-gold ring-offset-1 ring-offset-canvas' : 'opacity-85 hover:opacity-100'}`}
+                              >
+                                <span className="sr-only">{theme.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Line Height */}
+                      <div className="space-y-1.5">
+                        <span className="block text-[11px] font-bold text-content-muted">
+                          تباعد الأسطر
+                        </span>
+                        <div className="grid grid-cols-4 gap-1">
+                          {LINE_HEIGHT_CYCLE.map((lh) => {
+                            const active = preferences.lineHeight === lh;
+                            return (
+                              <button
+                                key={lh}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() => setLineHeight(lh)}
+                                className={`min-h-[34px] rounded-xl border font-mono text-[11px] font-bold transition-colors ${
+                                  active
+                                    ? 'border-gold bg-gold/20 text-gold'
+                                    : 'border-line bg-canvas text-content-secondary hover:border-gold/50 hover:text-content'
+                                }`}
+                              >
+                                {lh}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Article Utilities */}
+                      {article && (
+                        <div className="grid grid-cols-3 gap-1.5 border-t border-line/70 pt-2.5">
+                          <button
+                            type="button"
+                            onClick={handleCopyText}
+                            aria-label="نسخ نص المقال"
+                            className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl border border-line bg-canvas px-2 text-[11px] font-bold text-content-secondary transition-colors hover:border-gold/60 hover:text-gold"
+                          >
+                            {copiedText ? (
+                              <Check className="h-3.5 w-3.5 text-success" aria-hidden="true" />
+                            ) : (
+                              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                            <span>{copiedText ? 'تم' : 'نسخ'}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={handleCopyLink}
+                            aria-label="نسخ رابط المقال"
+                            className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl border border-line bg-canvas px-2 text-[11px] font-bold text-content-secondary transition-colors hover:border-gold/60 hover:text-gold"
+                          >
+                            {copiedLink ? (
+                              <Check className="h-3.5 w-3.5 text-success" aria-hidden="true" />
+                            ) : (
+                              <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                            <span>{copiedLink ? 'تم' : 'رابط'}</span>
+                          </button>
+
+                          <Link
+                            href={`/bible/reader/${article.id}`}
+                            onClick={() => {
+                              setSettingsOpen(false);
+                              onClose();
+                            }}
+                            aria-label="فتح في صفحة مستقلة"
+                            className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl border border-line bg-canvas px-2 text-[11px] font-bold text-content-secondary transition-colors hover:border-gold/60 hover:text-gold"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>كاملة</span>
+                          </Link>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
 
-              {/* Left Group (RTL end): Utilities + Clear Prominent X Close Button */}
+              {/* RTL End: TOC + Bookmark + Prominent Single Close Button */}
               <div className="flex shrink-0 items-center gap-1.5">
-                {/* TOC Popover */}
                 {prepared && prepared.headings.length >= 2 && (
                   <div ref={tocRef} className="relative">
                     <button
                       type="button"
                       aria-expanded={tocOpen}
-                      onClick={() => setTocOpen((v) => !v)}
-                      className={`inline-flex min-h-[40px] items-center gap-1 rounded-xl border px-2.5 text-xs font-bold transition-colors ${
+                      onClick={() => {
+                        setTocOpen((v) => !v);
+                        setSettingsOpen(false);
+                        setSmartNavOpen(false);
+                      }}
+                      className={`inline-flex h-9 items-center gap-1 rounded-xl border px-2 text-xs font-bold transition-colors ${
                         tocOpen
                           ? 'border-gold bg-gold text-brand-on'
                           : 'border-line bg-canvas text-content-secondary hover:border-gold/60 hover:text-gold'
                       }`}
                     >
                       <List className="h-4 w-4" aria-hidden="true" />
-                      <span className="hidden lg:inline">فهرس المقال</span>
+                      <span className="sr-only lg:not-sr-only">فهرس المقال</span>
                       <span className="rounded-md bg-nav/50 px-1 font-mono text-[10px]">
                         {prepared.headings.length}
                       </span>
                     </button>
 
                     {tocOpen && (
-                      <div className="bible-drawer-animate fixed inset-x-3 top-28 z-40 max-h-[60dvh] overflow-y-auto rounded-2xl border border-gold/40 bg-nav p-3 shadow-overlay sm:absolute sm:inset-x-auto sm:left-0 sm:top-full sm:mt-2 sm:max-h-72 sm:w-72">
+                      <div className="bible-drawer-animate fixed inset-x-3 top-14 z-40 max-h-[60dvh] overflow-y-auto rounded-2xl border border-gold/40 bg-nav p-3 shadow-overlay sm:absolute sm:inset-x-auto sm:left-0 sm:top-full sm:mt-2 sm:max-h-72 sm:w-72">
                         <p className="mb-2 border-b border-line pb-1.5 text-xs font-black text-gold">
                           الانتقال السريع داخل المقال
                         </p>
@@ -608,65 +694,36 @@ function ArticleQuickModalInner({
                 )}
 
                 {article && (
-                  <>
-                    <button
-                      type="button"
-                      aria-pressed={bookmarked}
-                      aria-label={bookmarked ? 'إزالة من المفضلة' : 'حفظ في المفضلة'}
-                      title={bookmarked ? 'محفوظ في المفضلة' : 'حفظ في المفضلة'}
-                      onClick={handleToggleBookmark}
-                      className={`inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border px-2 text-xs font-bold transition-colors ${
-                        bookmarked
-                          ? 'border-gold bg-gold/20 text-gold'
-                          : 'border-line bg-canvas text-content-secondary hover:border-gold/60 hover:text-gold'
-                      }`}
-                    >
-                      <Star
-                        className={`h-4 w-4 ${bookmarked ? 'fill-current' : ''}`}
-                        aria-hidden="true"
-                      />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={handleCopyText}
-                      aria-label="نسخ نص المقال"
-                      title="نسخ النص"
-                      className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-line bg-canvas text-content-secondary transition-colors hover:border-gold/60 hover:text-gold"
-                    >
-                      {copiedText ? (
-                        <Check className="h-4 w-4 text-success" aria-hidden="true" />
-                      ) : (
-                        <Copy className="h-4 w-4" aria-hidden="true" />
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={handleCopyLink}
-                      aria-label="نسخ رابط المقال"
-                      title="نسخ الرابط"
-                      className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-line bg-canvas text-content-secondary transition-colors hover:border-gold/60 hover:text-gold"
-                    >
-                      {copiedLink ? (
-                        <Check className="h-4 w-4 text-success" aria-hidden="true" />
-                      ) : (
-                        <Link2 className="h-4 w-4" aria-hidden="true" />
-                      )}
-                    </button>
-
-                    <Link
-                      href={`/bible/reader/${article.id}`}
-                      onClick={onClose}
-                      aria-label="فتح في صفحة مستقلة"
-                      title="فتح في صفحة كاملة"
-                      className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-line bg-canvas text-content-secondary transition-colors hover:border-gold/60 hover:text-gold"
-                    >
-                      <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                    </Link>
-                  </>
+                  <button
+                    type="button"
+                    aria-pressed={bookmarked}
+                    aria-label={bookmarked ? 'إزالة من المفضلة' : 'حفظ في المفضلة'}
+                    title={bookmarked ? 'محفوظ في المفضلة' : 'حفظ في المفضلة'}
+                    onClick={handleToggleBookmark}
+                    className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border text-xs font-bold transition-colors ${
+                      bookmarked
+                        ? 'border-gold bg-gold/20 text-gold'
+                        : 'border-line bg-canvas text-content-secondary hover:border-gold/60 hover:text-gold'
+                    }`}
+                  >
+                    <Star
+                      className={`h-4 w-4 ${bookmarked ? 'fill-current' : ''}`}
+                      aria-hidden="true"
+                    />
+                  </button>
                 )}
-              </div>
+
+                {/* Prominent Clear X Close Button */}
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label={backLabel}
+                  title="إغلاق (Esc)"
+                  className="inline-flex h-9 min-w-[40px] items-center justify-center gap-1.5 rounded-xl border-2 border-danger/45 bg-danger/15 px-2.5 font-cairo text-xs font-black text-danger shadow-sm transition-colors hover:border-danger hover:bg-danger hover:text-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger sm:px-3"
+                >
+                  <X className="h-4 w-4 stroke-[2.6]" aria-hidden="true" />
+                  <span className="sr-only sm:not-sr-only">إغلاق</span>
+                </button>
               </div>
             </div>
           </div>
@@ -738,12 +795,9 @@ function ArticleQuickModalInner({
                     )}
                   </div>
 
-                  <h2
-                    className="!m-0 !border-none !p-0 text-2xl font-black leading-snug sm:text-3xl md:text-4xl"
-                    style={{ fontFamily: 'var(--bible-font-family)' }}
-                  >
+                  <h1 className="bible-article-title !m-0 !border-none !p-0 font-editorial text-2xl font-bold leading-[1.45] text-content sm:text-3xl md:text-4xl">
                     {parsedTitle.mainTitle}
-                  </h2>
+                  </h1>
 
                   {article.subtitle && (
                     <p className="mt-2.5 text-sm leading-relaxed opacity-85 sm:text-base">
@@ -762,7 +816,7 @@ function ArticleQuickModalInner({
           </div>
 
           {/* PINNED BOTTOM-EDGE SMART NAVIGATION BAR */}
-          <div className="relative shrink-0 border-t-2 border-gold/30 bg-nav/95 px-2.5 py-2 pb-safe-plus backdrop-blur-md sm:px-5 sm:py-2.5">
+          <div className="relative shrink-0 border-t-2 border-gold/30 bg-nav/95 px-2.5 py-1.5 pb-safe backdrop-blur-md sm:px-5 sm:py-2">
             {/* Upward Smart Section & Series Jump Drawer */}
             {smartNavOpen && (
               <div

@@ -588,12 +588,40 @@ async function loadShard(shardId: number, count: number) {
   return data;
 }
 
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function extractBookTokens(name: string): Set<string> {
-  const STOPWORDS = new Set(['سفر', 'انجيل', 'رساله', 'بولس', 'الرسول', 'اللاهوتي', 'الي', 'اهل', 'ابن', 'تتمه']);
-  let norm = name.trim().toLowerCase()
+  const STOPWORDS = new Set([
+    'سفر',
+    'انجيل',
+    'رساله',
+    'ورساله',
+    'بولس',
+    'الرسول',
+    'اللاهوتي',
+    'الي',
+    'اهل',
+    'ابن',
+    'بن',
+    'تتمه',
+    'وتتمه',
+  ]);
+  // Strip combined canonical suffixes like "وتتمة أستير", "وتتمة دانيال", "ورسالة إرميا"
+  let norm = name
+    .trim()
+    .toLowerCase()
+    .replace(/\s+و(?:تتمه|تتمة|رساله|رسالة)\s+.*$/, '')
     .replace(/[إأآا]/g, 'ا')
     .replace(/[ىي]/g, 'ي')
     .replace(/ة/g, 'ه')
+    .replace(/باروك/g, 'باروخ')
     .replace(/\b1\b/g, 'الاول')
     .replace(/\b2\b/g, 'الثاني')
     .replace(/\b3\b/g, 'الثالث');
@@ -626,6 +654,17 @@ function matchesBookExactOrTokens(candidate: string, query: string): boolean {
   // All significant query tokens must be in candidate tokens
   for (const t of qTokens) {
     if (!cTokens.has(t)) return false;
+  }
+
+  // Reject candidates carrying distinguishing secondary-book tokens absent from query
+  // (e.g. "يشوع" must not match "يشوع بن سيراخ", "إرميا" must not match "مراثي إرميا",
+  // "إنجيل يوحنا" must not match "رؤيا يوحنا اللاهوتي").
+  const DISTINCT_BOOK_TOKENS = ['سيراخ', 'مراثي', 'مراثى', 'رؤيا', 'رويا', 'اعمال'];
+  for (const tok of DISTINCT_BOOK_TOKENS) {
+    const normTok = tok.replace(/[إأآا]/g, 'ا').replace(/[ىي]/g, 'ي');
+    if (cTokens.has(normTok) && !qTokens.has(normTok)) {
+      return false;
+    }
   }
 
   // For short books (single token like يوحنا, بطرس), candidate should not have unexpected other primary names
@@ -742,12 +781,12 @@ export async function getArticle(lookup: {
   <div class="inline-flex items-center justify-center w-14 h-14 mb-4 rounded-2xl bg-amber-500/10 text-amber-500 text-3xl shadow-inner">
     📜
   </div>
-  <h3 class="text-xl font-bold text-amber-200 mb-2">${art.title || 'وثيقة أرشيفية'}</h3>
+  <h3 class="text-xl font-bold text-gold mb-2">${escapeHtml(art.title || 'وثيقة أرشيفية')}</h3>
   <p class="text-content-secondary leading-relaxed text-sm md:text-base max-w-lg mx-auto mb-4">
     هذه المادة عبارة عن مخطط توضيحي أو وثيقة أرشيفية ملحقة ضمن النسخة التوثيقية للموسوعة الكنسية.
   </p>
   <div class="inline-block px-3 py-1 rounded-lg bg-canvas/60 border border-line text-content-muted text-xs font-mono" dir="ltr">
-    ${art.slug || ''}
+    ${escapeHtml(art.slug || '')}
   </div>
 </div>`
     : rawContent;
@@ -1020,16 +1059,7 @@ export async function searchBible(
   await Promise.all(
     Array.from(neededSections).map(async (secId) => {
       const code = secById.get(secId)?.code ?? `sec-${String(secId).padStart(2, '0')}`;
-      let rows = sectionIndexCache.get(code);
-      if (!rows) {
-        try {
-          const data = await gz(`indexes/sections/${code}.json.gz`);
-          rows = Array.isArray(data) ? data : [];
-        } catch {
-          rows = [];
-        }
-        sectionIndexCache.set(code, rows);
-      }
+      const rows = await getSectionItems(code);
       for (const r of rows) indexById.set(Number(r.id), r);
     })
   );

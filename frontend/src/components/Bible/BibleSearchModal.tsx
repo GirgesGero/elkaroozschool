@@ -170,13 +170,47 @@ export default function BibleSearchModal({
     }));
 
     try {
-      const requestLimit = activeCat !== 'all' && !activeScopeSection ? 60 : 24;
-      const response = await searchBibleEncyclopedia(trimmed, {
-        limit: requestLimit,
-        sectionId: activeScopeSection && sectionId && sectionId > 0 ? sectionId : undefined,
-      });
-      if (seq !== searchSeqRef.current) return;
-      const hits = response.results || response.items || [];
+      const catSectionIds =
+        activeCat !== 'all' && !activeScopeSection && categorySectionIds[activeCat]
+          ? Array.from(categorySectionIds[activeCat])
+          : [];
+
+      let hits: BibleSearchResult[] = [];
+      let totalHits = 0;
+      let expandedTokens: string[] | undefined;
+
+      if (catSectionIds.length > 0 && catSectionIds.length <= 6) {
+        // Query each sub-section in small categories (e.g. manuscripts, atlas) so results
+        // are never crowded out by the global top 60 hits.
+        const responses = await Promise.all(
+          catSectionIds.map((secId) =>
+            searchBibleEncyclopedia(trimmed, { limit: 25, sectionId: secId })
+          )
+        );
+        if (seq !== searchSeqRef.current) return;
+        const dedup = new Map<number, BibleSearchResult>();
+        for (const r of responses) {
+          if (r.prefix_expanded?.length) expandedTokens = r.prefix_expanded;
+          totalHits += r.total || (r.results || r.items || []).length;
+          for (const item of r.results || r.items || []) {
+            if (!dedup.has(item.id)) dedup.set(item.id, item);
+          }
+        }
+        hits = Array.from(dedup.values())
+          .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
+          .slice(0, 40);
+      } else {
+        const requestLimit = activeCat !== 'all' && !activeScopeSection ? 60 : 24;
+        const response = await searchBibleEncyclopedia(trimmed, {
+          limit: requestLimit,
+          sectionId: activeScopeSection && sectionId && sectionId > 0 ? sectionId : undefined,
+        });
+        if (seq !== searchSeqRef.current) return;
+        hits = response.results || response.items || [];
+        totalHits = response.total || hits.length;
+        expandedTokens = response.prefix_expanded;
+      }
+
       if (trimmed.length >= 2 && hits.length > 0) {
         recordRecentSearch(trimmed);
         setRecentSearches(getRecentSearches());
@@ -184,9 +218,9 @@ export default function BibleSearchModal({
       setSearchState((prev) => ({
         ...prev,
         results: hits,
-        total: response.total || hits.length,
+        total: totalHits,
         loading: false,
-        expandedTokens: response.prefix_expanded,
+        expandedTokens,
       }));
     } catch (error) {
       if (seq !== searchSeqRef.current) return;

@@ -362,29 +362,35 @@ describe('Encyclopedia Popup/Modal UX Suite', () => {
     });
   });
 
-  it('renders always-visible typography/color controls, prominent close button, and bottom smart nav drawer in ArticleQuickModal', async () => {
+  it('renders compact single-row controls, display settings popover, prominent close button, and bottom smart nav drawer in ArticleQuickModal', async () => {
     render(<ArticleQuickModal articleId={42} isOpen={true} onClose={vi.fn()} />);
 
     await waitFor(() => {
       expect(screen.getByText('مقال تجريبي شامل')).toBeInTheDocument();
     });
 
-    // Clear prominent X close button
+    // Clear prominent X close button & quick font size stepper stay in the single slim row
     expect(screen.getByRole('button', { name: 'إغلاق المعاينة' })).toHaveTextContent('إغلاق');
-
-    // Always-visible font size, font family & color swatches
     expect(screen.getByRole('button', { name: 'تصغير الخط' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'تكبير الخط' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'قاهري' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'تجوال' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'نسخ' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'أميري' })).toBeInTheDocument();
+
+    // Secondary font family, colors, line-height, and utilities live inside one popover
+    expect(screen.queryByTestId('article-display-popover')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'إعدادات الخط واللون والخيارات' }));
+
+    const popover = await screen.findByTestId('article-display-popover');
+    expect(within(popover).getByRole('button', { name: 'قاهري' })).toBeInTheDocument();
+    expect(within(popover).getByRole('button', { name: 'تجوال' })).toBeInTheDocument();
+    expect(within(popover).getByRole('button', { name: 'نسخ' })).toBeInTheDocument();
+    expect(within(popover).getByRole('button', { name: 'أميري' })).toBeInTheDocument();
+    expect(within(popover).getByRole('button', { name: 'نسخ نص المقال' })).toBeInTheDocument();
+    expect(within(popover).getByRole('button', { name: 'نسخ رابط المقال' })).toBeInTheDocument();
 
     // Switch reading color swatch and verify reading surface updates immediately
-    fireEvent.click(screen.getByRole('button', { name: 'ورقي دافئ' }));
+    fireEvent.click(within(popover).getByRole('button', { name: 'ورقي دافئ' }));
     expect(document.querySelector('[data-reading-theme="sepia"]')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'نهاري نقي' }));
+    fireEvent.click(within(popover).getByRole('button', { name: 'نهاري نقي' }));
     expect(document.querySelector('[data-reading-theme="paper"]')).toBeInTheDocument();
 
     // Bottom Smart Navigation drawer opens and lists sibling items

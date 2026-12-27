@@ -151,5 +151,29 @@ describe('Bible 11-Section & Resolution Tests (v2 dataset)', () => {
       expect(atlas).toBeDefined();
       expect(atlas?.category_title).toBe('أطلس الكتاب المقدس');
     });
+
+    it('resolves combined canonical deuterocanonical books and avoids cross-book collisions', async () => {
+      const esther = await getArticle({ book: 'أستير وتتمة أستير', ch: 1 });
+      expect(esther).not.toBeNull();
+      expect(esther?.book_name).toContain('أستير');
+
+      const baruch = await getArticle({ book: 'باروخ ورسالة إرميا', ch: 1 });
+      expect(baruch).not.toBeNull();
+      expect(baruch?.book_name).toMatch(/باروك|باروخ/);
+
+      const daniel = await getArticle({ book: 'دانيال وتتمة دانيال', ch: 1 });
+      expect(daniel).not.toBeNull();
+      expect(daniel?.book_name).toContain('دانيال');
+
+      // Disambiguation: short book names must not resolve to longer secondary books
+      const joshua = await getArticle({ book: 'يشوع', ch: 30 });
+      expect(joshua).toBeNull(); // Joshua has 24 chapters; must NOT fall into Sirach (51)
+
+      const john = await getArticle({ book: 'إنجيل يوحنا', ch: 22 });
+      expect(john).toBeNull(); // John has 21 chapters; must NOT fall into Revelation (22)
+
+      const jeremiah = await getArticle({ book: 'إرميا', ch: 1 });
+      expect(jeremiah?.book_name).not.toMatch(/مراث/);
+    });
   });
 });
