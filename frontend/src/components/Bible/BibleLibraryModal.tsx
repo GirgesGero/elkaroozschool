@@ -179,7 +179,7 @@ export default function BibleLibraryModal({
                 onChange={(e) => setFilter(e.target.value)}
                 placeholder="تصفية بالعنوان أو القسم..."
                 aria-label="تصفية العناصر المحفوظة"
-                className="w-full rounded-xl border border-line bg-canvas py-2 pl-4 pr-10 text-sm text-content placeholder:text-content-muted focus:border-gold focus:outline-none"
+                className="w-full rounded-xl border border-line bg-canvas py-2 pl-4 pr-10 text-base text-content placeholder:text-content-muted focus:border-gold focus:outline-none sm:text-sm"
               />
             </div>
           </div>

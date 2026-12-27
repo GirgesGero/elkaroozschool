@@ -612,6 +612,15 @@ body.bible-theme-paper {
   transform: translateY(-2px);
 }
 
+@media (max-width: 1023px) {
+  .back-to-top {
+    bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+    left: 1rem;
+    width: 44px;
+    height: 44px;
+  }
+}
+
 /* مؤشر تقدم القراءة */
 .reading-progress {
   position: fixed;
@@ -628,22 +637,6 @@ body.bible-theme-paper {
   background: linear-gradient(90deg, var(--accent), var(--accent-light, var(--accent)));
   transition: width 0.1s ease;
   border-radius: 0 2px 2px 0;
-}
-
-/* الوضع الداكن - تحسينات إضافية */
-@media (prefers-color-scheme: dark) {
-  .bible-article {
-    color: rgba(255, 255, 255, 0.9);
-  }
-  
-  .bible-article p {
-    color: rgba(255, 255, 255, 0.85);
-  }
-  
-  .article-toc {
-    background: rgba(255, 255, 255, 0.03);
-    border-color: rgba(255, 255, 255, 0.1);
-  }
 }
 
 /* إمكانية الوصول */

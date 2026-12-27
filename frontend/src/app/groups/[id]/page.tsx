@@ -547,7 +547,7 @@ export default function GroupDetailsPage({ params }: PageProps) {
       />
 
       {/* Group Operational Sub-Header */}
-      <div className="sticky top-14 z-30 bg-canvas/95 border-b border-gold/20 backdrop-blur-xl">
+      <div className="sticky top-16 z-30 bg-canvas/95 border-b border-gold/20 backdrop-blur-xl">
         <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
             {isAdminOrSuper && (

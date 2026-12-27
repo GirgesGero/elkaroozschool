@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { phpApi, PhpApiError } from '@/lib/api/php';
 import { useAppTheme, AppTheme, AppAccent } from '@/context/ThemeContext';
+import { openPwaInstallPrompt, usePwaInstall } from '@/lib/mobile/pwa-install';
 import SmartHeader from '@/components/SmartHeader';
 import SmartBottomNav from '@/components/SmartBottomNav';
 import GlobalSearchModal from '@/components/GlobalSearchModal';
@@ -34,6 +35,8 @@ import {
   Loader2,
   ShieldAlert,
   RotateCcw,
+  Download,
+  Smartphone,
 } from 'lucide-react';
 import type { Profile } from '@/types/database';
 import Avatar from '../../components/Avatar';
@@ -58,6 +61,7 @@ type SettingsTab = 'hub' | 'curriculum' | 'account' | 'security';
 export default function SettingsPage() {
   const router = useRouter();
   const { theme, accent, setTheme, setAccent } = useAppTheme();
+  const { isInstalled, canNativeInstall, promptInstall } = usePwaInstall();
   const [user, setUser] = useState<{ id: string; email?: string | null } | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -542,6 +546,44 @@ export default function SettingsPage() {
                     <span className="text-xs">البنفسجي الكنسي</span>
                   </button>
                 </div>
+              </div>
+            </section>
+            {/* 2. App Installation (PWA) Status */}
+            <section className="p-5 rounded-3xl bg-canvas border border-line shadow-xl space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div className="p-2.5 rounded-xl bg-gold/15 border border-gold/30 text-gold shrink-0">
+                    <Smartphone className="w-5 h-5" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <h2 className="text-sm font-black text-content">التطبيق على الهاتف (PWA)</h2>
+                    <p className="text-xs text-content-muted mt-0.5 leading-relaxed">
+                      {isInstalled
+                        ? 'التطبيق مثبّت ويعمل الآن في وضع التطبيق الكامل على جهازك.'
+                        : 'ثبّت منصة مدرسة الكاروز على الشاشة الرئيسية لتجربة أسرع وتصفح للموسوعة بدون إنترنت.'}
+                    </p>
+                  </div>
+                </div>
+                {!isInstalled ? (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (canNativeInstall) {
+                        await promptInstall();
+                      } else {
+                        openPwaInstallPrompt();
+                      }
+                    }}
+                    className="inline-flex min-h-[44px] w-full sm:w-auto shrink-0 items-center justify-center gap-2 rounded-2xl bg-gold px-5 py-2.5 text-xs font-black text-brand-on transition-all hover:brightness-110"
+                  >
+                    <Download className="w-4 h-4" aria-hidden="true" />
+                    <span>تثبيت التطبيق الآن</span>
+                  </button>
+                ) : (
+                  <span className="inline-flex items-center self-start sm:self-center rounded-full bg-success/15 border border-success/30 px-3 py-1 text-xs font-bold text-success shrink-0">
+                    مثبّت
+                  </span>
+                )}
               </div>
             </section>
           </div>

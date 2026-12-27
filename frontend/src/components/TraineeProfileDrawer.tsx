@@ -283,7 +283,7 @@ export default function TraineeProfileDrawer({
         )}
 
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 pb-safe-plus space-y-6">
           {loading ? (
             <div className="flex flex-col items-center justify-center py-24 gap-3 text-content-muted">
               <Loader2 className="w-8 h-8 animate-spin text-gold" />

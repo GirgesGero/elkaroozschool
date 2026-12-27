@@ -17,3 +17,4 @@ export * from './splash-screen';
 export * from './haptics';
 export * from './app-badge';
 export * from './permissions';
+export * from './pwa-install';

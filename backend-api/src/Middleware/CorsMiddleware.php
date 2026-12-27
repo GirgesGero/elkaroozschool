@@ -9,6 +9,7 @@ class CorsMiddleware {
         $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
         $allowedOrigins = $config['cors']['allowed_origins'] ?? ['http://localhost:3000'];
 
+        header("Vary: Origin");
         if (in_array($origin, $allowedOrigins, true)) {
             header("Access-Control-Allow-Origin: " . $origin);
             header("Access-Control-Allow-Credentials: true");

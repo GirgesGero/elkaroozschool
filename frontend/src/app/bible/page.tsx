@@ -1031,7 +1031,7 @@ function BiblePageContent() {
                 setSelectedBookId(parseInt(e.target.value));
                 setSelectedChapter(1);
               }}
-              className="bg-nav border border-line text-content text-xs rounded-xl px-3.5 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-warning"
+              className="max-w-full min-w-0 bg-nav border border-line text-content text-base sm:text-xs rounded-xl px-3.5 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-warning"
             >
               {filteredBooks.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -1047,7 +1047,7 @@ function BiblePageContent() {
               aria-label="اختر الاصحاح"
               value={selectedChapter}
               onChange={(e) => setSelectedChapter(parseInt(e.target.value))}
-              className="bg-nav border border-line text-content text-xs rounded-xl px-3.5 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-warning"
+              className="max-w-full min-w-0 bg-nav border border-line text-content text-base sm:text-xs rounded-xl px-3.5 py-2 font-bold focus:outline-none focus:ring-1 focus:ring-warning"
             >
               {Array.from({ length: currentBook?.chapters_count || 1 }, (_, i) => i + 1).map(
                 (ch) => (
@@ -1146,7 +1146,15 @@ function BiblePageContent() {
                   }
                 }}
                 className="bible-article-body space-y-4 text-content leading-loose text-base sm:text-lg select-text"
-                dangerouslySetInnerHTML={{ __html: typeof window !== 'undefined' ? DOMPurify.sanitize(chapterArticle.content) : '' }}
+                dangerouslySetInnerHTML={{
+                  __html:
+                    typeof window !== 'undefined'
+                      ? DOMPurify.sanitize(chapterArticle.content, {
+                          FORBID_TAGS: ['script', 'style', 'iframe', 'object', 'embed', 'form'],
+                          ALLOW_UNKNOWN_PROTOCOLS: false,
+                        })
+                      : '',
+                }}
               />
               <div className="pt-4 border-t border-line flex flex-wrap justify-end gap-2">
                 <button

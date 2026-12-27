@@ -181,6 +181,9 @@ export function BibleReadingPreferencesProvider({
       if (preferences.readingTheme !== 'default') {
         body.classList.add(`bible-theme-${preferences.readingTheme}`);
       }
+      return () => {
+        body.classList.remove(...BODY_THEME_CLASSES);
+      };
     }
   }, [preferences, applyBodyTheme]);
 

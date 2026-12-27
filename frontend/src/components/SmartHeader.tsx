@@ -121,17 +121,22 @@ export default function SmartHeader({ profile, onOpenSearch, onOpenProfile }: Sm
   const ActiveThemeIcon = activeThemeOption.Icon;
 
   return (
+    <>
     <header
-      className={`sticky top-0 z-40 w-full max-w-full transition-all duration-300 backdrop-blur-xl border-b ${
-        isVisible ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0 pointer-events-none'
+      className={`sticky top-0 z-40 w-full max-w-full transition-all duration-300 border-b ${
+        isVisible ? 'opacity-100' : '-translate-y-full opacity-0 pointer-events-none'
       }`}
       style={{
-        backgroundColor: 'var(--bg-nav)',
         borderColor: 'var(--border-card)',
         boxShadow: 'var(--shadow-card-elevated)',
       }}
       dir="rtl"
     >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 backdrop-blur-xl"
+        style={{ backgroundColor: 'var(--bg-nav)' }}
+      />
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 sm:gap-3 px-2.5 sm:px-6">
         {/* Right: brand */}
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
@@ -448,6 +453,7 @@ export default function SmartHeader({ profile, onOpenSearch, onOpenProfile }: Sm
           )}
         </div>
       </div>
+    </header>
 
       {profile && (
         <NavDrawer
@@ -458,6 +464,6 @@ export default function SmartHeader({ profile, onOpenSearch, onOpenProfile }: Sm
           onOpenProfile={() => onOpenProfile(profile.id, profile.role_id)}
         />
       )}
-    </header>
+    </>
   );
 }

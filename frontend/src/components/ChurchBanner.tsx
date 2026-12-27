@@ -86,9 +86,9 @@ export default function ChurchBanner({ className = '', size = 'md' }: ChurchBann
                 isLg
                   ? 'text-sm sm:text-lg md:text-xl'
                   : isSm
-                  ? 'text-[11px] sm:text-xs md:text-sm whitespace-nowrap'
-                  : 'text-[11px] sm:text-sm md:text-lg whitespace-nowrap'
-              } font-black text-gold tracking-wide`}
+                  ? 'text-[11px] sm:text-xs md:text-sm sm:whitespace-nowrap'
+                  : 'text-[11px] sm:text-sm md:text-lg sm:whitespace-nowrap'
+              } font-black text-gold tracking-wide text-center leading-tight`}
             >
               كنيسة مارمرقس الرسول
             </h3>

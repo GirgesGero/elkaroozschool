@@ -40,7 +40,7 @@ return [
         'algorithm' => 'HS256',
         'access_token_ttl' => 3600,             // 1 hour
         'refresh_token_ttl' => 30 * 86400,       // 30 days
-        'issuer' => getenv('APP_URL') ?: 'https://elkaroozschool.is-best.net',
+        'issuer' => getenv('APP_URL') ?: 'https://elkaroozschool.ct.ws',
         'audience' => 'authenticated',
     ],
 ];

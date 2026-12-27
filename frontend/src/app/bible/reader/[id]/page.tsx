@@ -319,8 +319,8 @@ export default function ArticleReaderPage() {
 
       <main className="max-w-4xl mx-auto px-4 py-8 pb-28">
         {/* Breadcrumbs */}
-        <div className="flex items-center justify-between gap-2 text-xs text-content-muted mb-6 overflow-x-auto pb-2">
-          <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-content-muted mb-6 pb-2">
+          <div className="flex items-center gap-1.5 min-w-0 overflow-x-auto no-scrollbar">
             <button onClick={() => router.push('/bible')} className="hover:text-gold transition-colors">
               الموسوعة
             </button>

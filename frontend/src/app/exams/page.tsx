@@ -355,7 +355,51 @@ export default function ExamsPage() {
                   </h3>
                 </div>
 
-                <div className="overflow-x-auto">
+                {/* Mobile Card List (avoids horizontal scrolling on 360px-430px phones) */}
+                <div className="space-y-3 md:hidden">
+                  {traineeGrades.map((t) => (
+                    <div
+                      key={t.trainee_id}
+                      className="rounded-2xl border border-line bg-canvas/80 p-3.5 space-y-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-bold text-content text-sm truncate">{t.full_name}</p>
+                          <p className="text-xs text-content-muted font-mono">@{t.username}</p>
+                        </div>
+                        <span className="shrink-0 rounded-full bg-success/10 border border-success/30 px-2.5 py-0.5 text-xs font-bold text-success">
+                          {t.appreciation_grade || '—'}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <label className="sr-only" htmlFor={`mobile-score-${t.trainee_id}`}>
+                          درجة {t.full_name}
+                        </label>
+                        <input
+                          id={`mobile-score-${t.trainee_id}`}
+                          type="number"
+                          min="0"
+                          max={exam?.max_score || 100}
+                          value={t.numeric_score}
+                          onChange={(e) => handleScoreChange(t.trainee_id, e.target.value)}
+                          placeholder="0"
+                          className="flex-1 min-h-[44px] bg-nav border border-line text-center text-content py-2 px-3 rounded-xl font-mono font-bold text-base focus:outline-none focus:ring-2 focus:ring-warning"
+                        />
+                        <button
+                          disabled={saving || t.numeric_score === ''}
+                          onClick={() => handleSaveGrade(t.trainee_id, Number(t.numeric_score))}
+                          className="min-h-[44px] px-4 py-2 bg-warning text-content font-bold rounded-xl transition-colors inline-flex items-center gap-1.5 text-xs disabled:opacity-50"
+                        >
+                          <Save className="w-4 h-4" />
+                          <span>حفظ</span>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Table */}
+                <div className="hidden md:block overflow-x-auto">
                   <table className="w-full min-w-[560px] text-right text-xs">
                     <thead className="bg-nav/80 text-content-muted border-b border-line font-semibold">
                       <tr>

@@ -299,8 +299,10 @@ export function sanitizeAndPrepareArticle(
     typeof window !== 'undefined'
       ? DOMPurify.sanitize(withIds, {
           ADD_ATTR: ['target', 'rel', 'loading', 'dir', 'colspan', 'rowspan', 'id'],
+          FORBID_TAGS: ['script', 'style', 'iframe', 'object', 'embed', 'form'],
+          ALLOW_UNKNOWN_PROTOCOLS: false,
         })
-      : withIds;
+      : '';
 
   const plainText = stripTagsToText(formatted);
   const words = plainText ? plainText.split(/\s+/).filter(Boolean) : [];

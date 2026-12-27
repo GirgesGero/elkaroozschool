@@ -49,7 +49,23 @@ export class FilePickerService {
       input.accept = accept;
       input.multiple = multiple;
 
+      let settled = false;
+      const cleanup = () => {
+        input.removeEventListener('cancel', onCancel);
+        input.onchange = null;
+      };
+      const onCancel = () => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        resolve([]);
+      };
+      input.addEventListener('cancel', onCancel, { once: true });
+
       input.onchange = async () => {
+        if (settled) return;
+        settled = true;
+        cleanup();
         const files = Array.from(input.files || []);
         if (files.length === 0) {
           return resolve([]);

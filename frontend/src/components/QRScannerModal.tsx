@@ -276,7 +276,7 @@ export default function QRScannerModal({
           <div className="flex items-center gap-1.5">
             <button
               onClick={() => setSelectedStatus('PRESENT')}
-              className={`px-3 py-1 rounded-xl text-xs font-bold transition-all ${
+              className={`min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
                 selectedStatus === 'PRESENT'
                   ? 'bg-success text-content font-black shadow-md'
                   : 'bg-nav text-content-muted hover:text-success'
@@ -286,7 +286,7 @@ export default function QRScannerModal({
             </button>
             <button
               onClick={() => setSelectedStatus('LATE')}
-              className={`px-3 py-1 rounded-xl text-xs font-bold transition-all ${
+              className={`min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
                 selectedStatus === 'LATE'
                   ? 'bg-warning text-content font-black shadow-md'
                   : 'bg-nav text-content-muted hover:text-warning'
@@ -296,7 +296,7 @@ export default function QRScannerModal({
             </button>
             <button
               onClick={() => setSelectedStatus('ABSENT')}
-              className={`px-3 py-1 rounded-xl text-xs font-bold transition-all ${
+              className={`min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
                 selectedStatus === 'ABSENT'
                   ? 'bg-danger text-content font-black shadow-md'
                   : 'bg-nav text-content-muted hover:text-danger'

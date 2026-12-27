@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { StatusBarService } from '@/lib/mobile/status-bar';
 
 export type AppTheme = 'light' | 'dark' | 'luxury' | 'system';
 export type AppAccent = 'gold' | 'burgundy' | 'navy' | 'emerald' | 'amethyst';
@@ -56,6 +57,7 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     }
 
     root.classList.add(`accent-${a}`);
+    void StatusBarService.applyTheme(effectiveTheme as 'light' | 'dark' | 'luxury');
   };
 
   useEffect(() => {

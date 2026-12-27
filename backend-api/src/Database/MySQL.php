@@ -18,7 +18,7 @@ class MySQL
             $this->config = $customConfig;
         } else {
             $baseDir = class_exists(\App\Utils\AppRoot::class)
-                ? \App\Utils\AppRoot::get()
+                ? \App\Utils\AppRoot::path()
                 : dirname(__DIR__, 2);
             $configFile = $baseDir . '/config/database.php';
             if (file_exists($configFile)) {
@@ -65,7 +65,7 @@ class MySQL
         $driver = $this->getDriver();
         if ($driver === 'sqlite') {
             $baseDir = class_exists(\App\Utils\AppRoot::class)
-                ? \App\Utils\AppRoot::get()
+                ? \App\Utils\AppRoot::path()
                 : dirname(__DIR__, 2);
             $dbPath = $this->config['database'] ?? ($baseDir . '/storage/database/elkarooz.sqlite');
             $dsn = 'sqlite:' . $dbPath;

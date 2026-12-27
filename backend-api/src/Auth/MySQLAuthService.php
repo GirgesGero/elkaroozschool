@@ -19,7 +19,7 @@ class MySQLAuthService
             $this->config = $config;
         } else {
             $baseDir = class_exists(\App\Utils\AppRoot::class)
-                ? \App\Utils\AppRoot::get()
+                ? \App\Utils\AppRoot::path()
                 : dirname(__DIR__, 2);
             $configFile = $baseDir . '/config/database.php';
             $allConfig = file_exists($configFile) ? require $configFile : [];
@@ -28,7 +28,7 @@ class MySQLAuthService
                 'algorithm' => 'HS256',
                 'access_token_ttl' => 3600,
                 'refresh_token_ttl' => 30 * 86400,
-                'issuer' => getenv('APP_URL') ?: 'https://elkaroozschool.is-best.net',
+                'issuer' => getenv('APP_URL') ?: 'https://elkaroozschool.ct.ws',
                 'audience' => 'authenticated',
             ];
         }
@@ -323,7 +323,7 @@ class MySQLAuthService
         $fullName = $profile['full_name'] ?? $user['username'];
 
         $payload = [
-            'iss' => $this->config['issuer'] ?? 'https://elkaroozschool.is-best.net',
+            'iss' => $this->config['issuer'] ?? 'https://elkaroozschool.ct.ws',
             'sub' => $user['id'],
             'aud' => $this->config['audience'] ?? 'authenticated',
             'iat' => $now,

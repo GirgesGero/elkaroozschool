@@ -147,6 +147,15 @@ class DataApiController
             }
         }
 
+        if ($table === 'profiles' && $role !== 'admin') {
+            $where[] = 'id = :self_profile_id';
+            $params['self_profile_id'] = $userId;
+        }
+        if ($table === 'push_subscriptions' && $role !== 'admin') {
+            $where[] = 'user_id = :self_push_uid';
+            $params['self_push_uid'] = $userId;
+        }
+
         // Apply URL query filters
         foreach ($_GET as $key => $val) {
             if (in_array($key, ['limit', 'offset', 'order', 'select'], true)) {
@@ -216,6 +225,15 @@ class DataApiController
             }
         }
 
+        if ($table === 'profiles' && $role !== 'admin' && $id !== $userId) {
+            Response::error('غير مصرح لك بالاطلاع على الملف الشخصي لمستخدم آخر', 'FORBIDDEN', 403);
+            return;
+        }
+        if ($table === 'push_subscriptions' && $role !== 'admin') {
+            $where[] = 'user_id = :self_push_uid';
+            $params['self_push_uid'] = $userId;
+        }
+
         $sql = sprintf('SELECT * FROM `%s` WHERE %s LIMIT 1', $table, implode(' AND ', $where));
         $row = $this->db->fetchOne($sql, $params);
 
@@ -247,6 +265,10 @@ class DataApiController
 
         if (in_array($table, self::ADMIN_ONLY_WRITE_TABLES, true) && $role !== 'admin') {
             Response::error('هذا الجدول يتطلب صلاحيات مدير النظام للإضافة', 'FORBIDDEN', 403);
+            return;
+        }
+        if (in_array($table, ['marathon_trainee_submissions', 'marathon_trainee_answers'], true) && $role !== 'admin') {
+            Response::error('يتم تسجيل إجابات الماراثون عبر نقطة النهاية المخصصة فقط', 'FORBIDDEN', 403);
             return;
         }
         if ($table === 'profiles' && $role !== 'admin') {
@@ -316,6 +338,10 @@ class DataApiController
 
         unset($rawInput['id'], $rawInput['created_at'], $rawInput['created_by'], $rawInput['author_id']);
 
+        if (in_array($table, ['marathon_trainee_submissions', 'marathon_trainee_answers'], true) && $role !== 'admin') {
+            Response::error('يتم تحديث إجابات الماراثون عبر نقطة النهاية المخصصة فقط', 'FORBIDDEN', 403);
+            return;
+        }
         if ($table === 'profiles' && $role !== 'admin') {
             if ($id !== $userId) {
                 Response::error('لا يمكنك تعديل ملف شخصي لمستخدم آخر', 'FORBIDDEN', 403);
@@ -390,6 +416,10 @@ class DataApiController
 
         [$userId, $role, $userGroupId] = $this->extractAuthContext($claims);
 
+        if (in_array($table, ['marathon_trainee_submissions', 'marathon_trainee_answers'], true) && $role !== 'admin') {
+            Response::error('لا يمكن حذف سجلات إجابات الماراثون مباشرة', 'FORBIDDEN', 403);
+            return;
+        }
         if ((in_array($table, self::ADMIN_ONLY_WRITE_TABLES, true) || $table === 'profiles') && $role !== 'admin') {
             Response::error('هذا الجدول يتطلب صلاحيات مدير النظام للحذف', 'FORBIDDEN', 403);
             return;

@@ -13,7 +13,7 @@ foreach ([
     'SUPABASE_JWT_SECRET'     => 'test-jwt-secret-not-real',
     'APP_ENV'                 => 'production',
     'APP_DEBUG'               => 'false',
-    'APP_URL'                 => 'https://elkaroozschool.is-best.net',
+    'APP_URL'                 => 'https://elkaroozschool.ct.ws',
 ] as $k => $v) {
     putenv("$k=$v");
 }

@@ -24,9 +24,10 @@
         RewriteCond %{REQUEST_URI} !^/index\.php$
         RewriteRule \.php$ - [F,L]
 
-    # Block sensitive files and extensions
-    RewriteRule ^(\.env|\.git|\.htaccess|\.sql|\.bak|\.log|\.ini|\.sh)$ - [F,L]
-    RewriteRule ^(composer\.(json|lock)|package\.json|package-lock\.json)$ - [F,L]
+    # Block sensitive dotfiles, backups, SQL dumps, and config files anywhere in path
+    RewriteRule (^|/)(\.env|\.git|\.htaccess|\.htpasswd|\.user\.ini) - [F,L]
+    RewriteRule \.(sql|bak|log|ini|sh|dist|lock)$ - [F,L]
+    RewriteRule (^|/)(composer\.(json|lock)|package\.json|package-lock\.json)$ - [F,L]
 
     # Send all legitimate requests to front controller
     RewriteCond %{REQUEST_URI} ^/storage/ [OR]
@@ -38,9 +39,10 @@
 # Security Headers
 <IfModule mod_headers.c>
     Header set X-Content-Type-Options "nosniff"
-    Header set X-Frame-Options "SAMEORIGIN"
+    Header set X-Frame-Options "DENY"
     Header set X-XSS-Protection "1; mode=block"
     Header set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" "expr=%{HTTPS} == 'on'"
     Header unset X-Powered-By
     Header always unset X-Powered-By
 </IfModule>

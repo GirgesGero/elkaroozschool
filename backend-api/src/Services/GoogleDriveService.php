@@ -113,8 +113,8 @@ class GoogleDriveService {
     public function findFileInFolder(string $fileName, string $folderId): ?array {
         $token = $this->getAccessToken();
         
-        $safeName = str_replace("'", "\\'", $fileName);
-        $safeFolder = str_replace("'", "\\'", $folderId);
+        $safeName = str_replace(['\\', "'"], ['\\\\', "\\'"], $fileName);
+        $safeFolder = str_replace(['\\', "'"], ['\\\\', "\\'"], $folderId);
         $q = "name = '{$safeName}' and '{$safeFolder}' in parents and trashed = false";
 
         $url = 'https://www.googleapis.com/drive/v3/files?' . http_build_query([
@@ -156,8 +156,8 @@ class GoogleDriveService {
     public function findSubfolderId(string $folderName, string $parentFolderId): ?string {
         $token = $this->getAccessToken();
         
-        $safeName = str_replace("'", "\\'", $folderName);
-        $safeFolder = str_replace("'", "\\'", $parentFolderId);
+        $safeName = str_replace(['\\', "'"], ['\\\\', "\\'"], $folderName);
+        $safeFolder = str_replace(['\\', "'"], ['\\\\', "\\'"], $parentFolderId);
         $q = "mimeType = 'application/vnd.google-apps.folder' and name = '{$safeName}' and '{$safeFolder}' in parents and trashed = false";
 
         $url = 'https://www.googleapis.com/drive/v3/files?' . http_build_query([
@@ -645,6 +645,43 @@ class GoogleDriveService {
 
         $url = 'https://www.googleapis.com/drive/v3/files/' . urlencode($driveFileId) . '?alt=media&supportsAllDrives=true';
 
+        $safeInline = \App\Utils\Security::isSafeInlineMime($mimeType);
+        $responseMime = $safeInline ? $mimeType : 'application/octet-stream';
+        $disposition = $safeInline ? 'inline' : 'attachment';
+        $headersSent = false;
+        $upstreamStatus = 0;
+
+        $sendStreamHeaders = function () use (&$headersSent, &$upstreamStatus, $isRange, $end, $start, $fileSize, $responseMime, $disposition, $fileName): void {
+            if ($headersSent) {
+                return;
+            }
+            $headersSent = true;
+            while (ob_get_level() > 0) {
+                ob_end_clean();
+            }
+            if ($upstreamStatus >= 400) {
+                return;
+            }
+            header('X-Content-Type-Options: nosniff');
+            header("Content-Security-Policy: sandbox");
+            if ($isRange) {
+                http_response_code(206);
+                $length = $end - $start + 1;
+                header('Content-Type: ' . $responseMime);
+                header("Content-Range: bytes {$start}-{$end}/{$fileSize}");
+                header('Content-Length: ' . $length);
+                header('Accept-Ranges: bytes');
+            } else {
+                http_response_code(200);
+                header('Content-Type: ' . $responseMime);
+                if ($fileSize > 0) {
+                    header('Content-Length: ' . $fileSize);
+                }
+                header('Accept-Ranges: bytes');
+                header("Content-Disposition: {$disposition}; filename=\"" . rawurlencode($fileName) . '"');
+            }
+        };
+
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_HTTPHEADER => $headers,
@@ -652,7 +689,17 @@ class GoogleDriveService {
             CURLOPT_SSL_VERIFYPEER => true,
             CURLOPT_FOLLOWLOCATION => true,
             CURLOPT_HEADER => false,
-            CURLOPT_WRITEFUNCTION => function($curl, $data) {
+            CURLOPT_HEADERFUNCTION => function ($curl, $headerLine) use (&$upstreamStatus) {
+                if (preg_match('#^HTTP/\S+\s+(\d{3})#i', $headerLine, $m)) {
+                    $upstreamStatus = (int)$m[1];
+                }
+                return strlen($headerLine);
+            },
+            CURLOPT_WRITEFUNCTION => function ($curl, $data) use (&$upstreamStatus, $sendStreamHeaders) {
+                if ($upstreamStatus >= 400) {
+                    return 0; // Abort immediately so caller can return clean JSON error
+                }
+                $sendStreamHeaders();
                 echo $data;
                 if (ob_get_level() > 0) {
                     ob_flush();
@@ -662,33 +709,15 @@ class GoogleDriveService {
             }
         ]);
 
-        if ($isRange) {
-            http_response_code(206);
-            $length = $end - $start + 1;
-            header('Content-Type: ' . $mimeType);
-            header("Content-Range: bytes {$start}-{$end}/{$fileSize}");
-            header('Content-Length: ' . $length);
-            header('Accept-Ranges: bytes');
-        } else {
-            http_response_code(200);
-            header('Content-Type: ' . $mimeType);
-            if ($fileSize > 0) {
-                header('Content-Length: ' . $fileSize);
-            }
-            header('Accept-Ranges: bytes');
-            header('Content-Disposition: inline; filename="' . rawurlencode($fileName) . '"');
-        }
-
-        while (ob_get_level() > 0) {
-            ob_end_clean();
-        }
-
         $success = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
 
-        if (!$success || $httpCode >= 400) {
+        if ((!$success && $upstreamStatus < 400) || $httpCode >= 400 || $upstreamStatus >= 400) {
             throw new \RuntimeException("Google Drive stream failed with HTTP {$httpCode}");
+        }
+        if (!$headersSent) {
+            $sendStreamHeaders();
         }
         exit;
     }

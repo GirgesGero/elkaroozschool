@@ -71,7 +71,7 @@ describe('Mobile Readiness & Capability Layer Suite', () => {
 
     // C. Canonical URL Builder
     const url = DeepLinkService.buildCanonicalUrl('MARATHON', '77');
-    expect(url).toBe('https://elkaroozschool.is-best.net/marathon/77');
+    expect(url).toBe('https://elkaroozschool.ct.ws/marathon/77');
   });
 
   // 4. QR Scan & Serialization / Parser Contract

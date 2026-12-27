@@ -127,7 +127,6 @@ try {
             'service' => 'EL KAROOZ School Hostinger PHP API',
             'status' => 'ONLINE',
             'version' => '2.0.0',
-            'php_version' => PHP_VERSION,
             'timestamp' => gmdate('Y-m-d\TH:i:s\Z')
         ], 'خادم الواجهة البرمجية يعمل بكفاءة');
     }
@@ -157,6 +156,7 @@ try {
         (new \App\Controllers\AuthApiController())->me($claims);
     }
     elseif (getenv('ENABLE_SELF_HOSTED_DB_API') === 'true' && $path === '/auth/change-password' && $requestMethod === 'POST') {
+        RateLimitMiddleware::check('auth_change_password', 10, 300);
         $claims = \App\Middleware\JwtAuthMiddleware::authenticate();
         (new \App\Controllers\AuthApiController())->changePassword($claims);
     }

@@ -30,6 +30,10 @@ const nextConfig = {
       },
       {
         protocol: 'https',
+        hostname: 'elkaroozschool.ct.ws',
+      },
+      {
+        protocol: 'https',
         hostname: 'elkaroozschool.is-best.net',
       },
     ],
@@ -92,7 +96,7 @@ const nextConfig = {
           {
             key: 'Content-Security-Policy',
             value:
-              "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none'; script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; frame-src 'self' blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://elkaroozschool.is-best.net https://*.elkarooz-school.com;",
+              "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none'; script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; frame-src 'self' blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://elkaroozschool.ct.ws https://elkaroozschool.is-best.net https://*.elkarooz-school.com;",
           },
         ],
       },

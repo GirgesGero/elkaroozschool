@@ -90,8 +90,8 @@
     # Block direct web access to internal directories and sensitive file extensions in any subdirectory
     RewriteCond %{REQUEST_URI} !^/(?:api/)?storage/(?:upload|delete|file/[a-zA-Z0-9_-]+)$
     RewriteRule ^(?:src|config|vendor|migrations|tests|scripts|apps-script|docs|storage)(?:/|$) - [F,L]
-    RewriteRule (?:^|/)(?:\.env|\.git|\.htaccess|.*\.(?:sql|bak|log|ini|sh|lock|ya?ml|gs|md))$ - [F,L]
-    RewriteRule ^(\.env|\.git|\.htaccess|\.sql|\.bak|\.log|\.ini|\.sh|\.lock|\.ya?ml)$ - [F,L]
+    RewriteRule (?:^|/)(?:\.env|\.git|\.htaccess|\.htpasswd|\.user\.ini|.*\.(?:sql|bak|log|ini|sh|lock|dist|ya?ml|gs|md))$ - [F,L]
+    RewriteRule ^(\.env|\.git|\.htaccess|\.htpasswd|\.user\.ini|\.sql|\.bak|\.log|\.ini|\.sh|\.lock|\.ya?ml)$ - [F,L]
     RewriteRule ^(composer\.(json|lock)|package(-lock)?\.json)$ - [F,L]
 
     # Storage routes must route to front controller even if storage/ directory exists on disk
@@ -103,9 +103,10 @@
 
 <IfModule mod_headers.c>
     Header set X-Content-Type-Options "nosniff"
-    Header set X-Frame-Options "SAMEORIGIN"
+    Header set X-Frame-Options "DENY"
     Header set X-XSS-Protection "1; mode=block"
     Header set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" "expr=%{HTTPS} == 'on'"
     Header unset X-Powered-By
     Header always unset X-Powered-By
 </IfModule>

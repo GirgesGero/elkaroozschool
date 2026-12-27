@@ -17,6 +17,10 @@ class GroupScopeMiddleware {
         int $targetGroupId,
         ?string $requiredCrossGroupPermission = null
     ): void {
+        if ($targetGroupId <= 0) {
+            Response::error('معرّف الفرقة الدراسية غير صالح', 'INVALID_GROUP_ID', 400);
+        }
+
         $role = $user['role'] ?? 'trainee';
 
         // The current system administrator or an explicitly delegated General Secretariat

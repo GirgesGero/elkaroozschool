@@ -114,7 +114,7 @@ export default function BibleReadingToolbar({ className = '' }: Props) {
       {isOpen && (
         <div
           ref={panelRef}
-          className="bible-drawer-animate absolute left-0 z-50 mt-2 w-80 rounded-3xl border-2 border-gold/40 bg-nav/95 p-5 text-content shadow-overlay backdrop-blur-xl sm:w-96"
+          className="bible-drawer-animate fixed inset-x-3 top-20 z-50 max-h-[75dvh] overflow-y-auto rounded-3xl border-2 border-gold/40 bg-nav/95 p-5 text-content shadow-overlay backdrop-blur-xl sm:absolute sm:inset-x-auto sm:left-0 sm:top-full sm:mt-2 sm:w-96 sm:max-h-none"
         >
           <div className="mb-4 flex items-center justify-between border-b border-line/80 pb-3">
             <div className="flex items-center gap-2">

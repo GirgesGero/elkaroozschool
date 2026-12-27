@@ -81,10 +81,21 @@ class BackupController {
                 $normalizedRel = str_replace('\\', '/', $rel);
                 $topSegment = explode('/', $normalizedRel, 2)[0];
 
-                // Never fold excluded non-operational / system directories into the backup:
+                // Never fold excluded non-operational / system directories or root .htaccess into the backup:
                 // backups/ is self-referential, bible/bible-dataset holds static encyclopedia
-                // shards, and system_reset/auth-cutoff.json holds active security lock state.
+                // shards, system_reset/auth-cutoff.json holds active security lock state, and
+                // dotfiles like .htaccess are rejected by ArchiveExtractor::isSafeArchiveMember().
                 if (in_array($topSegment, $excludedRoots, true)) {
+                    continue;
+                }
+                $skipDotSegment = false;
+                foreach (explode('/', $normalizedRel) as $seg) {
+                    if ($seg !== '' && str_starts_with($seg, '.')) {
+                        $skipDotSegment = true;
+                        break;
+                    }
+                }
+                if ($skipDotSegment) {
                     continue;
                 }
 
@@ -515,7 +526,8 @@ class BackupController {
             ]);
 
             if (($patch['status'] ?? 0) < 200 || ($patch['status'] ?? 0) >= 300) {
-                Response::error('تعذر تحديث سجل النسخة الاحتياطية', 'BACKUP_DELETE_FAILED', 500, $patch['data'] ?? null);
+                error_log('[BackupController] delete patch failed with HTTP ' . ($patch['status'] ?? 'unknown'));
+                Response::error('تعذر تحديث سجل النسخة الاحتياطية', 'BACKUP_DELETE_FAILED', 500);
             }
 
             AuditLogService::log(

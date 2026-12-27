@@ -3,14 +3,19 @@ import Image from 'next/image';
 import './globals.css';
 import Providers from './providers';
 import ServiceWorkerRegistration from '@/components/ServiceWorkerRegistration';
+import MobileAppInstallBanner from '@/components/MobileAppInstallBanner';
 
 export const metadata: Metadata = {
   title: 'مدرسة الكاروز للكتاب المقدس',
   description: 'المنصة التعليمية والإدارية المتكاملة لمدرسة الكاروز للكتاب المقدس - كنيسة مار مرقس الرسول بالمنشية',
   manifest: '/manifest.json',
+  icons: {
+    icon: '/icons/icon-192x192.png',
+    apple: '/icons/icon-192x192.png',
+  },
   appleWebApp: {
     capable: true,
-    statusBarStyle: 'default',
+    statusBarStyle: 'black-translucent',
     title: 'الكاروز سكول',
   },
   other: {
@@ -24,6 +29,7 @@ export const viewport: Viewport = {
   themeColor: '#0B1324',
   width: 'device-width',
   initialScale: 1,
+  viewportFit: 'cover',
   // Zoom is NOT disabled. `maximumScale: 1, userScalable: false` breaks
   // WCAG 1.4.4 (Resize Text) and blocks pinch-zoom for low-vision users.
   // iOS ignores userScalable anyway, so this had no upside and real harm.
@@ -37,16 +43,17 @@ export default function RootLayout({
   return (
     <html lang="ar" dir="rtl" suppressHydrationWarning>
       <head>
-        <link rel="icon" href="/logo.png" />
+        <link rel="icon" href="/icons/icon-192x192.png" sizes="192x192" type="image/png" />
+        <link rel="apple-touch-icon" href="/icons/icon-192x192.png" />
         <link rel="preload" href="/fonts/cairo-v31-arabic.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link rel="preload" href="/fonts/cairo-v31-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
-        <meta name="mobile-web-app-capable" content="yes" />
       </head>
       {/* No `font-sans` here — it is what previously defeated the Arabic font.
           No `selection:*` here either — ::selection is themed in globals.css. */}
       <body className="min-h-screen antialiased">
         <Providers>
           <ServiceWorkerRegistration />
+          <MobileAppInstallBanner />
           {/* Global Ambient Brand Watermark */}
           <div
             aria-hidden="true"

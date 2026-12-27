@@ -123,7 +123,8 @@ class StorageBridgeService {
             throw new \Exception('مسار التخزين خارج النطاق المسموح');
         }
 
-        $sanitizedFileName = Security::sanitizeFilename($file['name']);
+        $verifiedMime = Security::detectMimeType($file['tmp_name']);
+        $sanitizedFileName = Security::sanitizeFilename($file['name'], $verifiedMime);
         if ($sanitizedFileName === '' || str_contains($sanitizedFileName, '/')) {
             throw new \Exception('اسم الملف غير صالح');
         }
@@ -421,20 +422,26 @@ class StorageBridgeService {
             exit;
         }
 
+        $safeInline = Security::isSafeInlineMime($mimeType);
+        $responseMime = $safeInline ? $mimeType : 'application/octet-stream';
+        $disposition = $safeInline ? 'inline' : 'attachment';
+
+        header('X-Content-Type-Options: nosniff');
+        header('Content-Security-Policy: sandbox');
         if ($isRange) {
             http_response_code(206);
             $length = $end - $start + 1;
-            header('Content-Type: ' . $mimeType);
+            header('Content-Type: ' . $responseMime);
             header("Content-Range: bytes {$start}-{$end}/{$realSize}");
             header('Content-Length: ' . $length);
             header('Accept-Ranges: bytes');
             fseek($fp, $start);
         } else {
             http_response_code(200);
-            header('Content-Type: ' . $mimeType);
+            header('Content-Type: ' . $responseMime);
             header('Content-Length: ' . $realSize);
             header('Accept-Ranges: bytes');
-            header('Content-Disposition: inline; filename="' . rawurlencode($fileName) . '"');
+            header("Content-Disposition: {$disposition}; filename=\"" . rawurlencode($fileName) . '"');
         }
 
         while (ob_get_level() > 0) {

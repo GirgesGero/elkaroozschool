@@ -4,7 +4,7 @@
 return [
     'root_path' => dirname(__DIR__) . '/storage',
     'excluded_backup_roots' => ['backups', 'bible', 'bible-dataset', 'cache', 'system_reset', 'logs', 'temp'],
-    'public_url' => getenv('STORAGE_PUBLIC_URL') ?: 'https://storage.elkarooz-school.com',
+    'public_url' => getenv('STORAGE_PUBLIC_URL') ?: 'https://elkaroozschool.ct.ws',
     'max_sizes' => [
         'avatar' => 10 * 1024 * 1024,      // 10 MB
         'users' => 10 * 1024 * 1024,       // 10 MB
@@ -37,6 +37,6 @@ return [
         'books'      => ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'],
         'research'   => ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'],
         'pdf'        => ['application/pdf'],
-        'general'    => ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf', 'audio/mpeg', 'audio/mp3', 'audio/wav', 'text/csv', 'text/plain', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+        'general'    => ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf', 'audio/mpeg', 'audio/mp3', 'audio/wav', 'text/csv', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
     ],
 ];

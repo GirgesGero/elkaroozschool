@@ -152,16 +152,31 @@ function safeNotificationUrl(candidate) {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const urlToOpen = event.notification.data?.url || '/';
+  let targetUrl;
+  try {
+    targetUrl = new URL(urlToOpen, self.location.origin);
+  } catch (err) {
+    targetUrl = new URL('/', self.location.origin);
+  }
   
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
       for (let client of windowClients) {
-        if (client.url === urlToOpen && 'focus' in client) {
-          return client.focus();
+        try {
+          const clientUrl = new URL(client.url);
+          if (
+            clientUrl.origin === targetUrl.origin &&
+            clientUrl.pathname === targetUrl.pathname &&
+            'focus' in client
+          ) {
+            return client.focus();
+          }
+        } catch (err) {
+          // Ignore malformed client URLs
         }
       }
       if (clients.openWindow) {
-        return clients.openWindow(urlToOpen);
+        return clients.openWindow(targetUrl.href);
       }
     })
   );

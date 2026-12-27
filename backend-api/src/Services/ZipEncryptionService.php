@@ -10,15 +10,24 @@ class ZipEncryptionService {
 
         $zip->setPassword($password);
 
+        $realSourceDir = realpath($sourceDir);
+        if ($realSourceDir === false || !is_dir($realSourceDir)) {
+            throw new \Exception('مجلد المصدر غير موجود أو غير صالح');
+        }
+        $sourcePrefixLen = strlen(rtrim($realSourceDir, '/\\')) + 1;
+
         $files = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($sourceDir, \RecursiveDirectoryIterator::SKIP_DOTS),
+            new \RecursiveDirectoryIterator($realSourceDir, \RecursiveDirectoryIterator::SKIP_DOTS),
             \RecursiveIteratorIterator::LEAVES_ONLY
         );
 
         foreach ($files as $name => $file) {
-            if (!$file->isDir()) {
+            if (!$file->isDir() && !$file->isLink()) {
                 $filePath = $file->getRealPath();
-                $relativePath = substr($filePath, strlen($sourceDir) + 1);
+                if ($filePath === false) {
+                    continue;
+                }
+                $relativePath = str_replace('\\', '/', substr($filePath, $sourcePrefixLen));
 
                 $zip->addFile($filePath, $relativePath);
                 $zip->setEncryptionName($relativePath, \ZipArchive::EM_AES_256, $password);

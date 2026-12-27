@@ -364,7 +364,7 @@ export default function SectionExplorerModal({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={`ابحث داخل ${selectedSection?.title || 'هذا القسم'}...`}
                 aria-label="ابحث داخل هذا القسم"
-                className="w-full rounded-xl border border-line bg-canvas py-2.5 pl-10 pr-10 text-sm text-content placeholder:text-content-muted focus:border-gold focus:outline-none"
+                className="w-full rounded-xl border border-line bg-canvas py-2.5 pl-10 pr-10 text-base text-content placeholder:text-content-muted focus:border-gold focus:outline-none sm:text-sm"
               />
               {searching ? (
                 <Loader2
@@ -503,7 +503,7 @@ export default function SectionExplorerModal({
 
           {/* Footer Pagination */}
           {searchHits === null && totalPages > 1 && (
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-nav/95 px-4 py-2.5 sm:px-6 shrink-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-nav/95 px-4 py-2.5 pb-safe-plus sm:px-6 shrink-0">
               <span className="text-xs text-content-muted">
                 إجمالي: <strong className="text-gold">{totalArticles.toLocaleString('ar-EG')}</strong> وثيقة
               </span>

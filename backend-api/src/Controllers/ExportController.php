@@ -135,7 +135,8 @@ class ExportController {
         $res = $client->query($query);
 
         if (($res['status'] ?? 0) < 200 || ($res['status'] ?? 0) >= 300) {
-            Response::error('تعذر جلب البيانات للتصدير', 'EXPORT_QUERY_FAILED', 502, $res['data'] ?? null);
+            error_log('[ExportController] query failed with HTTP ' . ($res['status'] ?? 'unknown'));
+            Response::error('تعذر جلب البيانات للتصدير', 'EXPORT_QUERY_FAILED', 502);
         }
 
         $data = is_array($res['data'] ?? null) ? $res['data'] : [];

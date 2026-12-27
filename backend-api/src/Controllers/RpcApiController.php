@@ -463,7 +463,10 @@ class RpcApiController
         $questionId = $params['p_question_id'] ?? null;
         $answerId = $params['p_selected_answer_id'] ?? null;
 
-        $isCorrect = (bool)($this->db->fetchOne("SELECT is_correct FROM marathon_answers WHERE id = ?", [$answerId])['is_correct'] ?? false);
+        $isCorrect = (bool)($this->db->fetchOne(
+            "SELECT is_correct FROM marathon_answers WHERE id = ? AND question_id = ?",
+            [$answerId, $questionId]
+        )['is_correct'] ?? false);
 
         $existing = $this->db->fetchOne(
             "SELECT id FROM marathon_trainee_answers WHERE marathon_id = ? AND trainee_id = ? AND question_id = ? LIMIT 1",
@@ -569,6 +572,10 @@ class RpcApiController
 
     private function logOperationalEvent(array $params, ?string $userId, string $role): void
     {
+        if (!in_array($role, ['admin', 'supervisor', 'servant', 'secretariat'], true)) {
+            Response::error('غير مصرح للمتدرب بتسجيل أحداث التدقيق التشغيلي', 'FORBIDDEN', 403);
+            return;
+        }
         $this->db->execute(
             "INSERT INTO audit_logs (id, actor_id, actor_role, action, resource_type, resource_id, details)
              VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -576,9 +583,9 @@ class RpcApiController
                 $this->generateUuid(),
                 $userId,
                 $role,
-                $params['p_action'] ?? ($params['action'] ?? 'OPERATIONAL_EVENT'),
-                $params['p_resource_type'] ?? 'SYSTEM',
-                $params['p_resource_id'] ?? '0',
+                substr((string)($params['p_action'] ?? ($params['action'] ?? 'OPERATIONAL_EVENT')), 0, 100),
+                substr((string)($params['p_resource_type'] ?? 'SYSTEM'), 0, 100),
+                substr((string)($params['p_resource_id'] ?? '0'), 0, 100),
                 json_encode($params['p_details'] ?? [], JSON_UNESCAPED_UNICODE)
             ]
         );

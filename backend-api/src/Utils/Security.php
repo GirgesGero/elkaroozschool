@@ -9,10 +9,52 @@ class Security {
         return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($data), 4));
     }
 
-    public static function sanitizeFilename(string $filename): string {
+    private const MIME_TO_EXTENSION = [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/webp' => 'webp',
+        'image/gif' => 'gif',
+        'application/pdf' => 'pdf',
+        'audio/mpeg' => 'mp3',
+        'audio/mp3' => 'mp3',
+        'audio/wav' => 'wav',
+        'audio/x-wav' => 'wav',
+        'text/csv' => 'csv',
+        'application/csv' => 'csv',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx',
+        'application/zip' => 'zip',
+    ];
+
+    public static function extensionForMime(string $mime): string {
+        $normalized = strtolower(trim(explode(';', $mime, 2)[0]));
+        return self::MIME_TO_EXTENSION[$normalized] ?? 'bin';
+    }
+
+    public static function isSafeInlineMime(string $mime): bool {
+        $normalized = strtolower(trim(explode(';', $mime, 2)[0]));
+        return in_array($normalized, [
+            'image/jpeg',
+            'image/png',
+            'image/webp',
+            'image/gif',
+            'application/pdf',
+            'audio/mpeg',
+            'audio/mp3',
+            'audio/wav',
+            'audio/mp4',
+            'video/mp4',
+        ], true);
+    }
+
+    public static function sanitizeFilename(string $filename, ?string $verifiedMime = null): string {
+        if ($verifiedMime !== null && $verifiedMime !== '') {
+            $cleanExt = self::extensionForMime($verifiedMime);
+            return self::generateUuidV4() . '.' . $cleanExt;
+        }
         $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
-        // Only allow safe alphanumeric extensions
-        $cleanExt = preg_replace('/[^a-z0-9]/', '', $ext);
+        // Strict allowlist fallback when no verified MIME is supplied
+        $allowedExts = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'pdf', 'mp3', 'wav', 'csv', 'xlsx', 'zip'];
+        $cleanExt = in_array($ext, $allowedExts, true) ? $ext : 'bin';
         return self::generateUuidV4() . '.' . $cleanExt;
     }
 

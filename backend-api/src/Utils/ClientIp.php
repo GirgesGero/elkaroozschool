@@ -44,8 +44,19 @@ class ClientIp {
             return '127.0.0.1';
         }
 
+        $trustedProxies = self::TRUSTED_PROXIES;
+        $envProxies = getenv('TRUSTED_PROXIES');
+        if (is_string($envProxies) && trim($envProxies) !== '') {
+            foreach (explode(',', $envProxies) as $entry) {
+                $ip = trim($entry);
+                if (filter_var($ip, FILTER_VALIDATE_IP)) {
+                    $trustedProxies[] = $ip;
+                }
+            }
+        }
+
         $xff = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? '';
-        if ($xff === '' || !in_array($remote, self::TRUSTED_PROXIES, true)) {
+        if ($xff === '' || !in_array($remote, $trustedProxies, true)) {
             return $remote;
         }
 

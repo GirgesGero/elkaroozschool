@@ -195,7 +195,8 @@ class ImportController {
         );
 
         if (($res['status'] ?? 0) < 200 || ($res['status'] ?? 0) >= 300) {
-            Response::error('تعذر تحميل سجل الاستيراد', 'IMPORT_HISTORY_FAILED', 500, $res['data'] ?? null);
+            error_log('[ImportController] history query failed with HTTP ' . ($res['status'] ?? 'unknown'));
+            Response::error('تعذر تحميل سجل الاستيراد', 'IMPORT_HISTORY_FAILED', 500);
         }
 
         Response::success($res['data'] ?? [], 'سجل عمليات الاستيراد');

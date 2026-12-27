@@ -58,11 +58,16 @@ class JwtAuthMiddleware {
                         // Explicit seam for deterministic authorization tests.
                         $profile = $profileResolver($userId);
                     } elseif (getenv('ENABLE_SELF_HOSTED_DB_API') === 'true') {
-                        $mysql = \App\Database\MySQL::getInstance();
-                        $row = $mysql->fetchOne(
-                            'SELECT id, role_id, group_id, is_active, deleted_at FROM profiles WHERE id = ? LIMIT 1',
-                            [$userId]
-                        );
+                        try {
+                            $mysql = \App\Database\MySQL::getInstance();
+                            $row = $mysql->fetchOne(
+                                'SELECT id, role_id, group_id, is_active, deleted_at FROM profiles WHERE id = ? LIMIT 1',
+                                [$userId]
+                            );
+                        } catch (\Throwable $dbErr) {
+                            error_log('[JwtAuthMiddleware] DB lookup failed: ' . $dbErr->getMessage());
+                            Response::error('تعذر التحقق من صلاحيات الحساب حاليًا', 'AUTHORIZATION_STATE_UNAVAILABLE', 503);
+                        }
                         if ($row) {
                             $row['is_active'] = ((int)($row['is_active'] ?? 0) === 1) || ($row['is_active'] === true);
                         }
@@ -267,8 +272,18 @@ class JwtAuthMiddleware {
         if (!$validAud) {
             throw new \UnexpectedValueException('Invalid or missing JWT audience claim');
         }
+        $exp = $claims['exp'] ?? null;
+        if (!is_int($exp) && !is_float($exp) && !ctype_digit((string)$exp)) {
+            throw new \UnexpectedValueException('Missing JWT expiration claim');
+        }
+        if ((int)$exp <= time()) {
+            throw new \UnexpectedValueException('Expired JWT token');
+        }
         $expectedUrl = rtrim((string)($config['url'] ?? ''), '/');
-        if ($expectedUrl !== '' && isset($claims['iss']) && trim((string)$claims['iss']) !== '') {
+        if ($expectedUrl !== '') {
+            if (!isset($claims['iss']) || trim((string)$claims['iss']) === '') {
+                throw new \UnexpectedValueException('Missing JWT issuer claim');
+            }
             $iss = rtrim((string)$claims['iss'], '/');
             $selfHostedIss = rtrim((string)(getenv('APP_URL') ?: ''), '/');
             $validSelfHostedIss = getenv('ENABLE_SELF_HOSTED_DB_API') === 'true'
@@ -314,6 +329,16 @@ class JwtAuthMiddleware {
             }
         }
 
+        // Negative-cache cooldown prevents unknown-kid JWKS cache-busting DoS
+        $missFile = $cacheDir . DIRECTORY_SEPARATOR . 'jwks_refresh.lock';
+        if (is_file($missFile) && filemtime($missFile) > (time() - 60)) {
+            if (is_array($cachedData) && !empty($cachedData['keys'])) {
+                return JWK::parseKeySet($cachedData);
+            }
+            throw new \RuntimeException('JWKS refresh cooldown active for unknown kid');
+        }
+        @touch($missFile);
+
         // Fetch fresh JWKS from Supabase
         $jwksUrl = rtrim($supabaseUrl, '/') . '/auth/v1/.well-known/jwks.json';
         $freshData = null;
@@ -348,7 +373,15 @@ class JwtAuthMiddleware {
         }
 
         if (is_array($freshData) && !empty($freshData['keys'])) {
-            @file_put_contents($cacheFile, json_encode($freshData));
+            $tmpFile = @tempnam($cacheDir, 'jwks_');
+            if ($tmpFile !== false) {
+                $written = @file_put_contents($tmpFile, json_encode($freshData));
+                if ($written !== false) {
+                    @rename($tmpFile, $cacheFile);
+                } else {
+                    @unlink($tmpFile);
+                }
+            }
             return JWK::parseKeySet($freshData);
         }
 

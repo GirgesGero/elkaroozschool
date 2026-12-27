@@ -430,11 +430,36 @@ function ArticleQuickModalInner({
             />
           </div>
 
-          {/* PINNED TOP CONTROL BAR: Always-Visible Font, Color, Actions & Prominent X Close */}
+          {/* PINNED TOP CONTROL BAR: Single DOM Close Button, 2-Row Mobile Layout & Always-Visible Controls */}
           <div className="shrink-0 border-b border-line bg-nav/95 px-2.5 py-2 backdrop-blur-md sm:px-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              {/* Right Group (RTL start): Always-Visible Typography & Color Controls */}
-              <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
+              {/* Mobile Row 1 Start: Lightweight status badge (no duplicate article title) */}
+              <div className="order-1 flex min-w-0 flex-1 items-center gap-1.5 sm:hidden">
+                <BookOpen className="h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
+                <span className="truncate text-[11px] font-bold text-content-secondary">
+                  {article?.section_title || (article ? `#${article.id}` : 'معاينة المقال')}
+                </span>
+              </div>
+
+              {/* Left Group (RTL end) — holds utilities + SINGLE Prominent X Close Button */}
+              <div className="order-2 flex shrink-0 items-center gap-1.5 sm:order-3">
+                {/* Prominent Clear X Close Button (single DOM instance across all viewports) */}
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label={backLabel}
+                  title="إغلاق (Esc)"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-2xl border-2 border-danger/45 bg-danger/15 px-3 font-cairo text-xs font-black text-danger shadow-sm transition-colors hover:border-danger hover:bg-danger hover:text-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger sm:px-3.5"
+                >
+                  <X className="h-5 w-5 stroke-[2.6]" aria-hidden="true" />
+                  <span className="sr-only sm:not-sr-only">إغلاق</span>
+                </button>
+              </div>
+
+              {/* Controls Strip: Mobile Row 2 (horizontal scroll, zero clip) / Desktop Row 1 */}
+              <div className="order-3 flex w-full min-w-0 flex-nowrap items-center justify-between gap-1.5 overflow-x-auto no-scrollbar sm:order-2 sm:w-auto sm:flex-1 sm:flex-wrap sm:gap-2 sm:overflow-visible">
+                {/* Right Group (RTL start): Always-Visible Typography & Color Controls */}
+                <div className="flex shrink-0 flex-nowrap items-center gap-1.5 sm:min-w-0 sm:flex-wrap sm:gap-2">
                 {/* Font Size Stepper + Line Height */}
                 <div
                   aria-label="التحكم في حجم الخط"
@@ -556,7 +581,7 @@ function ArticleQuickModalInner({
                     </button>
 
                     {tocOpen && (
-                      <div className="bible-drawer-animate absolute left-0 top-full z-40 mt-2 max-h-72 w-72 overflow-y-auto rounded-2xl border border-gold/40 bg-nav p-3 shadow-overlay">
+                      <div className="bible-drawer-animate fixed inset-x-3 top-28 z-40 max-h-[60dvh] overflow-y-auto rounded-2xl border border-gold/40 bg-nav p-3 shadow-overlay sm:absolute sm:inset-x-auto sm:left-0 sm:top-full sm:mt-2 sm:max-h-72 sm:w-72">
                         <p className="mb-2 border-b border-line pb-1.5 text-xs font-black text-gold">
                           الانتقال السريع داخل المقال
                         </p>
@@ -607,7 +632,7 @@ function ArticleQuickModalInner({
                       onClick={handleCopyText}
                       aria-label="نسخ نص المقال"
                       title="نسخ النص"
-                      className="hidden min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-line bg-canvas text-content-secondary transition-colors hover:border-gold/60 hover:text-gold sm:inline-flex"
+                      className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-line bg-canvas text-content-secondary transition-colors hover:border-gold/60 hover:text-gold"
                     >
                       {copiedText ? (
                         <Check className="h-4 w-4 text-success" aria-hidden="true" />
@@ -621,7 +646,7 @@ function ArticleQuickModalInner({
                       onClick={handleCopyLink}
                       aria-label="نسخ رابط المقال"
                       title="نسخ الرابط"
-                      className="hidden min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-line bg-canvas text-content-secondary transition-colors hover:border-gold/60 hover:text-gold md:inline-flex"
+                      className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-line bg-canvas text-content-secondary transition-colors hover:border-gold/60 hover:text-gold"
                     >
                       {copiedLink ? (
                         <Check className="h-4 w-4 text-success" aria-hidden="true" />
@@ -635,24 +660,13 @@ function ArticleQuickModalInner({
                       onClick={onClose}
                       aria-label="فتح في صفحة مستقلة"
                       title="فتح في صفحة كاملة"
-                      className="hidden min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-line bg-canvas text-content-secondary transition-colors hover:border-gold/60 hover:text-gold md:inline-flex"
+                      className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-line bg-canvas text-content-secondary transition-colors hover:border-gold/60 hover:text-gold"
                     >
                       <ExternalLink className="h-4 w-4" aria-hidden="true" />
                     </Link>
                   </>
                 )}
-
-                {/* Prominent Clear X Close Button */}
-                <button
-                  type="button"
-                  onClick={onClose}
-                  aria-label={backLabel}
-                  title="إغلاق (Esc)"
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border-2 border-danger/45 bg-danger/15 px-3.5 font-cairo text-xs font-black text-danger shadow-sm transition-colors hover:border-danger hover:bg-danger hover:text-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger"
-                >
-                  <X className="h-5 w-5 stroke-[2.6]" aria-hidden="true" />
-                  <span>إغلاق</span>
-                </button>
+              </div>
               </div>
             </div>
           </div>
@@ -748,7 +762,7 @@ function ArticleQuickModalInner({
           </div>
 
           {/* PINNED BOTTOM-EDGE SMART NAVIGATION BAR */}
-          <div className="relative shrink-0 border-t-2 border-gold/30 bg-nav/95 px-2.5 py-2 backdrop-blur-md sm:px-5">
+          <div className="relative shrink-0 border-t-2 border-gold/30 bg-nav/95 px-2.5 py-2 pb-safe-plus backdrop-blur-md sm:px-5 sm:py-2.5">
             {/* Upward Smart Section & Series Jump Drawer */}
             {smartNavOpen && (
               <div
@@ -883,8 +897,9 @@ function ArticleQuickModalInner({
                       aria-hidden="true"
                     />
                     <span className="min-w-0">
-                      <span className="block text-[10px] font-bold text-content-muted">
-                        المقال السابق
+                      <span className="block text-[10px] font-bold text-content-muted whitespace-nowrap">
+                        <span className="sm:hidden">السابق</span>
+                        <span className="hidden sm:inline">المقال السابق</span>
                       </span>
                       <span className="hidden truncate text-xs font-extrabold text-content group-hover:text-gold sm:block">
                         {prevSummary.title}
@@ -950,8 +965,9 @@ function ArticleQuickModalInner({
                     className="group flex min-h-[46px] max-w-full items-center gap-2 rounded-2xl bg-gold px-3.5 py-1.5 text-left text-brand-on shadow-gold transition-colors hover:bg-warning"
                   >
                     <span className="min-w-0 text-left">
-                      <span className="block text-[10px] font-bold opacity-80">
-                        المقال التالي
+                      <span className="block text-[10px] font-bold opacity-80 whitespace-nowrap">
+                        <span className="sm:hidden">التالي</span>
+                        <span className="hidden sm:inline">المقال التالي</span>
                       </span>
                       <span className="hidden truncate text-xs font-black sm:block">
                         {nextSummary.title}

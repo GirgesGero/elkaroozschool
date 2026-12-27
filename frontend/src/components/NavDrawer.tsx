@@ -3,9 +3,10 @@
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { X, ChevronLeft } from 'lucide-react';
+import { X, ChevronLeft, Download } from 'lucide-react';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { canAccessPath } from '@/lib/auth/routeAccess';
+import { openPwaInstallPrompt, usePwaInstall } from '@/lib/mobile/pwa-install';
 import {
   PRIMARY_NAV,
   SECONDARY_NAV,
@@ -36,6 +37,7 @@ export default function NavDrawer({
   const pathname = usePathname();
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const { isInstalled, canNativeInstall, promptInstall } = usePwaInstall();
 
   useFocusTrap(open, onClose, panelRef);
 
@@ -135,7 +137,7 @@ export default function NavDrawer({
 
       <div
         ref={panelRef}
-        className="absolute inset-y-0 right-0 flex w-[82%] max-w-sm flex-col border-l"
+        className="absolute inset-y-0 right-0 flex h-[100dvh] w-[82%] max-w-sm flex-col border-l"
         style={{
           backgroundColor: 'var(--bg-nav)',
           borderColor: 'var(--border-card)',
@@ -179,21 +181,45 @@ export default function NavDrawer({
           )}
         </nav>
 
-        {onOpenProfile && (
-          <div className="p-3" style={{ borderTop: '1px solid var(--border-card)' }}>
-            <button
-              onClick={() => {
-                onClose();
-                onOpenProfile();
-              }}
-              className="app-btn w-full"
-              style={{
-                backgroundColor: 'var(--bg-card-hover)',
-                color: 'var(--text-primary)',
-              }}
-            >
-              حسابي
-            </button>
+        {(onOpenProfile || !isInstalled) && (
+          <div className="space-y-2 p-3 pb-safe-plus" style={{ borderTop: '1px solid var(--border-card)' }}>
+            {!isInstalled && (
+              <button
+                type="button"
+                onClick={async () => {
+                  onClose();
+                  if (canNativeInstall) {
+                    await promptInstall();
+                  } else {
+                    openPwaInstallPrompt();
+                  }
+                }}
+                className="app-btn w-full min-h-[44px]"
+                style={{
+                  backgroundColor: 'var(--brand-primary)',
+                  color: 'var(--brand-primary-text)',
+                }}
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                <span>تثبيت التطبيق على الهاتف</span>
+              </button>
+            )}
+            {onOpenProfile && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenProfile();
+                }}
+                className="app-btn w-full min-h-[44px]"
+                style={{
+                  backgroundColor: 'var(--bg-card-hover)',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                حسابي
+              </button>
+            )}
           </div>
         )}
       </div>

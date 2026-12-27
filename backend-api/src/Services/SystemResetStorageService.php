@@ -116,7 +116,7 @@ final class SystemResetStorageService
     private function findUnclassifiedRoots(): array
     {
         $known = array_fill_keys(array_merge(self::PRESERVED_ROOTS, [
-            'academic', 'users', 'feed', 'gallery', 'imports', 'system',
+            'academic', 'users', 'feed', 'gallery', 'imports', 'system', '.htaccess',
         ]), true);
         $blocked = [];
 

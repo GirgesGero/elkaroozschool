@@ -20,6 +20,7 @@ export type DeepLinkResourceType =
   | 'TRAINEE'
   | 'MARATHON'
   | 'EXAM'
+  | 'BIBLE'
   | 'ATTENDANCE'
   | 'NOTIFICATIONS'
   | 'SETTINGS'
@@ -34,12 +35,12 @@ export interface DeepLinkRoute {
 }
 
 export class DeepLinkService {
-  private static readonly CANONICAL_HOST = 'https://elkaroozschool.is-best.net';
+  private static readonly CANONICAL_HOST = 'https://elkaroozschool.ct.ws';
 
   /**
    * Parses any incoming URL, custom scheme, or internal path into a canonical DeepLinkRoute.
    * Examples:
-   *   - "https://elkaroozschool.is-best.net/post/123" -> POST, 123
+   *   - "https://elkaroozschool.ct.ws/post/123" -> POST, 123
    *   - "elkarooz://trainee/uuid?group=1" -> TRAINEE, uuid, group:1
    *   - "/marathon/45" -> MARATHON, 45
    */
@@ -123,6 +124,10 @@ export class DeepLinkService {
         resourceType = 'EXAM';
         canonicalPath = id ? `/exams#exam-${id}` : '/exams';
         break;
+      case 'bible':
+        resourceType = 'BIBLE';
+        canonicalPath = segments.length > 1 ? `/${segments.join('/')}` : '/bible';
+        break;
       case 'attendance':
         resourceType = 'ATTENDANCE';
         canonicalPath = '/attendance';
@@ -173,6 +178,9 @@ export class DeepLinkService {
         break;
       case 'EXAM':
         path = '/exams';
+        break;
+      case 'BIBLE':
+        path = '/bible';
         break;
       case 'NOTIFICATIONS':
         path = '/notifications';

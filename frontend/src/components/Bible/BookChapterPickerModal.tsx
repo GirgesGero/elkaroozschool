@@ -148,7 +148,7 @@ export default function BookChapterPickerModal({
               onChange={(e) => setBookQuery(e.target.value)}
               placeholder="ابحث باسم السفر..."
               aria-label="ابحث باسم السفر"
-              className="w-full rounded-xl border border-line bg-canvas py-2 pl-4 pr-9 text-sm text-content placeholder:text-content-muted focus:border-gold focus:outline-none"
+              className="w-full rounded-xl border border-line bg-canvas py-2 pl-4 pr-9 text-base text-content placeholder:text-content-muted focus:border-gold focus:outline-none sm:text-sm"
             />
           </div>
         </div>

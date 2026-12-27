@@ -537,8 +537,13 @@ class BibleDataService
         if (empty($query)) {
             return ['total' => 0, 'page' => $page, 'limit' => $limit, 'items' => []];
         }
+        if (mb_strlen($query, 'UTF-8') > 120) {
+            $query = mb_substr($query, 0, 120, 'UTF-8');
+        }
+        $limit = max(1, min(50, $limit));
+        $page = max(1, min(100, $page));
 
-        $tokens = $this->tokenizeQuery($query);
+        $tokens = array_slice($this->tokenizeQuery($query), 0, 8);
         if (empty($tokens)) {
             return ['total' => 0, 'page' => $page, 'limit' => $limit, 'items' => []];
         }

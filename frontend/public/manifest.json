@@ -1,14 +1,31 @@
 {
+  "id": "/",
   "name": "مدرسة الكاروز للكتاب المقدس",
   "short_name": "الكاروز",
   "description": "منصة تعليمية وإدارية تفاعلية لمدرسة الكاروز للكتاب المقدس - كنيسة مار مرقس الرسول",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#881337",
+  "background_color": "#070B14",
+  "theme_color": "#0B1324",
   "orientation": "portrait-primary",
   "dir": "rtl",
   "lang": "ar",
+  "categories": ["education", "books"],
+  "shortcuts": [
+    {
+      "name": "الموسوعة الكتابية",
+      "short_name": "الموسوعة",
+      "url": "/bible",
+      "icons": [{ "src": "/icons/icon-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "تسجيل الحضور",
+      "short_name": "الحضور",
+      "url": "/attendance",
+      "icons": [{ "src": "/icons/icon-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
   "icons": [
     {
       "src": "/icons/icon-192x192.png",

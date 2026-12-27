@@ -66,7 +66,23 @@ export class CameraService {
         input.capture = 'environment';
       }
 
+      let settled = false;
+      const cleanup = () => {
+        input.removeEventListener('cancel', onCancel);
+        input.onchange = null;
+      };
+      const onCancel = () => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        reject(new Error('تم إلغاء اختيار الصورة'));
+      };
+      input.addEventListener('cancel', onCancel, { once: true });
+
       input.onchange = async () => {
+        if (settled) return;
+        settled = true;
+        cleanup();
         const file = input.files?.[0];
         if (!file) {
           return reject(new Error('لم يتم التقاط أو اختيار أي صورة'));

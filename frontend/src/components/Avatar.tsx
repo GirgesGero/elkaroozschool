@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 
 const OPTIMIZED_IMAGE_HOSTS = new Set([
   'kgqgnqjkrghvktymbimz.supabase.co',
+  'elkaroozschool.ct.ws',
   'elkaroozschool.is-best.net',
 ]);
 

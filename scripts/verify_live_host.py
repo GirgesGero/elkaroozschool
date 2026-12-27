@@ -37,7 +37,7 @@ try:
 except ImportError:  # pragma: no cover
     sys.exit("pycryptodome/cryptography is required: pip install cryptography")
 
-DEFAULT_HOST = "elkaroozschool.is-best.net"
+DEFAULT_HOST = "elkaroozschool.ct.ws"
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
 
@@ -165,10 +165,10 @@ MUST_NOT_EXIST = ["/composer.json", "/composer.lock", "/package.json", "/backup.
 CONNECTION_DROPPED = ["/.env", "/.git/config", "/.gitignore", "/.user.ini.bak"]
 
 # Origins that must be reflected, and origins that must not.
-ALLOWED_ORIGIN = "https://elkarooz-school.com"
+ALLOWED_ORIGIN = "https://elkaroozschool1.vercel.app"
 REJECTED_ORIGINS = ["https://evil.example.com", "null",
-                    "https://elkarooz-school.com.evil.com",
-                    "http://elkarooz-school.com"]
+                    "https://elkaroozschool1.vercel.app.evil.com",
+                    "http://elkaroozschool1.vercel.app"]
 
 FORGED_TOKEN = ("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9."
                 "eyJzdWIiOiIwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAiOiJ9."

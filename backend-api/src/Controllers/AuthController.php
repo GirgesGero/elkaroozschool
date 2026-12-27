@@ -11,7 +11,7 @@ class AuthController {
         $client = new SupabaseClient();
 
         // Query user profile and permissions from Supabase
-        $profileRes = $client->query('profiles?id=eq.' . $user['user_id'] . '&select=*,groups(*),roles(*)');
+        $profileRes = $client->query('profiles?id=eq.' . rawurlencode((string)$user['user_id']) . '&select=*,groups(*),roles(*)');
         $profile = $profileRes['data'][0] ?? null;
 
         if (!$profile) {

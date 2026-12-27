@@ -95,6 +95,18 @@ final class AtomicRestoreService {
         $safetyBackup = null;
         $databaseReport = null;
 
+        $storageRoot = BackupArchiveInspector::storageRoot();
+        self::ensureDir($storageRoot);
+        $lockFile = $storageRoot . DIRECTORY_SEPARATOR . 'system_reset' . DIRECTORY_SEPARATOR . 'restore.lock';
+        self::ensureDir(dirname($lockFile));
+        $lockHandle = @fopen($lockFile, 'c+');
+        if ($lockHandle === false || !@flock($lockHandle, LOCK_EX | LOCK_NB)) {
+            if (is_resource($lockHandle)) {
+                fclose($lockHandle);
+            }
+            throw new \RuntimeException('توجد عملية استعادة أخرى قيد التنفيذ حالياً. انتظر حتى تكتمل.');
+        }
+
         try {
             // ---- 1. Re-validate here, not only in preview. ------------------
             $inspection = BackupArchiveInspector::inspect($extractDir);
@@ -154,6 +166,10 @@ final class AtomicRestoreService {
                 FsHelper::removeDirectoryQuietly($this->safetyDir);
                 $this->safetyDir = '';
             }
+            if (is_resource($lockHandle)) {
+                @flock($lockHandle, LOCK_UN);
+                @fclose($lockHandle);
+            }
         }
     }
 
@@ -185,7 +201,7 @@ final class AtomicRestoreService {
         self::ensureDir($dest);
         foreach (new \FilesystemIterator($root, \FilesystemIterator::SKIP_DOTS) as $entry) {
             $name = $entry->getFilename();
-            if (in_array($name, $excludedRoots, true)) {
+            if ($name === '.htaccess' || in_array($name, $excludedRoots, true) || $entry->isLink()) {
                 continue;
             }
             self::copyTree($entry->getPathname(), $dest . DIRECTORY_SEPARATOR . $name);
@@ -483,6 +499,9 @@ final class AtomicRestoreService {
         );
         foreach ($items as $item) {
             /** @var \SplFileInfo $item */
+            if ($item->isLink()) {
+                continue;
+            }
             $itemPath = $item->getPathname();
             $rel = ltrim(substr($itemPath, strlen($srcPrefix)), '/\\');
             $target = $dst . DIRECTORY_SEPARATOR . $rel;
