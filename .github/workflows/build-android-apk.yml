@@ -1,0 +1,168 @@
+name: Build Android APK & Publish Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'mobile-app/**'
+      - '.github/workflows/build-android-apk.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    name: Build & Sign Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: mobile-app/package-lock.json
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install mobile-app dependencies
+        working-directory: mobile-app
+        run: npm ci
+
+      - name: Generate Android launcher icons from school emblem
+        run: |
+          python3 - <<'PY'
+          import os, subprocess, sys
+          try:
+              from PIL import Image
+          except ImportError:
+              subprocess.check_call([sys.executable, "-m", "pip", "install", "--quiet", "pillow"])
+              from PIL import Image
+
+          src = "mobile-app/assets/icon.png"
+          res_dir = "mobile-app/android/app/src/main/res"
+          img = Image.open(src).convert("RGBA")
+
+          launcher_sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          foreground_sizes = {
+              "mipmap-mdpi": 108,
+              "mipmap-hdpi": 162,
+              "mipmap-xhdpi": 216,
+              "mipmap-xxhdpi": 324,
+              "mipmap-xxxhdpi": 432,
+          }
+
+          for folder, size in launcher_sizes.items():
+              out_dir = os.path.join(res_dir, folder)
+              os.makedirs(out_dir, exist_ok=True)
+              resized = img.resize((size, size), Image.Resampling.LANCZOS)
+              resized.save(os.path.join(out_dir, "ic_launcher.png"), "PNG")
+              resized.save(os.path.join(out_dir, "ic_launcher_round.png"), "PNG")
+
+          for folder, size in foreground_sizes.items():
+              out_dir = os.path.join(res_dir, folder)
+              os.makedirs(out_dir, exist_ok=True)
+              canvas = Image.new("RGBA", (size, size), (7, 11, 20, 255))
+              inner = int(size * 0.66)
+              resized = img.resize((inner, inner), Image.Resampling.LANCZOS)
+              offset = (size - inner) // 2
+              canvas.paste(resized, (offset, offset), resized)
+              canvas.save(os.path.join(out_dir, "ic_launcher_foreground.png"), "PNG")
+
+          print("Generated all Android mipmap icons successfully.")
+          PY
+
+      - name: Sync Capacitor Android project
+        working-directory: mobile-app
+        run: npx cap sync android
+
+      - name: Build unsigned release APK with Gradle
+        working-directory: mobile-app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Zipalign, sign, and verify APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          BUILD_TOOLS_VERSION="$(ls -1 "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION"
+          echo "Using Android build-tools: $BUILD_TOOLS_VERSION"
+
+          UNSIGNED_APK="mobile-app/android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          ALIGNED_APK="/tmp/elkarooz-aligned.apk"
+          KEYSTORE="/tmp/elkarooz-release.keystore"
+          mkdir -p mobile-app/dist
+
+          "$BUILD_TOOLS/zipalign" -f -p 4 "$UNSIGNED_APK" "$ALIGNED_APK"
+
+          if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+            STORE_PASS="${ANDROID_KEYSTORE_PASSWORD}"
+            KEY_ALIAS="${ANDROID_KEY_ALIAS}"
+            KEY_PASS="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
+          else
+            STORE_PASS="elkarooz-release-key"
+            KEY_ALIAS="elkarooz"
+            KEY_PASS="elkarooz-release-key"
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE" \
+              -storetype PKCS12 \
+              -alias "$KEY_ALIAS" \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -storepass "$STORE_PASS" \
+              -keypass "$KEY_PASS" \
+              -dname "CN=Elkarooz School, OU=Mobile, O=Elkarooz, L=Alexandria, C=EG"
+          fi
+
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks "$KEYSTORE" \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass "pass:$STORE_PASS" \
+            --key-pass "pass:$KEY_PASS" \
+            --out mobile-app/dist/elkarooz-school.apk \
+            "$ALIGNED_APK"
+
+          "$BUILD_TOOLS/apksigner" verify --verbose mobile-app/dist/elkarooz-school.apk
+          ls -lh mobile-app/dist/elkarooz-school.apk
+
+      - name: Upload APK workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: elkarooz-school-android-apk
+          path: mobile-app/dist/elkarooz-school.apk
+          retention-days: 30
+
+      - name: Publish APK to GitHub Release (android-latest)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: "تطبيق مدرسة الكاروز للهاتف (Android APK)"
+          make_latest: true
+          files: mobile-app/dist/elkarooz-school.apk
+          body: |
+            ## تطبيق مدرسة الكاروز للكتاب المقدس (Android APK)
+
+            - يتصل مباشرةً بأحدث إصدار من المنصة (`https://elkaroozschool1.vercel.app`) — كل تحديثات الموقع والموسوعة تصل تلقائياً داخل التطبيق دون الحاجة لإعادة التثبيت.
+            - **طريقة التثبيت:** حمّل ملف `elkarooz-school.apk` على هاتف أندرويد، افتحه، واسمح بالتثبيت من هذا المصدر ثم اضغط «تثبيت».

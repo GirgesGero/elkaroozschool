@@ -6,6 +6,11 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { phpApi, PhpApiError } from '@/lib/api/php';
 import { useAppTheme, AppTheme, AppAccent } from '@/context/ThemeContext';
+import {
+  ANDROID_APK_DOWNLOAD_PATH,
+  ANDROID_APK_FILENAME,
+  APP_DOWNLOAD_PAGE_PATH,
+} from '@/lib/mobile/app-download';
 import { openPwaInstallPrompt, usePwaInstall } from '@/lib/mobile/pwa-install';
 import SmartHeader from '@/components/SmartHeader';
 import SmartBottomNav from '@/components/SmartBottomNav';
@@ -548,23 +553,38 @@ export default function SettingsPage() {
                 </div>
               </div>
             </section>
-            {/* 2. App Installation (PWA) Status */}
-            <section className="p-5 rounded-3xl bg-canvas border border-line shadow-xl space-y-3">
+            {/* 2. App Installation (Android APK & PWA) Status */}
+            <section className="p-5 rounded-3xl bg-canvas border border-line shadow-xl space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div className="flex items-start gap-3">
                   <div className="p-2.5 rounded-xl bg-gold/15 border border-gold/30 text-gold shrink-0">
                     <Smartphone className="w-5 h-5" aria-hidden="true" />
                   </div>
                   <div>
-                    <h2 className="text-sm font-black text-content">التطبيق على الهاتف (PWA)</h2>
+                    <h2 className="text-sm font-black text-content">تطبيق الهاتف (Android APK &amp; PWA)</h2>
                     <p className="text-xs text-content-muted mt-0.5 leading-relaxed">
                       {isInstalled
                         ? 'التطبيق مثبّت ويعمل الآن في وضع التطبيق الكامل على جهازك.'
-                        : 'ثبّت منصة مدرسة الكاروز على الشاشة الرئيسية لتجربة أسرع وتصفح للموسوعة بدون إنترنت.'}
+                        : 'حمّل ملف Android (APK) مباشرةً أو ثبّت المنصة كتطبيق ويب (PWA) لتجربة أسرع وتصفح للموسوعة بدون إنترنت.'}
                     </p>
                   </div>
                 </div>
-                {!isInstalled ? (
+                {isInstalled && (
+                  <span className="inline-flex items-center self-start sm:self-center rounded-full bg-success/15 border border-success/30 px-3 py-1 text-xs font-bold text-success shrink-0">
+                    مثبّت
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <a
+                  href={ANDROID_APK_DOWNLOAD_PATH}
+                  download={ANDROID_APK_FILENAME}
+                  className="inline-flex min-h-[44px] flex-1 sm:flex-none items-center justify-center gap-2 rounded-2xl bg-gold px-5 py-2.5 text-xs font-black text-brand-on transition-all hover:brightness-110"
+                >
+                  <Download className="w-4 h-4" aria-hidden="true" />
+                  <span>تحميل ملف Android (APK)</span>
+                </a>
+                {!isInstalled && (
                   <button
                     type="button"
                     onClick={async () => {
@@ -574,16 +594,18 @@ export default function SettingsPage() {
                         openPwaInstallPrompt();
                       }
                     }}
-                    className="inline-flex min-h-[44px] w-full sm:w-auto shrink-0 items-center justify-center gap-2 rounded-2xl bg-gold px-5 py-2.5 text-xs font-black text-brand-on transition-all hover:brightness-110"
+                    className="inline-flex min-h-[44px] flex-1 sm:flex-none items-center justify-center gap-2 rounded-2xl border border-gold/40 bg-gold/10 px-5 py-2.5 text-xs font-bold text-gold transition-all hover:bg-gold/20"
                   >
-                    <Download className="w-4 h-4" aria-hidden="true" />
+                    <Smartphone className="w-4 h-4" aria-hidden="true" />
                     <span>تثبيت التطبيق الآن</span>
                   </button>
-                ) : (
-                  <span className="inline-flex items-center self-start sm:self-center rounded-full bg-success/15 border border-success/30 px-3 py-1 text-xs font-bold text-success shrink-0">
-                    مثبّت
-                  </span>
                 )}
+                <Link
+                  href={APP_DOWNLOAD_PAGE_PATH}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border border-line bg-card px-4 py-2.5 text-xs font-bold text-content hover:bg-card-hover transition-colors"
+                >
+                  <span>تفاصيل التحميل</span>
+                </Link>
               </div>
             </section>
           </div>

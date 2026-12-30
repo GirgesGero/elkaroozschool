@@ -155,4 +155,58 @@ describe('MobileAppInstallBanner (PWA mobile detection & prompt)', () => {
     });
     expect(window.localStorage.getItem(PWA_INSTALL_DISMISSED_KEY)).not.toBeNull();
   });
+
+  it('shows direct Android APK download link on Android native-prompt mode', async () => {
+    setNavigatorState({
+      userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/124.0.0.0 Mobile Safari/537.36',
+      platform: 'Linux armv8l',
+      maxTouchPoints: 5,
+    });
+    mockMatchMedia(false, true);
+
+    render(<MobileAppInstallBanner />);
+
+    const event = new Event('beforeinstallprompt', { cancelable: true }) as Event & {
+      prompt: () => Promise<void>;
+      userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+    };
+    event.prompt = vi.fn().mockResolvedValue(undefined);
+    event.userChoice = Promise.resolve({ outcome: 'dismissed', platform: 'web' });
+
+    act(() => {
+      window.dispatchEvent(event);
+    });
+
+    const apkLink = await screen.findByRole('link', { name: 'تحميل APK' });
+    expect(apkLink).toHaveAttribute('href', '/api/app-download');
+  });
+
+  it('shows prominent Android APK download link on Android mobile-browser-guide mode', async () => {
+    setNavigatorState({
+      userAgent: 'Mozilla/5.0 (Linux; Android 13; SM-A546B) AppleWebKit/537.36 Mobile Safari/537.36',
+      platform: 'Linux armv8l',
+      maxTouchPoints: 5,
+    });
+    mockMatchMedia(false, true);
+
+    render(<MobileAppInstallBanner />);
+
+    const apkLink = await screen.findByRole('link', { name: 'تحميل تطبيق Android (APK)' });
+    expect(apkLink).toHaveAttribute('href', '/api/app-download');
+  });
+
+  it('does not show Android APK download link on iOS', async () => {
+    setNavigatorState({
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1',
+      platform: 'iPhone',
+      maxTouchPoints: 5,
+      standalone: false,
+    });
+    mockMatchMedia(false, true);
+
+    render(<MobileAppInstallBanner />);
+
+    await screen.findByRole('button', { name: 'طريقة التثبيت' });
+    expect(screen.queryByRole('link', { name: /APK/i })).toBeNull();
+  });
 });

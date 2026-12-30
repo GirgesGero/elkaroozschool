@@ -11,6 +11,8 @@ function isPublicPath(pathname: string): boolean {
     pathname.startsWith('/presentation') ||
     pathname.startsWith('/icons') ||
     pathname.startsWith('/api/') ||
+    pathname === '/app' ||
+    pathname.startsWith('/app/') ||
     // The encyclopedia dataset is static .gz served straight from public/.
     // It is public data, so it must stay reachable without a session.
     pathname.startsWith('/storage/bible-dataset') ||

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">مدرسة الكاروز</string>
+    <string name="title_activity_main">مدرسة الكاروز للكتاب المقدس</string>
+    <string name="package_name">com.elkarooz.school</string>
+    <string name="custom_url_scheme">elkarooz</string>
+</resources>

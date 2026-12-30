@@ -3,9 +3,10 @@
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { X, ChevronLeft, Download } from 'lucide-react';
+import { X, ChevronLeft, Download, Smartphone } from 'lucide-react';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { canAccessPath } from '@/lib/auth/routeAccess';
+import { APP_DOWNLOAD_PAGE_PATH } from '@/lib/mobile/app-download';
 import { openPwaInstallPrompt, usePwaInstall } from '@/lib/mobile/pwa-install';
 import {
   PRIMARY_NAV,
@@ -184,25 +185,40 @@ export default function NavDrawer({
         {(onOpenProfile || !isInstalled) && (
           <div className="space-y-2 p-3 pb-safe-plus" style={{ borderTop: '1px solid var(--border-card)' }}>
             {!isInstalled && (
-              <button
-                type="button"
-                onClick={async () => {
-                  onClose();
-                  if (canNativeInstall) {
-                    await promptInstall();
-                  } else {
-                    openPwaInstallPrompt();
-                  }
-                }}
-                className="app-btn w-full min-h-[44px]"
-                style={{
-                  backgroundColor: 'var(--brand-primary)',
-                  color: 'var(--brand-primary-text)',
-                }}
-              >
-                <Download className="h-4 w-4" aria-hidden="true" />
-                <span>تثبيت التطبيق على الهاتف</span>
-              </button>
+              <>
+                <Link
+                  href={APP_DOWNLOAD_PAGE_PATH}
+                  onClick={onClose}
+                  className="app-btn w-full min-h-[44px]"
+                  style={{
+                    backgroundColor: 'var(--bg-card-hover)',
+                    color: 'var(--text-primary)',
+                    border: '1px solid var(--border-card)',
+                  }}
+                >
+                  <Smartphone className="h-4 w-4 text-gold" aria-hidden="true" />
+                  <span>تحميل تطبيق الهاتف (APK)</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    onClose();
+                    if (canNativeInstall) {
+                      await promptInstall();
+                    } else {
+                      openPwaInstallPrompt();
+                    }
+                  }}
+                  className="app-btn w-full min-h-[44px]"
+                  style={{
+                    backgroundColor: 'var(--brand-primary)',
+                    color: 'var(--brand-primary-text)',
+                  }}
+                >
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  <span>تثبيت التطبيق على الهاتف</span>
+                </button>
+              </>
             )}
             {onOpenProfile && (
               <button

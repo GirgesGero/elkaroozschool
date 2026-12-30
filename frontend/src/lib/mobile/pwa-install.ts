@@ -139,6 +139,8 @@ export function openPwaInstallPrompt(): void {
 export interface UsePwaInstallResult {
   isReady: boolean;
   isMobile: boolean;
+  isAndroid: boolean;
+  isIOS: boolean;
   isInstalled: boolean;
   canNativeInstall: boolean;
   mode: PwaInstallMode;
@@ -224,6 +226,8 @@ export function usePwaInstall(): UsePwaInstallResult {
   return {
     isReady,
     isMobile,
+    isAndroid: info.isAndroid,
+    isIOS: info.isIOS,
     isInstalled,
     canNativeInstall: hasDeferredPrompt,
     mode,

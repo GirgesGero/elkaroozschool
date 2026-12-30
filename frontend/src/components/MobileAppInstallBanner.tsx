@@ -2,13 +2,20 @@
 
 import React, { useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { Download, PlusSquare, Share, Smartphone, X } from 'lucide-react';
+import {
+  ANDROID_APK_DOWNLOAD_PATH,
+  ANDROID_APK_FILENAME,
+  APP_DOWNLOAD_PAGE_PATH,
+} from '@/lib/mobile/app-download';
 import { usePwaInstall } from '@/lib/mobile/pwa-install';
 
 export default function MobileAppInstallBanner() {
   const {
     isReady,
     isMobile,
+    isAndroid,
     isInstalled,
     canNativeInstall,
     mode,
@@ -85,6 +92,16 @@ export default function MobileAppInstallBanner() {
                   <Download className="h-4 w-4" />
                   <span>{isInstalling ? 'جاري التثبيت...' : 'تثبيت التطبيق'}</span>
                 </button>
+                {isAndroid && (
+                  <a
+                    href={ANDROID_APK_DOWNLOAD_PATH}
+                    download={ANDROID_APK_FILENAME}
+                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-gold/40 bg-gold/10 px-3.5 py-2 text-xs font-bold text-gold hover:bg-gold/20 transition-colors"
+                  >
+                    <Smartphone className="h-4 w-4" />
+                    <span>تحميل APK</span>
+                  </a>
+                )}
                 <button
                   type="button"
                   onClick={dismiss}
@@ -137,10 +154,39 @@ export default function MobileAppInstallBanner() {
 
             {(mode === 'mobile-browser-guide' || (mode === 'hidden' && openGuide)) && (
               <div className="mt-3 space-y-2.5">
-                <p className="rounded-xl border border-line-subtle bg-canvas/80 p-2.5 text-xs text-content leading-relaxed">
-                  من قائمة المتصفح (⋮) اختر «تثبيت التطبيق» أو «الإضافة إلى الشاشة الرئيسية» للوصول السريع.
-                </p>
-                <div className="flex justify-end">
+                {mode === 'mobile-browser-guide' && isAndroid ? (
+                  <p className="rounded-xl border border-line-subtle bg-canvas/80 p-2.5 text-xs text-content leading-relaxed">
+                    حمّل تطبيق Android مباشرةً كملف APK أو من قائمة المتصفح (⋮) اختر «تثبيت التطبيق».
+                  </p>
+                ) : (
+                  <p className="rounded-xl border border-line-subtle bg-canvas/80 p-2.5 text-xs text-content leading-relaxed">
+                    من قائمة المتصفح (⋮) اختر «تثبيت التطبيق» أو «الإضافة إلى الشاشة الرئيسية» للوصول السريع.
+                  </p>
+                )}
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  {mode === 'mobile-browser-guide' && isAndroid && (
+                    <a
+                      href={ANDROID_APK_DOWNLOAD_PATH}
+                      download={ANDROID_APK_FILENAME}
+                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-gold px-4 py-2 text-xs font-black text-brand-on shadow-md transition-opacity hover:opacity-95"
+                    >
+                      <Download className="h-4 w-4" />
+                      <span>تحميل تطبيق Android (APK)</span>
+                    </a>
+                  )}
+                  {mode === 'hidden' && openGuide && (
+                    <Link
+                      href={APP_DOWNLOAD_PAGE_PATH}
+                      onClick={() => {
+                        setOpenGuide(false);
+                        dismiss();
+                      }}
+                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-gold px-4 py-2 text-xs font-black text-brand-on shadow-md transition-opacity hover:opacity-95"
+                    >
+                      <Smartphone className="h-4 w-4" />
+                      <span>صفحة تحميل تطبيق الهاتف</span>
+                    </Link>
+                  )}
                   <button
                     type="button"
                     onClick={() => {

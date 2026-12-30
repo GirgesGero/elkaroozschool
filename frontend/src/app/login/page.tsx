@@ -27,6 +27,7 @@ import {
   Crown,
   Clock,
   ShieldAlert,
+  Smartphone,
 } from 'lucide-react';
 import ChurchBanner from '@/components/ChurchBanner';
 import EncyclopediaMindMap from '@/components/Bible/EncyclopediaMindMap';
@@ -417,6 +418,14 @@ function LoginFormContent() {
               >
                 <BookOpen className="w-4 h-4 text-gold" />
                 <span>تصفح الكتاب المقدس والتفاسير (عام)</span>
+              </Link>
+
+              <Link
+                href="/app"
+                className="app-btn-secondary w-full py-3 px-4 flex items-center justify-center gap-2 text-sm text-center"
+              >
+                <Smartphone className="w-4 h-4 text-gold" />
+                <span>تحميل تطبيق الهاتف (Android / iOS)</span>
               </Link>
             </div>
           </div>
