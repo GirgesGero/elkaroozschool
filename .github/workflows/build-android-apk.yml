@@ -39,13 +39,13 @@ jobs:
 
       - name: Generate Android launcher icons from school emblem
         run: |
+          if ! python3 -c "from PIL import Image" >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq python3-pil
+          fi
           python3 - <<'PY'
-          import os, subprocess, sys
-          try:
-              from PIL import Image
-          except ImportError:
-              subprocess.check_call([sys.executable, "-m", "pip", "install", "--quiet", "pillow"])
-              from PIL import Image
+          import os
+          from PIL import Image
 
           src = "mobile-app/assets/icon.png"
           res_dir = "mobile-app/android/app/src/main/res"
